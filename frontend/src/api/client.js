@@ -1,4 +1,5 @@
 const STORAGE_API_KEY = 'thermal_battery_api_base_v1';
+const DEFAULT_CLOUD_API = 'https://thermal-battery-router.onrender.com';
 
 export function getApiBase() {
   try {
@@ -7,7 +8,13 @@ export function getApiBase() {
   } catch {
     // ignore storage error
   }
-  return (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
+  if (import.meta.env.VITE_API_BASE) {
+    return import.meta.env.VITE_API_BASE.replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) {
+    return DEFAULT_CLOUD_API;
+  }
+  return '';
 }
 
 export function setApiBase(url) {
