@@ -1,0 +1,96 @@
+{
+  "profiles": [
+    {
+      "id": "healthy_adult",
+      "label": "Healthy Adult (25 yrs)",
+      "description": "Normal sweat rate and cutaneous vasodilation",
+      "default_medications": [],
+      "base_cooling_efficiency": 1.0,
+      "base_safe_tcore_c": 38.5,
+      "walk_speed_mps": 1.28,
+      "dehydration_multiplier": 1.0
+    },
+    {
+      "id": "elderly_cardiac",
+      "label": "Elderly Cardiac Patient (68 yrs)",
+      "description": "Reduced cardiac reserve & slower walking pace",
+      "default_medications": ["beta_blockers", "diuretics"],
+      "base_cooling_efficiency": 0.9,
+      "base_safe_tcore_c": 38.2,
+      "walk_speed_mps": 0.98,
+      "dehydration_multiplier": 1.15
+    },
+    {
+      "id": "pregnant_trimester",
+      "label": "Pregnant (2nd / 3rd Trimester)",
+      "description": "Elevated basal metabolic heat & strict 38.0C fetal safety ceiling",
+      "default_medications": [],
+      "base_cooling_efficiency": 0.80,
+      "base_safe_tcore_c": 38.0,
+      "walk_speed_mps": 1.02,
+      "dehydration_multiplier": 1.25
+    },
+    {
+      "id": "outdoor_worker",
+      "label": "Outdoor Gig / Delivery Worker",
+      "description": "Elevated metabolic heat load & cumulative daily dehydration",
+      "default_medications": ["anticholinergics_ssri"],
+      "base_cooling_efficiency": 0.94,
+      "base_safe_tcore_c": 38.3,
+      "walk_speed_mps": 1.22,
+      "dehydration_multiplier": 1.3
+    },
+    {
+      "id": "custom",
+      "label": "Custom Clinical Profile",
+      "description": "Select individual heat-sensitive medications below",
+      "default_medications": [],
+      "base_cooling_efficiency": 0.98,
+      "base_safe_tcore_c": 38.4,
+      "walk_speed_mps": 1.15,
+      "dehydration_multiplier": 1.05
+    }
+  ],
+  "medications": [
+    {
+      "id": "beta_blockers",
+      "name": "Beta-Blockers",
+      "examples": "Atenolol, Metoprolol, Propranolol",
+      "cooling_factor": 0.78,
+      "safe_tcore_cap_c": 38.2,
+      "dehydration_factor": 1.05,
+      "cdc_mechanism": "Reduces skin vasodilation and blunts compensatory heart-rate rise during heat stress.",
+      "pitstop_preference": "ac"
+    },
+    {
+      "id": "diuretics",
+      "name": "Diuretics",
+      "examples": "Furosemide, Hydrochlorothiazide",
+      "cooling_factor": 0.82,
+      "safe_tcore_cap_c": 38.1,
+      "dehydration_factor": 1.45,
+      "cdc_mechanism": "Accelerates water/electrolyte loss and diminishes thirst perception, triggering rapid hypohydration.",
+      "pitstop_preference": "water"
+    },
+    {
+      "id": "anticholinergics_ssri",
+      "name": "Anticholinergics / SSRIs",
+      "examples": "Amitriptyline, Sertraline, Oxybutynin",
+      "cooling_factor": 0.74,
+      "safe_tcore_cap_c": 38.1,
+      "dehydration_factor": 1.15,
+      "cdc_mechanism": "Inhibits eccrine sweat gland activation, trapping metabolic and solar heat.",
+      "pitstop_preference": "ac"
+    },
+    {
+      "id": "insulin_carrier",
+      "name": "Insulin Carrier (Vial / Pen)",
+      "examples": "Regular / Glargine Insulin",
+      "cooling_factor": 0.92,
+      "safe_tcore_cap_c": 38.2,
+      "dehydration_factor": 1.2,
+      "cdc_mechanism": "Ambient exposure >30C degrades insulin potency; requires periodic AC pharmacy/clinic cooling.",
+      "pitstop_preference": "ac"
+    }
+  ]
+}

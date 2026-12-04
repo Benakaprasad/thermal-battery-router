@@ -1,0 +1,370 @@
+"""State-space Thermal-Battery Pitstop Router (Fastest vs. Coolest Direct vs. Pitstop Rescue)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone, timedelta
+import math
+from typing import Any
+
+import networkx as nx
+import osmnx as ox
+
+from engine.thermal_model import (
+    BASELINE_TCORE_C,
+    ClinicalProfile,
+    compute_edge_metrics,
+    simulate_path_telemetry,
+)
+
+IST = timezone(timedelta(hours=5, minutes=30))
+COVERAGE_CENTER = (12.9330, 77.5860)
+MAX_COVERAGE_RADIUS_M = 4500.0
+
+
+def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(min(1.0, math.sqrt(a)))
+
+
+def _collapse_walk_segments(street_segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    steps: list[dict[str, Any]] = []
+    for seg in street_segments:
+        name = seg["street_name"]
+        card = dirs[int(((seg["bearing"] + 22.5) % 360) / 45.0)]
+        shade_pct = int(round(seg["eff_shade"] * 100))
+        if steps and steps[-1]["street_name"] == name:
+            prev = steps[-1]
+            total_m = prev["distance_m"] + seg["length_m"]
+            prev["shade_pct"] = int(
+                round((prev["shade_pct"] * prev["distance_m"] + shade_pct * seg["length_m"]) / max(1.0, total_m))
+            )
+            prev["distance_m"] = round(total_m, 1)
+        else:
+            steps.append(
+                {
+                    "type": "walk",
+                    "street_name": name,
+                    "direction": card,
+                    "distance_m": round(seg["length_m"], 1),
+                    "shade_pct": shade_pct,
+                }
+            )
+    return [s for s in steps if s["distance_m"] >= 15.0] or steps
+
+
+def _build_turn_steps(
+    street_segments: list[dict[str, Any]],
+    pitstops: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build full turn-by-turn walk steps from origin -> cooling pitstop(s) -> destination."""
+    if not street_segments:
+        return []
+    walk_steps = _collapse_walk_segments(street_segments)
+    if not pitstops:
+        return walk_steps
+
+    # Insert pitstops evenly between walk legs without truncating destination
+    out = list(walk_steps)
+    total_stops = len(pitstops)
+    for idx, p in enumerate(pitstops):
+        insert_at = max(1, int(round(((idx + 1) / (total_stops + 1)) * len(out))))
+        out.insert(
+            min(len(out), insert_at + idx),
+            {
+                "type": "pitstop",
+                "street_name": p["name"],
+                "direction": p["category_label"],
+                "distance_m": 0,
+                "cooling_drop_c": p["cooling_drop_c"],
+                "duration_min": 5,
+            },
+        )
+    return out
+
+
+def _build_weighted_digraph(
+    G: nx.MultiDiGraph,
+    env: dict[str, Any],
+    profile: ClinicalProfile,
+) -> nx.DiGraph:
+    """Build a lightweight DiGraph with dynamic thermal_cost & length edge weights."""
+    DG = nx.DiGraph()
+    for u, v, data in G.edges(data=True):
+        length_m = float(data.get("length", 25.0))
+        _, thermal_cost, _ = compute_edge_metrics(data, env, profile)
+        if DG.has_edge(u, v):
+            if thermal_cost < DG[u][v]["thermal_cost"]:
+                DG[u][v]["thermal_cost"] = thermal_cost
+                DG[u][v]["length"] = min(DG[u][v]["length"], length_m)
+        else:
+            DG.add_edge(u, v, thermal_cost=thermal_cost, length=length_m)
+    return DG
+
+
+def _merge_two_legs(
+    leg1: dict[str, Any],
+    leg2: dict[str, Any],
+    pitstop_props: dict[str, Any],
+    stop_duration_min: float = 5.0,
+) -> dict[str, Any]:
+    """Merge leg1 telemetry, 5-minute cooling pitstop dip, and leg2 telemetry into one route object."""
+    coords = list(leg1["coords"])
+    if leg2["coords"]:
+        coords.extend(leg2["coords"][1:] if len(leg2["coords"]) > 1 else leg2["coords"])
+
+    # Insert an explicit end-of-pitstop recovery point at the exact same distance_m
+    recovery_point = {
+        "distance_m": round(leg1["distance_m"], 1),
+        "elapsed_min": round(leg1["duration_min"] + stop_duration_min, 1),
+        "tcore_c": round(leg2["series"][0]["tcore_c"], 3) if leg2["series"] else round(leg1["end_tcore_c"], 3),
+        "dehydration_pct": round(leg2["series"][0]["dehydration_pct"], 2) if leg2["series"] else round(leg1["end_dehydration_pct"], 2),
+        "is_pitstop": True,
+        "pitstop_name": pitstop_props["name"],
+    }
+
+    series = list(leg1["series"]) + [recovery_point] + list(leg2["series"][1:])
+    peak_tcore = max(leg1["peak_tcore_c"], leg2["peak_tcore_c"])
+
+    total_len = leg1["distance_m"] + (leg2["distance_m"] - leg1["distance_m"])
+    w1 = leg1["distance_m"] / max(1.0, total_len)
+    w2 = 1.0 - w1
+    avg_shade = round(leg1["avg_shade"] * w1 + leg2["avg_shade"] * w2, 3)
+
+    breach_point = leg1["breach_point"] or leg2["breach_point"]
+    hottest = leg1["hottest_segment"]
+    if leg2["hottest_segment"] and (
+        hottest is None or leg2["hottest_segment"]["heat_gain_per_100m"] > hottest["heat_gain_per_100m"]
+    ):
+        hottest = leg2["hottest_segment"]
+
+    return {
+        "distance_m": leg2["distance_m"],
+        "duration_min": leg2["duration_min"],
+        "peak_tcore_c": round(peak_tcore, 2),
+        "end_tcore_c": leg2["end_tcore_c"],
+        "end_dehydration_pct": leg2["end_dehydration_pct"],
+        "breached": leg1["breached"] or leg2["breached"],
+        "breach_point": breach_point,
+        "series": series,
+        "coords": coords,
+        "avg_shade": avg_shade,
+        "hottest_segment": hottest,
+        "street_segments": list(leg1["street_segments"]) + list(leg2["street_segments"]),
+    }
+
+
+def _evaluate_pitstop_drop(pitstop: dict[str, Any], profile: ClinicalProfile) -> tuple[float, float]:
+    """Return (tcore_drop_c, dehydration_recovery_pct) for a 5-min pitstop."""
+    drop_c = float(pitstop.get("cooling_drop_c", 0.45))
+    # Elderly / beta-blocker users benefit strongly from AC + cold hydration
+    if pitstop.get("has_ac"):
+        drop_c = max(drop_c, 0.65)
+    dehyd_drop = 0.35 if pitstop.get("has_water") else 0.05
+    return drop_c, dehyd_drop
+
+
+def route_thermal_battery(
+    G: nx.MultiDiGraph,
+    pitstops: list[dict[str, Any]],
+    origin: tuple[float, float],
+    destination: tuple[float, float],
+    env: dict[str, Any],
+    profile: ClinicalProfile,
+    coverage_center: tuple[float, float] = COVERAGE_CENTER,
+    unavailable_pitstop_ids: set[str] | None = None,
+) -> dict[str, Any]:
+    """Compute Fastest, Coolest Direct, and Pitstop-Rescue routes with Thermal Desert detection."""
+    orig_lat, orig_lon = origin
+    dest_lat, dest_lon = destination
+
+    if (
+        _haversine_m(orig_lat, orig_lon, *coverage_center) > MAX_COVERAGE_RADIUS_M
+        or _haversine_m(dest_lat, dest_lon, *coverage_center) > MAX_COVERAGE_RADIUS_M
+    ):
+        raise ValueError(
+            "Selected pins are outside the cached city neighborhood coverage area (4.2 km zone)."
+        )
+
+    blocked = unavailable_pitstop_ids or set()
+    active_pitstops = [feat for feat in pitstops if feat["properties"]["id"] not in blocked]
+
+    orig_node = int(ox.distance.nearest_nodes(G, orig_lon, orig_lat))
+    dest_node = int(ox.distance.nearest_nodes(G, dest_lon, dest_lat))
+
+    if orig_node == dest_node:
+        raise ValueError("Origin and destination snap to the same street intersection. Choose points further apart.")
+
+    DG = _build_weighted_digraph(G, env, profile)
+
+    fastest_nodes = nx.shortest_path(DG, orig_node, dest_node, weight="length")
+    coolest_nodes = nx.shortest_path(DG, orig_node, dest_node, weight="thermal_cost")
+
+    fastest_tel = simulate_path_telemetry(G, fastest_nodes, env, profile, start_tcore_c=profile.start_tcore_c)
+    coolest_tel = simulate_path_telemetry(G, coolest_nodes, env, profile, start_tcore_c=profile.start_tcore_c)
+
+    direct_cost = sum(DG[u][v]["thermal_cost"] for u, v in zip(coolest_nodes[:-1], coolest_nodes[1:]))
+
+    pitstop_tel: dict[str, Any] | None = None
+    selected_pitstops: list[dict[str, Any]] = []
+    mode_used = "coolest_direct_safe"
+    thermal_desert = False
+
+    if not coolest_tel["breached"]:
+        # Coolest direct route already stays safely below clinical limit
+        pitstop_tel = coolest_tel
+        mode_used = "direct_safe"
+    else:
+        # Search all pre-cached cooling pitstops using two single-source Dijkstra trees
+        dist_from_orig, paths_from_orig = nx.single_source_dijkstra(
+            DG, orig_node, cutoff=direct_cost * 1.9, weight="thermal_cost"
+        )
+        DG_rev = DG.reverse(copy=False)
+        dist_to_dest, paths_to_dest = nx.single_source_dijkstra(
+            DG_rev, dest_node, cutoff=direct_cost * 1.9, weight="thermal_cost"
+        )
+
+        best_safe_candidate: tuple[tuple[int, float, float], dict[str, Any], dict[str, Any]] | None = None
+        best_fallback_candidate: tuple[tuple[float, float], dict[str, Any], dict[str, Any]] | None = None
+        safe_leg1_candidates: list[tuple[float, dict[str, Any], dict[str, Any], float, float]] = []
+
+        # Pre-filter and rank available pitstops by combined thermal cost so runtime stays <250ms
+        ranked_pitstops: list[tuple[float, dict[str, Any]]] = []
+        for feat in active_pitstops:
+            props = feat["properties"]
+            p_node = int(props["node_id"])
+            if p_node in (orig_node, dest_node):
+                continue
+            if p_node not in paths_from_orig or p_node not in paths_to_dest:
+                continue
+            total_cost = dist_from_orig[p_node] + dist_to_dest[p_node]
+            if total_cost > direct_cost * 1.9:
+                continue
+            ranked_pitstops.append((total_cost, props))
+
+        ranked_pitstops.sort(key=lambda item: item[0])
+
+        for _, props in ranked_pitstops[:30]:
+            p_node = int(props["node_id"])
+
+            leg1 = simulate_path_telemetry(G, paths_from_orig[p_node], env, profile, start_tcore_c=profile.start_tcore_c)
+            if leg1["breached"]:
+                continue  # Would breach BEFORE reaching this pitstop
+
+            drop_c, dehyd_drop = _evaluate_pitstop_drop(props, profile)
+            post_tcore = max(36.9, leg1["end_tcore_c"] - drop_c)
+            post_dehyd = max(0.0, leg1["end_dehydration_pct"] - dehyd_drop)
+
+            leg2_nodes = list(reversed(paths_to_dest[p_node]))
+            leg2 = simulate_path_telemetry(
+                G,
+                leg2_nodes,
+                env,
+                profile,
+                start_tcore_c=post_tcore,
+                start_distance_m=leg1["distance_m"],
+                start_elapsed_min=leg1["duration_min"] + 5.0,
+                start_dehydration_pct=post_dehyd,
+            )
+
+            merged = _merge_two_legs(leg1, leg2, props, stop_duration_min=5.0)
+            ac_priority = 0 if (profile.insulin_carrier and props.get("has_ac")) else 1
+
+            if not merged["breached"]:
+                rank = (ac_priority, merged["peak_tcore_c"], merged["distance_m"])
+                if best_safe_candidate is None or rank < best_safe_candidate[0]:
+                    best_safe_candidate = (rank, merged, props)
+            else:
+                safe_leg1_candidates.append((merged["peak_tcore_c"], leg1, props, post_tcore, post_dehyd))
+                fb_rank = (merged["peak_tcore_c"], merged["distance_m"])
+                if best_fallback_candidate is None or fb_rank < best_fallback_candidate[0]:
+                    best_fallback_candidate = (fb_rank, merged, props)
+
+        if best_safe_candidate is not None:
+            _, pitstop_tel, best_props = best_safe_candidate
+            selected_pitstops = [best_props]
+            mode_used = "pitstop_rescue"
+        else:
+            # Try a fast 2-stop rescue among top 3 first-leg pitstops & top 8 second-leg pitstops
+            safe_leg1_candidates.sort(key=lambda item: item[0])
+            second_leg_pool = [props for _, props in ranked_pitstops[:12]]
+            two_stop_best = None
+            for _, leg1, p1_props, post1_tcore, post1_dehyd in safe_leg1_candidates[:3]:
+                p1_node = int(p1_props["node_id"])
+                for p2_props in second_leg_pool:
+                    p2_node = int(p2_props["node_id"])
+                    if p2_node in (orig_node, dest_node, p1_node) or p2_node not in paths_to_dest:
+                        continue
+                    try:
+                        mid_nodes = nx.shortest_path(DG, p1_node, p2_node, weight="thermal_cost")
+                    except nx.NetworkXNoPath:
+                        continue
+                    leg_mid = simulate_path_telemetry(
+                        G,
+                        mid_nodes,
+                        env,
+                        profile,
+                        start_tcore_c=post1_tcore,
+                        start_distance_m=leg1["distance_m"],
+                        start_elapsed_min=leg1["duration_min"] + 5.0,
+                        start_dehydration_pct=post1_dehyd,
+                    )
+                    if leg_mid["breached"]:
+                        continue
+                    drop2_c, dehyd2_drop = _evaluate_pitstop_drop(p2_props, profile)
+                    post2_tcore = max(36.9, leg_mid["end_tcore_c"] - drop2_c)
+                    post2_dehyd = max(0.0, leg_mid["end_dehydration_pct"] - dehyd2_drop)
+                    leg_end = simulate_path_telemetry(
+                        G,
+                        list(reversed(paths_to_dest[p2_node])),
+                        env,
+                        profile,
+                        start_tcore_c=post2_tcore,
+                        start_distance_m=leg_mid["distance_m"],
+                        start_elapsed_min=leg_mid["duration_min"] + 5.0,
+                        start_dehydration_pct=post2_dehyd,
+                    )
+                    merged_12 = _merge_two_legs(leg1, leg_mid, p1_props, stop_duration_min=5.0)
+                    merged_all = _merge_two_legs(merged_12, leg_end, p2_props, stop_duration_min=5.0)
+                    if not merged_all["breached"]:
+                        rank = (merged_all["peak_tcore_c"], merged_all["distance_m"])
+                        if two_stop_best is None or rank < two_stop_best[0]:
+                            two_stop_best = (rank, merged_all, [p1_props, p2_props])
+
+            if two_stop_best is not None:
+                _, pitstop_tel, selected_pitstops = two_stop_best
+                mode_used = "double_pitstop_rescue"
+            elif best_fallback_candidate is not None:
+                _, pitstop_tel, best_props = best_fallback_candidate
+                selected_pitstops = [best_props]
+                mode_used = "thermal_desert_alert"
+                thermal_desert = True
+            else:
+                pitstop_tel = coolest_tel
+                mode_used = "thermal_desert_alert"
+                thermal_desert = True
+
+    return {
+        "timestamp_ist": datetime.now(IST).isoformat(timespec="seconds"),
+        "origin_snapped": {
+            "node_id": orig_node,
+            "lat": round(float(G.nodes[orig_node]["y"]), 6),
+            "lon": round(float(G.nodes[orig_node]["x"]), 6),
+        },
+        "destination_snapped": {
+            "node_id": dest_node,
+            "lat": round(float(G.nodes[dest_node]["y"]), 6),
+            "lon": round(float(G.nodes[dest_node]["x"]), 6),
+        },
+        "mode_used": mode_used,
+        "thermal_desert": thermal_desert,
+        "selected_pitstops": selected_pitstops,
+        "turn_steps": _build_turn_steps(pitstop_tel.get("street_segments", []), selected_pitstops),
+        "fastest_direct": fastest_tel,
+        "coolest_direct": coolest_tel,
+        "safe_route": pitstop_tel,
+    }

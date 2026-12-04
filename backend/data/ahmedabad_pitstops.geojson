@@ -1,0 +1,2095 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5700638,
+          23.0370198
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_1",
+        "name": "saviour annexe hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9627929805,
+        "lat": 23.03702,
+        "lon": 72.570064
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5679194,
+          23.038567
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_2",
+        "name": "Jagmohan Hospital, Ahmedabad",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12116468105,
+        "lat": 23.038567,
+        "lon": 72.567919
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5793985,
+          23.0335341
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_3",
+        "name": "Lifecare Emergency Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3893251909,
+        "lat": 23.033534,
+        "lon": 72.579398
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5610118,
+          23.0523066
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_4",
+        "name": "Minal Infertility Clinic and Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1794223564,
+        "lat": 23.052307,
+        "lon": 72.561012
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5665354,
+          23.0490214
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_5",
+        "name": "Navkar Surgical Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4486339153,
+        "lat": 23.049021,
+        "lon": 72.566535
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5692151,
+          23.0464116
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_6",
+        "name": "Chetna Maternity Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12116506179,
+        "lat": 23.046412,
+        "lon": 72.569215
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5617876,
+          23.0475641
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_7",
+        "name": "Life Care Institute Of Medical Sciences Research Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1779299685,
+        "lat": 23.047564,
+        "lon": 72.561788
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5615851,
+          23.0203699
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_8",
+        "name": "Niyati Ent Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7111796836,
+        "lat": 23.02037,
+        "lon": 72.561585
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5662327,
+          23.0399343
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_9",
+        "name": "Dr Rupesh Shah Killol Children Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1784509321,
+        "lat": 23.039934,
+        "lon": 72.566233
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5642714,
+          23.0376645
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_10",
+        "name": "Shrey Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4483614521,
+        "lat": 23.037665,
+        "lon": 72.564271
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5596241,
+          23.0400274
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_11",
+        "name": "Hemato-Oncology Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1784523535,
+        "lat": 23.040027,
+        "lon": 72.559624
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5619483,
+          23.0456158
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_12",
+        "name": "Welcare Women's Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1794354788,
+        "lat": 23.045616,
+        "lon": 72.561948
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5723544,
+          23.0287226
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_13",
+        "name": "Dr. Dilip Modi Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11936675776,
+        "lat": 23.028723,
+        "lon": 72.572354
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5612192,
+          23.0313647
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_14",
+        "name": "Navneet Memorial Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3426690094,
+        "lat": 23.031365,
+        "lon": 72.561219
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5549898,
+          23.0330653
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_15",
+        "name": "Centre For Sight, Ahmedabad",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 429001482,
+        "lat": 23.033065,
+        "lon": 72.55499
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5594174,
+          23.0382285
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_16",
+        "name": "Hari Urosurgical Hospital and Andrology Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3632714951,
+        "lat": 23.038228,
+        "lon": 72.559417
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5596459,
+          23.0523142
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_17",
+        "name": "Usha - Deep Hospital and Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1794215527,
+        "lat": 23.052314,
+        "lon": 72.559646
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5582478,
+          23.0400941
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_18",
+        "name": "Samdev Urology and Surgery Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1784523567,
+        "lat": 23.040094,
+        "lon": 72.558248
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5584367,
+          23.0383217
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_19",
+        "name": "Nova Pulse Ivf Clinic Ahmedabad Pvt.Ltd.",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3632714953,
+        "lat": 23.038322,
+        "lon": 72.558437
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5717888,
+          23.0483083
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_20",
+        "name": "Aalok Hospital, Ahmedabad",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12120249599,
+        "lat": 23.048308,
+        "lon": 72.571789
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5619218,
+          23.0475476
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_21",
+        "name": "Shalin Eyecare Hospital, Ahmedabad",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1779299686,
+        "lat": 23.047548,
+        "lon": 72.561922
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5628524,
+          23.0474228
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_22",
+        "name": "Pruthvi Medical Nursing Home and Heart Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1830622241,
+        "lat": 23.047423,
+        "lon": 72.562852
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5653412,
+          23.0473462
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_23",
+        "name": "Kheteswar Medical Educational and Research Centre Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1812556359,
+        "lat": 23.047346,
+        "lon": 72.565341
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5698805,
+          23.0521993
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_24",
+        "name": "Shah Hospital - Vadaj",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7085525090,
+        "lat": 23.052199,
+        "lon": 72.56988
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5661407,
+          23.0261534
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_25",
+        "name": "Stavya Spine Hospital and Research Institute",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 428785779,
+        "lat": 23.026153,
+        "lon": 72.566141
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.572662,
+          23.0213738
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_26",
+        "name": "Karnavati Hospital Pvt. Ltd.",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9896726904,
+        "lat": 23.021374,
+        "lon": 72.572662
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5694342,
+          23.0231055
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_27",
+        "name": "Sparsh Orthopedic Oncology Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9599996121,
+        "lat": 23.023105,
+        "lon": 72.569434
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5537585,
+          23.0402905
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_28",
+        "name": "Sahjanand Eye Care Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1784571821,
+        "lat": 23.040291,
+        "lon": 72.553759
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5561186,
+          23.0470504
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_29",
+        "name": "Aarogyam Speciality Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 429001650,
+        "lat": 23.04705,
+        "lon": 72.556119
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5646431,
+          23.0521171
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_30",
+        "name": "Raj Ent Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1812556385,
+        "lat": 23.052117,
+        "lon": 72.564643
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5618032,
+          23.0464765
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_31",
+        "name": "Valu Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1830622276,
+        "lat": 23.046477,
+        "lon": 72.561803
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5655725,
+          23.0315388
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_32",
+        "name": "Dr. Rajendra C. Patel Orthopaedic Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9171298702,
+        "lat": 23.031539,
+        "lon": 72.565573
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5582926,
+          23.0475256
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_33",
+        "name": "Vrundavan Hospital, Ahmedabad",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7085428088,
+        "lat": 23.047526,
+        "lon": 72.558293
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5595564,
+          23.0351718
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_34",
+        "name": "Super Surgical Hospital, Ahmedabad",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11724322879,
+        "lat": 23.035172,
+        "lon": 72.559556
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5777776,
+          23.0397375
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_35",
+        "name": "Adwait Ent Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 429460595,
+        "lat": 23.039738,
+        "lon": 72.577778
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5704954,
+          23.0375122
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_36",
+        "name": "Shantilal Parikh Hospital and Check Up Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9627929801,
+        "lat": 23.037512,
+        "lon": 72.570495
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5715641,
+          23.0234107
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_37",
+        "name": "Dr. Manoj Tank E.N.T. Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11721892690,
+        "lat": 23.023411,
+        "lon": 72.571564
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5619729,
+          23.041334
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_38",
+        "name": "Pramukh Neurosurgical Hosptial",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 6380078004,
+        "lat": 23.041334,
+        "lon": 72.561973
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.566178,
+          23.0401514
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_39",
+        "name": "Brain and Spine Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1784500573,
+        "lat": 23.040151,
+        "lon": 72.566178
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5710306,
+          23.046047
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_40",
+        "name": "Kruti Orthopedic Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11749762042,
+        "lat": 23.046047,
+        "lon": 72.571031
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5541232,
+          23.0417721
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_41",
+        "name": "Banker`S Retina Clinic and Laser Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 440354101,
+        "lat": 23.041772,
+        "lon": 72.554123
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.569154,
+          23.0353552
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_42",
+        "name": "CGHS Dispensary No.3",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 6975327217,
+        "lat": 23.035355,
+        "lon": 72.569154
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.559242,
+          23.0422345
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_43",
+        "name": "Jaju Plastic Surgery Center",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9171367476,
+        "lat": 23.042234,
+        "lon": 72.559242
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5714551,
+          23.0477994
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_44",
+        "name": "Patel E.N.T Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7230944395,
+        "lat": 23.047799,
+        "lon": 72.571455
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5641924,
+          23.020898
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_45",
+        "name": "Amardeep Multispeciality Children Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4486279117,
+        "lat": 23.020898,
+        "lon": 72.564192
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5640612,
+          23.0285006
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_46",
+        "name": "HCG Multi Specialty Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3817790372,
+        "lat": 23.028501,
+        "lon": 72.564061
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5710939,
+          23.0449201
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_47",
+        "name": "Aalap Clinic and Surgical Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9171367465,
+        "lat": 23.04492,
+        "lon": 72.571094
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5693676,
+          23.036816
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_48",
+        "name": "Sukhmani Hospital / Saviour Annexe Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1783422610,
+        "lat": 23.036816,
+        "lon": 72.569368
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.561885,
+          23.0456164
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_49",
+        "name": "Sanjivani Eye Hospital and Phaco Centre, Ahmedabad",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1794354761,
+        "lat": 23.045616,
+        "lon": 72.561885
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5641611,
+          23.0292706
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_50",
+        "name": "Hcg Medi-Surge Hospitals Private Limited",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 824309343,
+        "lat": 23.029271,
+        "lon": 72.564161
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5663757,
+          23.0480894
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_51",
+        "name": "Adarsh Hospital, Ahmedabad",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4486339174,
+        "lat": 23.048089,
+        "lon": 72.566376
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5618675,
+          23.0464753
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_52",
+        "name": "J.Chirag Surgical Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1830622299,
+        "lat": 23.046475,
+        "lon": 72.561868
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5802052,
+          23.0345326
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_53",
+        "name": "Urvashi Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11818403088,
+        "lat": 23.034533,
+        "lon": 72.580205
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5863069,
+          23.0271589
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_54",
+        "name": "Memon Ent Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1967251120,
+        "lat": 23.027159,
+        "lon": 72.586307
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5630377,
+          23.0379408
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_55",
+        "name": "Dr. Devendra Patel Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9171367497,
+        "lat": 23.037941,
+        "lon": 72.563038
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5541242,
+          23.039996
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_56",
+        "name": "Cheers Interventional Pain Management Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1784574070,
+        "lat": 23.039996,
+        "lon": 72.554124
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5695044,
+          23.02264
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_57",
+        "name": "Jaliyan Orthopaedic Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9599996120,
+        "lat": 23.02264,
+        "lon": 72.569504
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5576795,
+          23.042791
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_58",
+        "name": "Rangshree Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11726476717,
+        "lat": 23.042791,
+        "lon": 72.55768
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5692262,
+          23.0404639
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_59",
+        "name": "Dr J J Vora Memorial General Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11243224958,
+        "lat": 23.040464,
+        "lon": 72.569226
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5603243,
+          23.0519372
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_60",
+        "name": "Anand Eye Hospital,(Dr. Rohit Desai)",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12119702881,
+        "lat": 23.051937,
+        "lon": 72.560324
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5823734,
+          23.0241011
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_61",
+        "name": "karanj bhag",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 7865450803,
+        "lat": 23.024101,
+        "lon": 72.582373
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5797772,
+          23.0376428
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_62",
+        "name": "Munciapl Prasuti Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3893292581,
+        "lat": 23.037643,
+        "lon": 72.579777
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5771275,
+          23.0373804
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_63",
+        "name": "Adhvait Psychiatry Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3247831511,
+        "lat": 23.03738,
+        "lon": 72.577128
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5784342,
+          23.0361384
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_64",
+        "name": "Shahpur Medical Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5178249826,
+        "lat": 23.036138,
+        "lon": 72.578434
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5814052,
+          23.0450985
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_65",
+        "name": "Krishna Maternity and Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1967251588,
+        "lat": 23.045099,
+        "lon": 72.581405
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5796235,
+          23.0402689
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_66",
+        "name": "Maheshwari Children Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12116684424,
+        "lat": 23.040269,
+        "lon": 72.579623
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5822698,
+          23.0486548
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_67",
+        "name": "Sagar Multi Speciality Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4483678961,
+        "lat": 23.048655,
+        "lon": 72.58227
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5769204,
+          23.0322342
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_68",
+        "name": "Shreeja Krupa Children Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5536279888,
+        "lat": 23.032234,
+        "lon": 72.57692
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5773729,
+          23.0317552
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_69",
+        "name": "Shraddha Multi Speciality Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5536280729,
+        "lat": 23.031755,
+        "lon": 72.577373
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5775933,
+          23.0403838
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_70",
+        "name": "Krishna Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9171353064,
+        "lat": 23.040384,
+        "lon": 72.577593
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5781313,
+          23.0399103
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_71",
+        "name": "Shivam Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12536245799,
+        "lat": 23.03991,
+        "lon": 72.578131
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5863923,
+          23.0285189
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_72",
+        "name": "Metro Concourse AC #72",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 10216722860,
+        "lat": 23.028519,
+        "lon": 72.586392
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5802605,
+          23.0339664
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_73",
+        "name": "Paras Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11818179678,
+        "lat": 23.033966,
+        "lon": 72.58026
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5618262,
+          23.047657
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_74",
+        "name": "Shreyas Dental Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1779299683,
+        "lat": 23.047657,
+        "lon": 72.561826
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5623884,
+          23.0205288
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_75",
+        "name": "Metro Concourse AC #75",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 14065592769,
+        "lat": 23.020529,
+        "lon": 72.562388
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5606686,
+          23.0264059
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_76",
+        "name": "Law Garden",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 9368576620,
+        "lat": 23.026406,
+        "lon": 72.560669
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5570427,
+          23.0208678
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_77",
+        "name": "Parimal Garden",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 5293282550,
+        "lat": 23.020868,
+        "lon": 72.557043
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5792362,
+          23.0220779
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_78",
+        "name": "Lokmanya Tilak Garden (Victoria Garden)",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 323127575,
+        "lat": 23.022078,
+        "lon": 72.579236
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5598905,
+          23.022794
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_79",
+        "name": "Rasala Nature Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 429229098,
+        "lat": 23.022794,
+        "lon": 72.55989
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5797164,
+          23.0428857
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_80",
+        "name": "Bhogilal Mistry (Lotikaka) Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 11247858509,
+        "lat": 23.042886,
+        "lon": 72.579716
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5790296,
+          23.0263819
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_81",
+        "name": "Childrens Traffic Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 10821642274,
+        "lat": 23.026382,
+        "lon": 72.57903
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5708683,
+          23.0205528
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_82",
+        "name": "Clinic / Hospital AC #82",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 6876962729,
+        "lat": 23.020553,
+        "lon": 72.570868
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5683882,
+          23.0469113
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_83",
+        "name": "Usmanpura Garden",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 1812556632,
+        "lat": 23.046911,
+        "lon": 72.568388
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5626586,
+          23.0397235
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_84",
+        "name": "Infocus Diagnostics",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11693513568,
+        "lat": 23.039724,
+        "lon": 72.562659
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5626501,
+          23.0398234
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_85",
+        "name": "Deep Urosurgical Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11693513566,
+        "lat": 23.039823,
+        "lon": 72.56265
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5615196,
+          23.039915
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_86",
+        "name": "Nidhi Hospital, Ahmedabad",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11693513562,
+        "lat": 23.039915,
+        "lon": 72.56152
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5612104,
+          23.0404776
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_87",
+        "name": "Clinic / Hospital AC #87",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9171367481,
+        "lat": 23.040478,
+        "lon": 72.56121
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5740916,
+          23.0201615
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_88",
+        "name": "Flower Park, Sabarmati Riverfront",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 5118934997,
+        "lat": 23.020162,
+        "lon": 72.574092
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5718774,
+          23.0425431
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_89",
+        "name": "riverfront garden",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 4676232254,
+        "lat": 23.042543,
+        "lon": 72.571877
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5542981,
+          23.0439972
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_90",
+        "name": "Prahladbhai Patel Joggers Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 436107028,
+        "lat": 23.043997,
+        "lon": 72.554298
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5717888,
+          23.0483083
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_91",
+        "name": "Aussizz Group Imigration Agent",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12120249599,
+        "lat": 23.048308,
+        "lon": 72.571789
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5723536,
+          23.0473342
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_92",
+        "name": "Usmanpura Gam Garden",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 11954996201,
+        "lat": 23.047334,
+        "lon": 72.572354
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5580097,
+          23.0501607
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_93",
+        "name": "Madhav Smruti Municipal Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 11726419330,
+        "lat": 23.050161,
+        "lon": 72.55801
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5671958,
+          23.0299985
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_94",
+        "name": "\u0aa1\u0ac9. \u0ab5\u0aa8\u0ac0\u0a95\u0ab0 \u0a89\u0aa6\u0acd\u0aaf\u0abe\u0aa8",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 1785920364,
+        "lat": 23.029999,
+        "lon": 72.567196
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.5778609,
+          23.0250087
+        ]
+      },
+      "properties": {
+        "id": "ahmedabad_pitstop_95",
+        "name": "Heritage Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 804822969,
+        "lat": 23.025009,
+        "lon": 72.577861
+      }
+    }
+  ]
+}

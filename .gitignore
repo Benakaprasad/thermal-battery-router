@@ -1,0 +1,19 @@
+# Python & Backend
+backend/.venv/
+**/__pycache__/
+*.pyc
+backend/data/telemetry.db
+
+# Node & Frontend
+frontend/node_modules/
+
+# Android Build Artifacts (keep source/config, skip heavy Gradle build outputs)
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/
+frontend/android/capacitor-cordova-android-plugins/
+frontend/android/local.properties
+*.apk
+
+# OS
+.DS_Store

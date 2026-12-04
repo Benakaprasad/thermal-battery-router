@@ -1,0 +1,10 @@
+{
+  "city": "Bengaluru (Jayanagar / Lalbagh)",
+  "latitude": 12.9308,
+  "longitude": 77.5838,
+  "temperature_c": 36.8,
+  "relative_humidity_pct": 44,
+  "wind_speed_mps": 2.1,
+  "shortwave_radiation_wm2": 835,
+  "source": "pre-cached-heatwave-snapshot"
+}

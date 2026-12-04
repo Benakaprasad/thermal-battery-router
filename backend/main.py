@@ -1,0 +1,444 @@
+"""FastAPI backend for Medication-Aware Human Thermal-Battery & Pitstop Routing."""
+
+from __future__ import annotations
+
+import json
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+import httpx
+import osmnx as ox
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from engine.cache import RouteLRUCache
+from engine.phc_store import (
+    delete_corridor,
+    get_unavailable_pitstops,
+    init_db,
+    list_corridors,
+    list_phc_alerts,
+    record_phc_alert,
+    save_corridor,
+    set_pitstop_status,
+)
+from engine.pitstop_router import route_thermal_battery
+from engine.sms_compiler import build_phc_surge_alert, compile_2g_sms
+from engine.thermal_model import load_clinical_catalog, resolve_clinical_profile
+from engine.weather import get_environmental_state
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+PRESETS_PATH = DATA_DIR / "presets.json"
+
+CITY_DEFS = {
+    "bengaluru": {
+        "id": "bengaluru",
+        "label": "Bengaluru (Jayanagar / Lalbagh)",
+        "center": (12.9308, 77.5838),
+        "graph_path": DATA_DIR / "bengaluru_walk.graphml",
+        "pitstops_path": DATA_DIR / "cooling_pitstops.geojson",
+    },
+    "ahmedabad": {
+        "id": "ahmedabad",
+        "label": "Ahmedabad (Navrangpura / Civil)",
+        "center": (23.0365, 72.5700),
+        "graph_path": DATA_DIR / "ahmedabad_walk.graphml",
+        "pitstops_path": DATA_DIR / "ahmedabad_pitstops.geojson",
+    },
+}
+
+STATE: dict[str, Any] = {
+    "cities": {},
+    "presets_by_city": {},
+    "route_cache": RouteLRUCache(max_size=512, ttl_seconds=900),
+}
+
+
+def _compute_static_bottlenecks(G: Any) -> list[dict[str, Any]]:
+    """Identify top exposed 100m-scale street blocks for municipal tree/water-kiosk ROI."""
+    seen: set[str] = set()
+    candidates: list[dict[str, Any]] = []
+    for u, _, data in G.edges(data=True):
+        shade = float(data.get("shade_score", 0.3))
+        length_m = float(data.get("length", 40.0))
+        name = str(data.get("street_name", "Unnamed Road"))
+        hw = str(data.get("highway_clean", "road"))
+        if length_m < 45.0 or shade > 0.22 or "Lane" in name or name in seen:
+            continue
+        seen.add(name)
+        u_node = G.nodes[u]
+        candidates.append(
+            {
+                "street_name": name,
+                "highway": hw,
+                "segment_length_m": round(length_m),
+                "shade_pct": round(shade * 100),
+                "recommended_action": "Plant 8 avenue trees + 1 BBMP/AMC water kiosk"
+                if shade < 0.14
+                else "Install shaded bus/pedestrian canopy",
+                "est_tcore_reduction_c": round(0.35 + (0.25 - shade), 2),
+                "lat": round(float(u_node["y"]), 6),
+                "lon": round(float(u_node["x"]), 6),
+            }
+        )
+    candidates.sort(key=lambda item: (item["shade_pct"], -item["segment_length_m"]))
+    return candidates[:5]
+
+
+def _get_city(city_id: str) -> dict[str, Any]:
+    city = STATE["cities"].get(city_id)
+    if city is None:
+        city = STATE["cities"].get("bengaluru") or next(iter(STATE["cities"].values()))
+    return city
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    presets_raw = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+    STATE["presets_by_city"] = presets_raw
+
+    for cid, cdef in CITY_DEFS.items():
+        if cdef["graph_path"].exists() and cdef["pitstops_path"].exists():
+            G = ox.load_graphml(cdef["graph_path"])
+            pitstops_fc = json.loads(cdef["pitstops_path"].read_text(encoding="utf-8"))
+            STATE["cities"][cid] = {
+                "id": cid,
+                "label": cdef["label"],
+                "center": cdef["center"],
+                "graph": G,
+                "pitstops_fc": pitstops_fc,
+                "bottlenecks": _compute_static_bottlenecks(G),
+            }
+
+    if not STATE["cities"]:
+        raise RuntimeError(f"No cached city graphs found in {DATA_DIR}. Run scripts/build_cache.py first.")
+
+    bn_city = _get_city("bengaluru")
+    seed_alert = {
+        "severity": "WATCH",
+        "ward": "Ward 168 - Jayanagar East / Siddapura",
+        "nearest_phc": "Jayanagar Urban PHC",
+        "ambient_c": 40.2,
+        "profile": "Elderly Cardiac (Beta-Blockers + Diuretics)",
+        "unmitigated_peak_c": 38.7,
+        "mitigated_peak_c": 38.0,
+        "bottleneck_street": bn_city["bottlenecks"][0]["street_name"] if bn_city["bottlenecks"] else "Outer Ring Road",
+        "bottleneck_shade_pct": bn_city["bottlenecks"][0]["shade_pct"] if bn_city["bottlenecks"] else 10,
+        "recommended_phc_prep": "ORS stock verified; 2G SMS gateway active",
+        "wire_bytes": 114,
+        "timestamp_ist": "Pre-seeded Watch",
+    }
+    init_db(seed_alert=seed_alert)
+    yield
+
+
+app = FastAPI(
+    title="Thermal-Battery Pitstop Router API",
+    version="2.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def add_process_time_header(request: Request, call_next):
+    t0 = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    response.headers["X-Process-Time-Ms"] = f"{elapsed_ms:.1f}"
+    return response
+
+
+class LatLon(BaseModel):
+    lat: float = Field(..., ge=-90.0, le=90.0)
+    lon: float = Field(..., ge=-180.0, le=180.0)
+    label: str = Field(default="Pin", max_length=60)
+
+
+class RouteRequest(BaseModel):
+    city_id: str = Field(default="bengaluru")
+    origin: LatLon
+    destination: LatLon
+    profile_id: str = Field(default="healthy_adult")
+    medications: list[str] | None = Field(default=None)
+    pre_dehydrated: bool = Field(default=False)
+    heart_rate_bpm: int | None = Field(default=None, ge=40, le=220)
+    symptoms: list[str] | None = Field(default=None)
+    hour_of_day: float = Field(default=14.5, ge=6.0, le=20.0)
+    heatwave_mode: bool = Field(default=True)
+
+
+class CorridorCreateRequest(BaseModel):
+    city_id: str = Field(default="bengaluru")
+    name: str = Field(..., min_length=2, max_length=60)
+    subtitle: str = Field(default="Saved custom walking corridor", max_length=140)
+    origin: LatLon
+    destination: LatLon
+    recommended_hour: float = Field(default=14.5, ge=6.0, le=20.0)
+
+
+class PitstopReportRequest(BaseModel):
+    city_id: str = Field(default="bengaluru")
+    status: str = Field(default="unavailable")
+    reason: str = Field(default="Reported closed / water empty", max_length=80)
+
+
+class WebhookDispatchRequest(BaseModel):
+    webhook_url: str = Field(..., min_length=8, max_length=300)
+    city_id: str = Field(default="bengaluru")
+    alert_payload: dict[str, Any]
+
+
+@app.get("/api/health")
+def health(city_id: str = "bengaluru") -> dict[str, Any]:
+    city = _get_city(city_id)
+    G = city["graph"]
+    return {
+        "status": "ok",
+        "active_city": city["id"],
+        "cities_loaded": list(STATE["cities"].keys()),
+        "graph_nodes": G.number_of_nodes(),
+        "graph_edges": G.number_of_edges(),
+        "pitstops_cached": len(city["pitstops_fc"]["features"]),
+        "route_cache": STATE["route_cache"].stats(),
+    }
+
+
+@app.get("/api/metadata")
+def metadata(
+    city_id: str = "bengaluru",
+    hour_of_day: float = 14.5,
+    heatwave_mode: bool = True,
+) -> dict[str, Any]:
+    city = _get_city(city_id)
+    cid = city["id"]
+    catalog = load_clinical_catalog()
+    env = get_environmental_state(hour_of_day=hour_of_day, heatwave_mode=heatwave_mode, city_id=cid)
+    return {
+        "cities": [
+            {"id": c["id"], "label": c["label"], "center": {"lat": c["center"][0], "lon": c["center"][1]}}
+            for c in STATE["cities"].values()
+        ],
+        "active_city": cid,
+        "profiles": catalog["profiles"],
+        "medications": catalog["medications"],
+        "presets": STATE["presets_by_city"].get(cid, []),
+        "custom_corridors": list_corridors(cid),
+        "environment": env,
+    }
+
+
+@app.get("/api/pitstops")
+def get_pitstops(city_id: str = "bengaluru") -> dict[str, Any]:
+    city = _get_city(city_id)
+    unavailable = get_unavailable_pitstops(city["id"])
+    features = []
+    for feat in city["pitstops_fc"]["features"]:
+        pid = feat["properties"]["id"]
+        status_info = unavailable.get(pid)
+        props = {
+            **feat["properties"],
+            "status": status_info["status"] if status_info else "available",
+            "unavailable_reason": status_info["reason"] if status_info else "",
+        }
+        features.append({**feat, "properties": props})
+    return {"type": "FeatureCollection", "features": features}
+
+
+@app.post("/api/pitstops/{pitstop_id}/report")
+def report_pitstop(pitstop_id: str, req: PitstopReportRequest) -> dict[str, Any]:
+    res = set_pitstop_status(pitstop_id, req.city_id, req.status, req.reason)
+    STATE["route_cache"].clear()
+    return res
+
+
+@app.get("/api/corridors")
+def get_corridors(city_id: str = "bengaluru") -> dict[str, Any]:
+    return {"corridors": list_corridors(city_id)}
+
+
+@app.post("/api/corridors")
+def create_corridor(req: CorridorCreateRequest) -> dict[str, Any]:
+    corridor = {
+        "id": f"custom_{int(time.time() * 1000)}",
+        "city_id": req.city_id,
+        "name": req.name.strip(),
+        "subtitle": req.subtitle.strip(),
+        "origin": req.origin.model_dump(),
+        "destination": req.destination.model_dump(),
+        "recommended_hour": req.recommended_hour,
+    }
+    return save_corridor(corridor)
+
+
+@app.delete("/api/corridors/{corridor_id}")
+def remove_corridor(corridor_id: str) -> dict[str, Any]:
+    deleted = delete_corridor(corridor_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Corridor not found")
+    return {"deleted": True, "id": corridor_id}
+
+
+@app.post("/api/route")
+def calculate_route(req: RouteRequest) -> dict[str, Any]:
+    city = _get_city(req.city_id)
+    cid = city["id"]
+    G = city["graph"]
+    pitstops = city["pitstops_fc"]["features"]
+    cache: RouteLRUCache = STATE["route_cache"]
+    unavailable = set(get_unavailable_pitstops(cid).keys())
+
+    profile = resolve_clinical_profile(
+        req.profile_id,
+        req.medications,
+        pre_dehydrated=req.pre_dehydrated,
+        heart_rate_bpm=req.heart_rate_bpm,
+        symptoms=req.symptoms,
+    )
+    env = get_environmental_state(hour_of_day=req.hour_of_day, heatwave_mode=req.heatwave_mode, city_id=cid)
+
+    sym_key = ",".join(sorted(profile.symptoms))
+    cache_key = cache.make_key(
+        req.origin.lat,
+        req.origin.lon,
+        req.destination.lat,
+        req.destination.lon,
+        f"{cid}:{profile.profile_id}:d{int(req.pre_dehydrated)}:hr{req.heart_rate_bpm or 0}:{sym_key}:u{len(unavailable)}",
+        list(profile.medications),
+        req.hour_of_day,
+        req.heatwave_mode,
+    )
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return {**cached, "cache_hit": True}
+
+    try:
+        routed = route_thermal_battery(
+            G=G,
+            pitstops=pitstops,
+            origin=(req.origin.lat, req.origin.lon),
+            destination=(req.destination.lat, req.destination.lon),
+            env=env,
+            profile=profile,
+            coverage_center=city["center"],
+            unavailable_pitstop_ids=unavailable,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    sms = compile_2g_sms(routed, origin_label=req.origin.label, dest_label=req.destination.label)
+    phc_alert = build_phc_surge_alert(routed, env, profile.profile_label)
+
+    if phc_alert is not None and routed["thermal_desert"]:
+        record_phc_alert(phc_alert)
+
+    def _to_geojson_line(tel: dict[str, Any], role: str) -> dict[str, Any]:
+        return {
+            "type": "Feature",
+            "geometry": {"type": "LineString", "coordinates": tel["coords"]},
+            "properties": {
+                "role": role,
+                "distance_m": tel["distance_m"],
+                "duration_min": tel["duration_min"],
+                "peak_tcore_c": tel["peak_tcore_c"],
+                "breached": tel["breached"],
+            },
+        }
+
+    payload = {
+        "cache_hit": False,
+        "city_id": cid,
+        "environment": env,
+        "clinical_profile": {
+            "profile_id": profile.profile_id,
+            "profile_label": profile.profile_label,
+            "medications": list(profile.medications),
+            "medication_names": list(profile.medication_names),
+            "cooling_efficiency": profile.cooling_efficiency,
+            "safe_tcore_c": profile.safe_tcore_c,
+            "walk_speed_mps": profile.walk_speed_mps,
+            "dehydration_multiplier": profile.dehydration_multiplier,
+            "insulin_carrier": profile.insulin_carrier,
+            "pre_dehydrated": profile.pre_dehydrated,
+            "heart_rate_bpm": profile.heart_rate_bpm,
+            "symptoms": list(profile.symptoms),
+            "start_tcore_c": profile.start_tcore_c,
+            "mechanisms": list(profile.mechanisms),
+        },
+        "mode_used": routed["mode_used"],
+        "thermal_desert": routed["thermal_desert"],
+        "selected_pitstops": routed["selected_pitstops"],
+        "turn_steps": routed["turn_steps"],
+        "origin_snapped": routed["origin_snapped"],
+        "destination_snapped": routed["destination_snapped"],
+        "routes": {
+            "fastest_direct": {
+                **routed["fastest_direct"],
+                "geojson": _to_geojson_line(routed["fastest_direct"], "fastest_direct"),
+            },
+            "coolest_direct": {
+                **routed["coolest_direct"],
+                "geojson": _to_geojson_line(routed["coolest_direct"], "coolest_direct"),
+            },
+            "safe_route": {
+                **routed["safe_route"],
+                "geojson": _to_geojson_line(routed["safe_route"], "safe_route"),
+            },
+        },
+        "sms": sms,
+        "phc_alert": phc_alert,
+    }
+    cache.set(cache_key, payload)
+    return payload
+
+
+@app.get("/api/ward-alerts")
+def ward_alerts(city_id: str = "bengaluru") -> dict[str, Any]:
+    city = _get_city(city_id)
+    return {
+        "city_id": city["id"],
+        "alerts": list_phc_alerts(limit=10),
+        "municipal_roi_blocks": city["bottlenecks"],
+    }
+
+
+@app.post("/api/ward-alerts/dispatch")
+def dispatch_phc_webhook(req: WebhookDispatchRequest) -> dict[str, Any]:
+    """Send a real low-bandwidth HTTP POST alert to an external PHC / ntfy / Slack / Discord webhook."""
+    url = req.webhook_url.strip()
+    if not (url.startswith("http://") or url.startswith("https://")):
+        raise HTTPException(status_code=400, detail="Webhook URL must start with http:// or https://")
+
+    summary = (
+        f"[PHC HEAT SURGE - {req.city_id.upper()}] "
+        f"{req.alert_payload.get('severity', 'ALERT')}: "
+        f"{req.alert_payload.get('profile', 'Vulnerable Walker')} "
+        f"(Unmitigated {req.alert_payload.get('unmitigated_peak_c', '?')}C -> "
+        f"Mitigated {req.alert_payload.get('mitigated_peak_c', '?')}C). "
+        f"Prep: {req.alert_payload.get('recommended_phc_prep', 'ORS + cooling bay')}"
+    )
+    body = {"content": summary, "text": summary, "phc_telemetry": req.alert_payload}
+    try:
+        with httpx.Client(timeout=4.0) as client:
+            resp = client.post(url, json=body)
+            return {"dispatched": resp.is_success, "status_code": resp.status_code, "message": summary}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Webhook dispatch failed: {exc}") from exc
+
+
+if FRONTEND_DIST.exists():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="spa")

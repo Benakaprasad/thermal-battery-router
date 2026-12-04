@@ -1,0 +1,12 @@
+{
+  "appId": "com.heatwave.thermalroute",
+  "appName": "ThermalRoute",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

@@ -1,0 +1,7639 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5858437,
+          12.9234646
+        ]
+      },
+      "properties": {
+        "id": "pitstop_1",
+        "name": "Shanti Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492261644,
+        "lat": 12.923465,
+        "lon": 77.585844
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5925975,
+          12.9314478
+        ]
+      },
+      "properties": {
+        "id": "pitstop_2",
+        "name": "AC Pharmacy #2",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7290764586,
+        "lat": 12.931448,
+        "lon": 77.592597
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5745241,
+          12.9208645
+        ]
+      },
+      "properties": {
+        "id": "pitstop_3",
+        "name": "JBS Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12625079622,
+        "lat": 12.920865,
+        "lon": 77.574524
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5842535,
+          12.9232895
+        ]
+      },
+      "properties": {
+        "id": "pitstop_4",
+        "name": "Jayanagar heart Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492261663,
+        "lat": 12.923289,
+        "lon": 77.584254
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5801995,
+          12.9375017
+        ]
+      },
+      "properties": {
+        "id": "pitstop_5",
+        "name": "Bengaluru Hospital, Susruta Medical Aid AndResearch Home Limited",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11390114677,
+        "lat": 12.937502,
+        "lon": 77.5802
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5926346,
+          12.9232479
+        ]
+      },
+      "properties": {
+        "id": "pitstop_6",
+        "name": "BMTC Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 493556424,
+        "lat": 12.923248,
+        "lon": 77.592635
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5839083,
+          12.936549
+        ]
+      },
+      "properties": {
+        "id": "pitstop_7",
+        "name": "Ramakrishna Nursing Home and Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 14183557969,
+        "lat": 12.936549,
+        "lon": 77.583908
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5861309,
+          12.9455572
+        ]
+      },
+      "properties": {
+        "id": "pitstop_8",
+        "name": "Lalbagh Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5344535530,
+        "lat": 12.945557,
+        "lon": 77.586131
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5910752,
+          12.9362899
+        ]
+      },
+      "properties": {
+        "id": "pitstop_9",
+        "name": "SDS Tuberculosis Research Centre and Rajiv Gandhi Institute of Chest diseases",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7291724571,
+        "lat": 12.93629,
+        "lon": 77.591075
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5851557,
+          12.9427542
+        ]
+      },
+      "properties": {
+        "id": "pitstop_10",
+        "name": "Maiya Multispecialty Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249262191,
+        "lat": 12.942754,
+        "lon": 77.585156
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5927239,
+          12.9352953
+        ]
+      },
+      "properties": {
+        "id": "pitstop_11",
+        "name": "Ramdev Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249073956,
+        "lat": 12.935295,
+        "lon": 77.592724
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5927279,
+          12.9357488
+        ]
+      },
+      "properties": {
+        "id": "pitstop_12",
+        "name": "Wellness Forever",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1438208487,
+        "lat": 12.935749,
+        "lon": 77.592728
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5950357,
+          12.9161319
+        ]
+      },
+      "properties": {
+        "id": "pitstop_13",
+        "name": "Apollo Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 308464715,
+        "lat": 12.916132,
+        "lon": 77.595036
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5687986,
+          12.9369616
+        ]
+      },
+      "properties": {
+        "id": "pitstop_14",
+        "name": "Sagar Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1466369206,
+        "lat": 12.936962,
+        "lon": 77.568799
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5933665,
+          12.9169719
+        ]
+      },
+      "properties": {
+        "id": "pitstop_15",
+        "name": "Apollo Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492308090,
+        "lat": 12.916972,
+        "lon": 77.593367
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5876049,
+          12.9294836
+        ]
+      },
+      "properties": {
+        "id": "pitstop_16",
+        "name": "Jayanagar Orthopaedic Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 307412510,
+        "lat": 12.929484,
+        "lon": 77.587605
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5851557,
+          12.9427542
+        ]
+      },
+      "properties": {
+        "id": "pitstop_17",
+        "name": "Maiyya's Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249262191,
+        "lat": 12.942754,
+        "lon": 77.585156
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5827026,
+          12.9365785
+        ]
+      },
+      "properties": {
+        "id": "pitstop_18",
+        "name": "Ramkrishna Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492419892,
+        "lat": 12.936578,
+        "lon": 77.582703
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5794438,
+          12.9170517
+        ]
+      },
+      "properties": {
+        "id": "pitstop_19",
+        "name": "Parimala Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11303599888,
+        "lat": 12.917052,
+        "lon": 77.579444
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5794438,
+          12.9170517
+        ]
+      },
+      "properties": {
+        "id": "pitstop_20",
+        "name": "Vidya Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11303599888,
+        "lat": 12.917052,
+        "lon": 77.579444
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5925674,
+          12.9385194
+        ]
+      },
+      "properties": {
+        "id": "pitstop_21",
+        "name": "NIMHANS Screening block",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2177270984,
+        "lat": 12.938519,
+        "lon": 77.592567
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.593901,
+          12.9481289
+        ]
+      },
+      "properties": {
+        "id": "pitstop_22",
+        "name": "Manjunath Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2177268817,
+        "lat": 12.948129,
+        "lon": 77.593901
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5894801,
+          12.9321517
+        ]
+      },
+      "properties": {
+        "id": "pitstop_23",
+        "name": "AC Pharmacy #23",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 301353677,
+        "lat": 12.932152,
+        "lon": 77.58948
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5885691,
+          12.9232466
+        ]
+      },
+      "properties": {
+        "id": "pitstop_24",
+        "name": "Lakshmi Medical Centre",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7479989153,
+        "lat": 12.923247,
+        "lon": 77.588569
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5747274,
+          12.9200323
+        ]
+      },
+      "properties": {
+        "id": "pitstop_25",
+        "name": "Prabha Eye Clinic and Research Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 308730277,
+        "lat": 12.920032,
+        "lon": 77.574727
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.570792,
+          12.9239434
+        ]
+      },
+      "properties": {
+        "id": "pitstop_26",
+        "name": "Apollo Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5354016518,
+        "lat": 12.923943,
+        "lon": 77.570792
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5894268,
+          12.9344763
+        ]
+      },
+      "properties": {
+        "id": "pitstop_27",
+        "name": "Sudha Parimala Medical Store",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4692262962,
+        "lat": 12.934476,
+        "lon": 77.589427
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.589949,
+          12.9348938
+        ]
+      },
+      "properties": {
+        "id": "pitstop_28",
+        "name": "Vikram Eye Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7484974705,
+        "lat": 12.934894,
+        "lon": 77.589949
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5935,
+          12.921619
+        ]
+      },
+      "properties": {
+        "id": "pitstop_29",
+        "name": "Shakthi Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11140274562,
+        "lat": 12.921619,
+        "lon": 77.5935
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5850799,
+          12.9414873
+        ]
+      },
+      "properties": {
+        "id": "pitstop_30",
+        "name": "Kottakkal Arya Vaidya Sala",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13179755353,
+        "lat": 12.941487,
+        "lon": 77.58508
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5685869,
+          12.9237678
+        ]
+      },
+      "properties": {
+        "id": "pitstop_31",
+        "name": "MedPlus",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 503260603,
+        "lat": 12.923768,
+        "lon": 77.568587
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5769645,
+          12.9259739
+        ]
+      },
+      "properties": {
+        "id": "pitstop_32",
+        "name": "Deepak Nursing Home, Jayanagar",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7287984443,
+        "lat": 12.925974,
+        "lon": 77.576965
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5852423,
+          12.9399218
+        ]
+      },
+      "properties": {
+        "id": "pitstop_33",
+        "name": "Manasa Medical Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12999115702,
+        "lat": 12.939922,
+        "lon": 77.585242
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5969221,
+          12.9166759
+        ]
+      },
+      "properties": {
+        "id": "pitstop_34",
+        "name": "Bharathi Medical Stores",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12459243327,
+        "lat": 12.916676,
+        "lon": 77.596922
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6026982,
+          12.9425564
+        ]
+      },
+      "properties": {
+        "id": "pitstop_35",
+        "name": "Sree Venkateshwara Speciality Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227865004,
+        "lat": 12.942556,
+        "lon": 77.602698
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5969255,
+          12.9169116
+        ]
+      },
+      "properties": {
+        "id": "pitstop_36",
+        "name": "Maruthi Medical Stores",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12459243332,
+        "lat": 12.916912,
+        "lon": 77.596925
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5839539,
+          12.9382891
+        ]
+      },
+      "properties": {
+        "id": "pitstop_37",
+        "name": "Jnanakshi Eye Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12495151236,
+        "lat": 12.938289,
+        "lon": 77.583954
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5799268,
+          12.9457563
+        ]
+      },
+      "properties": {
+        "id": "pitstop_38",
+        "name": "B: Trinity Hospital",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 12512424268,
+        "lat": 12.945756,
+        "lon": 77.579927
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5799026,
+          12.9461802
+        ]
+      },
+      "properties": {
+        "id": "pitstop_39",
+        "name": "C: Krishna Rao Road",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 12512424271,
+        "lat": 12.94618,
+        "lon": 77.579903
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5986244,
+          12.9472274
+        ]
+      },
+      "properties": {
+        "id": "pitstop_40",
+        "name": "Krishna Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249098615,
+        "lat": 12.947227,
+        "lon": 77.598624
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6000298,
+          12.9482902
+        ]
+      },
+      "properties": {
+        "id": "pitstop_41",
+        "name": "Padmavathi Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 459820553,
+        "lat": 12.94829,
+        "lon": 77.60003
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6001296,
+          12.9485658
+        ]
+      },
+      "properties": {
+        "id": "pitstop_42",
+        "name": "Roshni Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 459820551,
+        "lat": 12.948566,
+        "lon": 77.60013
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6001296,
+          12.9485658
+        ]
+      },
+      "properties": {
+        "id": "pitstop_43",
+        "name": "Sanjana Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 459820551,
+        "lat": 12.948566,
+        "lon": 77.60013
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5857299,
+          12.9160711
+        ]
+      },
+      "properties": {
+        "id": "pitstop_44",
+        "name": "Milann Fertility Center",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11303061393,
+        "lat": 12.916071,
+        "lon": 77.58573
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5818303,
+          12.9368035
+        ]
+      },
+      "properties": {
+        "id": "pitstop_45",
+        "name": "Healios",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12169987763,
+        "lat": 12.936803,
+        "lon": 77.58183
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.589559,
+          12.9290805
+        ]
+      },
+      "properties": {
+        "id": "pitstop_46",
+        "name": "Gulecha Dental Care",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4859555731,
+        "lat": 12.92908,
+        "lon": 77.589559
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5699562,
+          12.9509122
+        ]
+      },
+      "properties": {
+        "id": "pitstop_47",
+        "name": "Srinivasa Ultrasound Scan Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1867856822,
+        "lat": 12.950912,
+        "lon": 77.569956
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5752395,
+          12.9483669
+        ]
+      },
+      "properties": {
+        "id": "pitstop_48",
+        "name": "Sagar Chandramma Hospitals",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5344524242,
+        "lat": 12.948367,
+        "lon": 77.575239
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5713363,
+          12.9454873
+        ]
+      },
+      "properties": {
+        "id": "pitstop_49",
+        "name": "Pavitra Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12000489664,
+        "lat": 12.945487,
+        "lon": 77.571336
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5799347,
+          12.9454199
+        ]
+      },
+      "properties": {
+        "id": "pitstop_50",
+        "name": "Basavangudi Medical Centre",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12698207612,
+        "lat": 12.94542,
+        "lon": 77.579935
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5849239,
+          12.926307
+        ]
+      },
+      "properties": {
+        "id": "pitstop_51",
+        "name": "Dr. Dhirendra H Deshpande",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249075496,
+        "lat": 12.926307,
+        "lon": 77.584924
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6034012,
+          12.9270174
+        ]
+      },
+      "properties": {
+        "id": "pitstop_52",
+        "name": "Kubra Maternity And Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 6532581185,
+        "lat": 12.927017,
+        "lon": 77.603401
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5860509,
+          12.925901
+        ]
+      },
+      "properties": {
+        "id": "pitstop_53",
+        "name": "Shriniwas Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492427367,
+        "lat": 12.925901,
+        "lon": 77.586051
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.576951,
+          12.9244345
+        ]
+      },
+      "properties": {
+        "id": "pitstop_54",
+        "name": "Sudhir Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 248809625,
+        "lat": 12.924435,
+        "lon": 77.576951
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5737,
+          12.9309788
+        ]
+      },
+      "properties": {
+        "id": "pitstop_55",
+        "name": "Patanjali Chikitsalayas",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4867634824,
+        "lat": 12.930979,
+        "lon": 77.5737
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6037773,
+          12.9176174
+        ]
+      },
+      "properties": {
+        "id": "pitstop_56",
+        "name": "Vedam Ayurveda Multispeciality Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2317410828,
+        "lat": 12.917617,
+        "lon": 77.603777
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.598362,
+          12.9469159
+        ]
+      },
+      "properties": {
+        "id": "pitstop_57",
+        "name": "Nisarga Ayurvedic Medicine Research Centre",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227865092,
+        "lat": 12.946916,
+        "lon": 77.598362
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5935462,
+          12.9257314
+        ]
+      },
+      "properties": {
+        "id": "pitstop_58",
+        "name": "Upadhya Ayurveda Bhandara",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 14102437037,
+        "lat": 12.925731,
+        "lon": 77.593546
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5738509,
+          12.9347613
+        ]
+      },
+      "properties": {
+        "id": "pitstop_59",
+        "name": "Prashanth Pharma",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 14053386183,
+        "lat": 12.934761,
+        "lon": 77.573851
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5835686,
+          12.9268586
+        ]
+      },
+      "properties": {
+        "id": "pitstop_60",
+        "name": "Star Homeopathy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 303935969,
+        "lat": 12.926859,
+        "lon": 77.583569
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.586045,
+          12.9255029
+        ]
+      },
+      "properties": {
+        "id": "pitstop_61",
+        "name": "Himalaya Health Care",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492427365,
+        "lat": 12.925503,
+        "lon": 77.586045
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5811443,
+          12.9308589
+        ]
+      },
+      "properties": {
+        "id": "pitstop_62",
+        "name": "Ragavs Diagnostics And Research Centre Private Limited",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5344523610,
+        "lat": 12.930859,
+        "lon": 77.581144
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5838644,
+          12.9341532
+        ]
+      },
+      "properties": {
+        "id": "pitstop_63",
+        "name": "Clumax Diagnostics",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 14183557982,
+        "lat": 12.934153,
+        "lon": 77.583864
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5964463,
+          12.926922
+        ]
+      },
+      "properties": {
+        "id": "pitstop_64",
+        "name": "Sunrise Diagnostics",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 6085553806,
+        "lat": 12.926922,
+        "lon": 77.596446
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5891501,
+          12.9321451
+        ]
+      },
+      "properties": {
+        "id": "pitstop_65",
+        "name": "Shreyaas Diagnostics",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1130920059,
+        "lat": 12.932145,
+        "lon": 77.58915
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5843812,
+          12.9304229
+        ]
+      },
+      "properties": {
+        "id": "pitstop_66",
+        "name": "Bombay Surgicals",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 303921407,
+        "lat": 12.930423,
+        "lon": 77.584381
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5759711,
+          12.9311482
+        ]
+      },
+      "properties": {
+        "id": "pitstop_67",
+        "name": "Oxford Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12308893252,
+        "lat": 12.931148,
+        "lon": 77.575971
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5911347,
+          12.9312469
+        ]
+      },
+      "properties": {
+        "id": "pitstop_68",
+        "name": "Sri Balaji medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5346664434,
+        "lat": 12.931247,
+        "lon": 77.591135
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.587615,
+          12.9457929
+        ]
+      },
+      "properties": {
+        "id": "pitstop_69",
+        "name": "Vijay Diagnostic Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10839353481,
+        "lat": 12.945793,
+        "lon": 77.587615
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6008826,
+          12.9275833
+        ]
+      },
+      "properties": {
+        "id": "pitstop_70",
+        "name": "Kubra Maternity And Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 14184373509,
+        "lat": 12.927583,
+        "lon": 77.600883
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.568708,
+          12.9242616
+        ]
+      },
+      "properties": {
+        "id": "pitstop_71",
+        "name": "Dr Lal PathLabs",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 503261138,
+        "lat": 12.924262,
+        "lon": 77.568708
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5796525,
+          12.9307428
+        ]
+      },
+      "properties": {
+        "id": "pitstop_72",
+        "name": "Lucid Medical Diagnostics",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12917084189,
+        "lat": 12.930743,
+        "lon": 77.579652
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5848088,
+          12.9171563
+        ]
+      },
+      "properties": {
+        "id": "pitstop_73",
+        "name": "Apollo Bengaluru Cradle Limited, Jayanagar",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492308045,
+        "lat": 12.917156,
+        "lon": 77.584809
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.593784,
+          12.9407168
+        ]
+      },
+      "properties": {
+        "id": "pitstop_74",
+        "name": "NIMHANS - Ashwini Block",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1448640368,
+        "lat": 12.940717,
+        "lon": 77.593784
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.599075,
+          12.9403295
+        ]
+      },
+      "properties": {
+        "id": "pitstop_75",
+        "name": "NBRC(National Brain Research Center)",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227864904,
+        "lat": 12.94033,
+        "lon": 77.599075
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.586674,
+          12.9501704
+        ]
+      },
+      "properties": {
+        "id": "pitstop_76",
+        "name": "Public Water Kiosk #76",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 347256269,
+        "lat": 12.95017,
+        "lon": 77.586674
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5861189,
+          12.9490254
+        ]
+      },
+      "properties": {
+        "id": "pitstop_77",
+        "name": "Public Water Kiosk #77",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 3428132085,
+        "lat": 12.949025,
+        "lon": 77.586119
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5927868,
+          12.9409024
+        ]
+      },
+      "properties": {
+        "id": "pitstop_78",
+        "name": "AT pharma",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249130915,
+        "lat": 12.940902,
+        "lon": 77.592787
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5927038,
+          12.9361174
+        ]
+      },
+      "properties": {
+        "id": "pitstop_79",
+        "name": "Jaisheel",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249262004,
+        "lat": 12.936117,
+        "lon": 77.592704
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5945182,
+          12.9430672
+        ]
+      },
+      "properties": {
+        "id": "pitstop_80",
+        "name": "Ghousia",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1448635315,
+        "lat": 12.943067,
+        "lon": 77.594518
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5940552,
+          12.9422302
+        ]
+      },
+      "properties": {
+        "id": "pitstop_81",
+        "name": "Ram Krishna Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227734945,
+        "lat": 12.94223,
+        "lon": 77.594055
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5936492,
+          12.9417745
+        ]
+      },
+      "properties": {
+        "id": "pitstop_82",
+        "name": "Bright Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227734933,
+        "lat": 12.941774,
+        "lon": 77.593649
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5938591,
+          12.9419884
+        ]
+      },
+      "properties": {
+        "id": "pitstop_83",
+        "name": "Al Habeeb Dental Clinic and Implant Center",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227734938,
+        "lat": 12.941988,
+        "lon": 77.593859
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5947109,
+          12.9436689
+        ]
+      },
+      "properties": {
+        "id": "pitstop_84",
+        "name": "Venkatagiri",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249127868,
+        "lat": 12.943669,
+        "lon": 77.594711
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5895348,
+          12.9220822
+        ]
+      },
+      "properties": {
+        "id": "pitstop_85",
+        "name": "Dr. Satish Skin, Cosmetic & ENT Care Center",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5346843800,
+        "lat": 12.922082,
+        "lon": 77.589535
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.589573,
+          12.9232292
+        ]
+      },
+      "properties": {
+        "id": "pitstop_86",
+        "name": "Sathya Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7479989157,
+        "lat": 12.923229,
+        "lon": 77.589573
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5881374,
+          12.9262574
+        ]
+      },
+      "properties": {
+        "id": "pitstop_87",
+        "name": "Manish Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 302493093,
+        "lat": 12.926257,
+        "lon": 77.588137
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5774271,
+          12.9397891
+        ]
+      },
+      "properties": {
+        "id": "pitstop_88",
+        "name": "Ambuja Healthcare",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13038507070,
+        "lat": 12.939789,
+        "lon": 77.577427
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5869759,
+          12.9286519
+        ]
+      },
+      "properties": {
+        "id": "pitstop_89",
+        "name": "Eye Care Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 699559621,
+        "lat": 12.928652,
+        "lon": 77.586976
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5967918,
+          12.9476146
+        ]
+      },
+      "properties": {
+        "id": "pitstop_90",
+        "name": "V. S. Achar Multispeciality Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227865099,
+        "lat": 12.947615,
+        "lon": 77.596792
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5972235,
+          12.9481828
+        ]
+      },
+      "properties": {
+        "id": "pitstop_91",
+        "name": "Trust Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249098613,
+        "lat": 12.948183,
+        "lon": 77.597223
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5839137,
+          12.9331163
+        ]
+      },
+      "properties": {
+        "id": "pitstop_92",
+        "name": "Nature Cure Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 303919089,
+        "lat": 12.933116,
+        "lon": 77.583914
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5686429,
+          12.9467229
+        ]
+      },
+      "properties": {
+        "id": "pitstop_93",
+        "name": "Ayurvedic Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249782671,
+        "lat": 12.946723,
+        "lon": 77.568643
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5771409,
+          12.9523166
+        ]
+      },
+      "properties": {
+        "id": "pitstop_94",
+        "name": "Nagashri Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249141675,
+        "lat": 12.952317,
+        "lon": 77.577141
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5839427,
+          12.934079
+        ]
+      },
+      "properties": {
+        "id": "pitstop_95",
+        "name": "Cloud Nine, Jayanagar",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 307411491,
+        "lat": 12.934079,
+        "lon": 77.583943
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5972564,
+          12.9437376
+        ]
+      },
+      "properties": {
+        "id": "pitstop_96",
+        "name": "Deepti Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 14205947283,
+        "lat": 12.943738,
+        "lon": 77.597256
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5863489,
+          12.9228508
+        ]
+      },
+      "properties": {
+        "id": "pitstop_97",
+        "name": "Shanthi Nursing Home, Bengaluru Urban",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3161156515,
+        "lat": 12.922851,
+        "lon": 77.586349
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.580213,
+          12.9499453
+        ]
+      },
+      "properties": {
+        "id": "pitstop_98",
+        "name": "South City Hospital, Bengaluru Urban",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249142781,
+        "lat": 12.949945,
+        "lon": 77.580213
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.576957,
+          12.9255503
+        ]
+      },
+      "properties": {
+        "id": "pitstop_99",
+        "name": "Nethradhama Superspeciality Eye Hospital, Jayanagar",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7287984442,
+        "lat": 12.92555,
+        "lon": 77.576957
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5795489,
+          12.9461846
+        ]
+      },
+      "properties": {
+        "id": "pitstop_100",
+        "name": "Medikeris Superspecaility Ent Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249774388,
+        "lat": 12.946185,
+        "lon": 77.579549
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5714753,
+          12.9251966
+        ]
+      },
+      "properties": {
+        "id": "pitstop_101",
+        "name": "Sri Vivekananda Sevashrama",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1837005164,
+        "lat": 12.925197,
+        "lon": 77.571475
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5689943,
+          12.9275646
+        ]
+      },
+      "properties": {
+        "id": "pitstop_102",
+        "name": "Saraswathi Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10091709369,
+        "lat": 12.927565,
+        "lon": 77.568994
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5950566,
+          12.9170096
+        ]
+      },
+      "properties": {
+        "id": "pitstop_103",
+        "name": "Shekhar Hospital, Jayanagar",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7287571769,
+        "lat": 12.91701,
+        "lon": 77.595057
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5799856,
+          12.9416418
+        ]
+      },
+      "properties": {
+        "id": "pitstop_104",
+        "name": "CGHS Dispensary No.6",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3684005005,
+        "lat": 12.941642,
+        "lon": 77.579986
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5977965,
+          12.9489855
+        ]
+      },
+      "properties": {
+        "id": "pitstop_105",
+        "name": "Shantha Nethralaya",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227928169,
+        "lat": 12.948985,
+        "lon": 77.597797
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5935462,
+          12.9257314
+        ]
+      },
+      "properties": {
+        "id": "pitstop_106",
+        "name": "Sunayana Eye Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 14102437037,
+        "lat": 12.925731,
+        "lon": 77.593546
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5828781,
+          12.9340073
+        ]
+      },
+      "properties": {
+        "id": "pitstop_107",
+        "name": "Ragavs Diagnostic and Research Centre Pvt Ltd",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10091709809,
+        "lat": 12.934007,
+        "lon": 77.582878
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5940552,
+          12.9422302
+        ]
+      },
+      "properties": {
+        "id": "pitstop_108",
+        "name": "N.R. Amar Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227734945,
+        "lat": 12.94223,
+        "lon": 77.594055
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5738985,
+          12.9368288
+        ]
+      },
+      "properties": {
+        "id": "pitstop_109",
+        "name": "Bharathi Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11909729853,
+        "lat": 12.936829,
+        "lon": 77.573898
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5847218,
+          12.9171191
+        ]
+      },
+      "properties": {
+        "id": "pitstop_110",
+        "name": "Dr Kamini Rao Hospital(A Unit Of Bacc Health Care Pvt Ltd)",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249075500,
+        "lat": 12.917119,
+        "lon": 77.584722
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5874464,
+          12.9346426
+        ]
+      },
+      "properties": {
+        "id": "pitstop_111",
+        "name": "Venkatagiri Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7291381503,
+        "lat": 12.934643,
+        "lon": 77.587446
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6014244,
+          12.9464739
+        ]
+      },
+      "properties": {
+        "id": "pitstop_112",
+        "name": "Shiva Nursing Home, Bengaluru Urban",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227865085,
+        "lat": 12.946474,
+        "lon": 77.601424
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5722778,
+          12.9483602
+        ]
+      },
+      "properties": {
+        "id": "pitstop_113",
+        "name": "Lalbagh Nursing Home & IVF Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249081142,
+        "lat": 12.94836,
+        "lon": 77.572278
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.594747,
+          12.9485938
+        ]
+      },
+      "properties": {
+        "id": "pitstop_114",
+        "name": "Karthik Hospital, Bengaluru Urban",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 304049612,
+        "lat": 12.948594,
+        "lon": 77.594747
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5976518,
+          12.9459057
+        ]
+      },
+      "properties": {
+        "id": "pitstop_115",
+        "name": "M.G. Speciality Health Care (A Unit Of Mgmi Hospitals(India) Pvt Ltd)",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1837395714,
+        "lat": 12.945906,
+        "lon": 77.597652
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5711381,
+          12.9238604
+        ]
+      },
+      "properties": {
+        "id": "pitstop_116",
+        "name": "Meenakshi Ent Speciality Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5354016514,
+        "lat": 12.92386,
+        "lon": 77.571138
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5704272,
+          12.9514144
+        ]
+      },
+      "properties": {
+        "id": "pitstop_117",
+        "name": "Popular Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227651411,
+        "lat": 12.951414,
+        "lon": 77.570427
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.600526,
+          12.9142493
+        ]
+      },
+      "properties": {
+        "id": "pitstop_118",
+        "name": "Sri Sai Ram Hospital - Bangalore",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 14183563533,
+        "lat": 12.914249,
+        "lon": 77.600526
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5789025,
+          12.9389536
+        ]
+      },
+      "properties": {
+        "id": "pitstop_119",
+        "name": "Av Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7483782059,
+        "lat": 12.938954,
+        "lon": 77.578902
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.576677,
+          12.9404724
+        ]
+      },
+      "properties": {
+        "id": "pitstop_120",
+        "name": "Gunasheela Surgical and Maternity Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13723578857,
+        "lat": 12.940472,
+        "lon": 77.576677
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5735315,
+          12.9209598
+        ]
+      },
+      "properties": {
+        "id": "pitstop_121",
+        "name": "Excel Care Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13110965642,
+        "lat": 12.92096,
+        "lon": 77.573532
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.582284,
+          12.9292179
+        ]
+      },
+      "properties": {
+        "id": "pitstop_122",
+        "name": "Vasan Eye Care Hospital, Jayanagar",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 303916860,
+        "lat": 12.929218,
+        "lon": 77.582284
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.579707,
+          12.9272772
+        ]
+      },
+      "properties": {
+        "id": "pitstop_123",
+        "name": "Hi Tech Kidney Stone Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 308807796,
+        "lat": 12.927277,
+        "lon": 77.579707
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5735085,
+          12.9240794
+        ]
+      },
+      "properties": {
+        "id": "pitstop_124",
+        "name": "Dr. Vidyananda's Surgery and Dia Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12154049814,
+        "lat": 12.924079,
+        "lon": 77.573509
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5748367,
+          12.9171902
+        ]
+      },
+      "properties": {
+        "id": "pitstop_125",
+        "name": "Prema Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 493556462,
+        "lat": 12.91719,
+        "lon": 77.574837
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5793296,
+          12.9490514
+        ]
+      },
+      "properties": {
+        "id": "pitstop_126",
+        "name": "Jyothi The Lasik Vision Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249143039,
+        "lat": 12.949051,
+        "lon": 77.57933
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6005338,
+          12.9266557
+        ]
+      },
+      "properties": {
+        "id": "pitstop_127",
+        "name": "Dr Patil Fertility And Endoscopy Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 247991552,
+        "lat": 12.926656,
+        "lon": 77.600534
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5720555,
+          12.9481533
+        ]
+      },
+      "properties": {
+        "id": "pitstop_128",
+        "name": "Prakash Eye Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227583974,
+        "lat": 12.948153,
+        "lon": 77.572056
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6030539,
+          12.9165718
+        ]
+      },
+      "properties": {
+        "id": "pitstop_129",
+        "name": "Vinayaka Nethralaya",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492308153,
+        "lat": 12.916572,
+        "lon": 77.603054
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5785378,
+          12.9409475
+        ]
+      },
+      "properties": {
+        "id": "pitstop_130",
+        "name": "B.M.S. Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7287855904,
+        "lat": 12.940948,
+        "lon": 77.578538
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.570282,
+          12.9455373
+        ]
+      },
+      "properties": {
+        "id": "pitstop_131",
+        "name": "Sham Singh Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227583946,
+        "lat": 12.945537,
+        "lon": 77.570282
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5775659,
+          12.9527361
+        ]
+      },
+      "properties": {
+        "id": "pitstop_132",
+        "name": "Ramesh Eye Clinic and Ophthalmic Microsurgical Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3538090131,
+        "lat": 12.952736,
+        "lon": 77.577566
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5866191,
+          12.9393817
+        ]
+      },
+      "properties": {
+        "id": "pitstop_133",
+        "name": "Venkateshwara Eye Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227691438,
+        "lat": 12.939382,
+        "lon": 77.586619
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5683569,
+          12.9379357
+        ]
+      },
+      "properties": {
+        "id": "pitstop_134",
+        "name": "Apollo Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13351794819,
+        "lat": 12.937936,
+        "lon": 77.568357
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.579907,
+          12.9480098
+        ]
+      },
+      "properties": {
+        "id": "pitstop_135",
+        "name": "Life is Beautiful Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3425236878,
+        "lat": 12.94801,
+        "lon": 77.579907
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5715463,
+          12.9477498
+        ]
+      },
+      "properties": {
+        "id": "pitstop_136",
+        "name": "Preeti ENT Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3148752253,
+        "lat": 12.94775,
+        "lon": 77.571546
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5792723,
+          12.9405775
+        ]
+      },
+      "properties": {
+        "id": "pitstop_137",
+        "name": "Bangaluru Unani Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 303959815,
+        "lat": 12.940577,
+        "lon": 77.579272
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5712964,
+          12.9525668
+        ]
+      },
+      "properties": {
+        "id": "pitstop_138",
+        "name": "Rao's Uro Care",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 493493948,
+        "lat": 12.952567,
+        "lon": 77.571296
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5754855,
+          12.9382991
+        ]
+      },
+      "properties": {
+        "id": "pitstop_139",
+        "name": "Ragvan Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12581307716,
+        "lat": 12.938299,
+        "lon": 77.575485
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5713363,
+          12.9454873
+        ]
+      },
+      "properties": {
+        "id": "pitstop_140",
+        "name": "Mitralaya Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12000489664,
+        "lat": 12.945487,
+        "lon": 77.571336
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5738712,
+          12.9397609
+        ]
+      },
+      "properties": {
+        "id": "pitstop_141",
+        "name": "Ashirvad Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12308893160,
+        "lat": 12.939761,
+        "lon": 77.573871
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5798956,
+          12.949056
+        ]
+      },
+      "properties": {
+        "id": "pitstop_142",
+        "name": "Srinivasa Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13078315929,
+        "lat": 12.949056,
+        "lon": 77.579896
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5800786,
+          12.9496566
+        ]
+      },
+      "properties": {
+        "id": "pitstop_143",
+        "name": "Children's Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13078310261,
+        "lat": 12.949657,
+        "lon": 77.580079
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5715708,
+          12.9458161
+        ]
+      },
+      "properties": {
+        "id": "pitstop_144",
+        "name": "Medall Healthcare",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249782498,
+        "lat": 12.945816,
+        "lon": 77.571571
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5758657,
+          12.936778
+        ]
+      },
+      "properties": {
+        "id": "pitstop_145",
+        "name": "Padma Sanjeev Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 6194096706,
+        "lat": 12.936778,
+        "lon": 77.575866
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5712463,
+          12.9406034
+        ]
+      },
+      "properties": {
+        "id": "pitstop_146",
+        "name": "Shubha Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2421938406,
+        "lat": 12.940603,
+        "lon": 77.571246
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5683078,
+          12.9450192
+        ]
+      },
+      "properties": {
+        "id": "pitstop_147",
+        "name": "ENT Care Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11215959847,
+        "lat": 12.945019,
+        "lon": 77.568308
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5710104,
+          12.9462067
+        ]
+      },
+      "properties": {
+        "id": "pitstop_148",
+        "name": "Sree Homeopathic Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227583950,
+        "lat": 12.946207,
+        "lon": 77.57101
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5700612,
+          12.9406048
+        ]
+      },
+      "properties": {
+        "id": "pitstop_149",
+        "name": "Jubilee Nursing Home",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 493493967,
+        "lat": 12.940605,
+        "lon": 77.570061
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5795775,
+          12.9436025
+        ]
+      },
+      "properties": {
+        "id": "pitstop_150",
+        "name": "Trinity Hospital and Heart Foundation",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13294460150,
+        "lat": 12.943603,
+        "lon": 77.579577
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5757284,
+          12.9419748
+        ]
+      },
+      "properties": {
+        "id": "pitstop_151",
+        "name": "Matha Pitha Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3656259549,
+        "lat": 12.941975,
+        "lon": 77.575728
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5711451,
+          12.9426328
+        ]
+      },
+      "properties": {
+        "id": "pitstop_152",
+        "name": "Happy Clinics - Multispeciality",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3148741883,
+        "lat": 12.942633,
+        "lon": 77.571145
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5692423,
+          12.9475335
+        ]
+      },
+      "properties": {
+        "id": "pitstop_153",
+        "name": "Skin, Allergy, Cosmetology & Hair Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10153816538,
+        "lat": 12.947534,
+        "lon": 77.569242
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5772778,
+          12.948247
+        ]
+      },
+      "properties": {
+        "id": "pitstop_154",
+        "name": "Sri Sri Ayurveda Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7287532342,
+        "lat": 12.948247,
+        "lon": 77.577278
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5695536,
+          12.9482531
+        ]
+      },
+      "properties": {
+        "id": "pitstop_155",
+        "name": "Swastik Eye Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 493493613,
+        "lat": 12.948253,
+        "lon": 77.569554
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5799268,
+          12.9457563
+        ]
+      },
+      "properties": {
+        "id": "pitstop_156",
+        "name": "Dave Gray Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12512424268,
+        "lat": 12.945756,
+        "lon": 77.579927
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6021877,
+          12.9239049
+        ]
+      },
+      "properties": {
+        "id": "pitstop_157",
+        "name": "Safa Health care",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1607778466,
+        "lat": 12.923905,
+        "lon": 77.602188
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6017771,
+          12.9264806
+        ]
+      },
+      "properties": {
+        "id": "pitstop_158",
+        "name": "Usha Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3161221026,
+        "lat": 12.926481,
+        "lon": 77.601777
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5967884,
+          12.9166789
+        ]
+      },
+      "properties": {
+        "id": "pitstop_159",
+        "name": "Reviva Dermaesthetic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12459243348,
+        "lat": 12.916679,
+        "lon": 77.596788
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5723735,
+          12.9212376
+        ]
+      },
+      "properties": {
+        "id": "pitstop_160",
+        "name": "Sevakshetra Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11006739395,
+        "lat": 12.921238,
+        "lon": 77.572373
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5847663,
+          12.9192347
+        ]
+      },
+      "properties": {
+        "id": "pitstop_161",
+        "name": "Amar Ayurveda",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13046085342,
+        "lat": 12.919235,
+        "lon": 77.584766
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6034012,
+          12.9131419
+        ]
+      },
+      "properties": {
+        "id": "pitstop_162",
+        "name": "Disney Family Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 6195355488,
+        "lat": 12.913142,
+        "lon": 77.603401
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.580676,
+          12.9185118
+        ]
+      },
+      "properties": {
+        "id": "pitstop_163",
+        "name": "RespiCare",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492290566,
+        "lat": 12.918512,
+        "lon": 77.580676
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6020968,
+          12.9232881
+        ]
+      },
+      "properties": {
+        "id": "pitstop_164",
+        "name": "Dr. Seema Sultana's Women's Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 3145208627,
+        "lat": 12.923288,
+        "lon": 77.602097
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5760206,
+          12.9193636
+        ]
+      },
+      "properties": {
+        "id": "pitstop_165",
+        "name": "Madhumeha Diabetes Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 308729284,
+        "lat": 12.919364,
+        "lon": 77.576021
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6011105,
+          12.9173141
+        ]
+      },
+      "properties": {
+        "id": "pitstop_166",
+        "name": "Shenoy's Children Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 309601345,
+        "lat": 12.917314,
+        "lon": 77.601111
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6035166,
+          12.9156209
+        ]
+      },
+      "properties": {
+        "id": "pitstop_167",
+        "name": "Pothys Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9124460924,
+        "lat": 12.915621,
+        "lon": 77.603517
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5927806,
+          12.916157
+        ]
+      },
+      "properties": {
+        "id": "pitstop_168",
+        "name": "Center for Liver Disease Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 308464718,
+        "lat": 12.916157,
+        "lon": 77.592781
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5851889,
+          12.9155995
+        ]
+      },
+      "properties": {
+        "id": "pitstop_169",
+        "name": "Banashankari Poly Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 362326672,
+        "lat": 12.9156,
+        "lon": 77.585189
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5778927,
+          12.9199804
+        ]
+      },
+      "properties": {
+        "id": "pitstop_170",
+        "name": "Shanti Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249074485,
+        "lat": 12.91998,
+        "lon": 77.577893
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5857462,
+          12.9169288
+        ]
+      },
+      "properties": {
+        "id": "pitstop_171",
+        "name": "Apollo Cradle Maternity & Children's Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11303599881,
+        "lat": 12.916929,
+        "lon": 77.585746
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6037516,
+          12.9181819
+        ]
+      },
+      "properties": {
+        "id": "pitstop_172",
+        "name": "Ayesha Speciality Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 6461883955,
+        "lat": 12.918182,
+        "lon": 77.603752
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5943828,
+          12.9360977
+        ]
+      },
+      "properties": {
+        "id": "pitstop_173",
+        "name": "Outpatients",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10839361703,
+        "lat": 12.936098,
+        "lon": 77.594383
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5828145,
+          12.9287024
+        ]
+      },
+      "properties": {
+        "id": "pitstop_174",
+        "name": "Narayan Multispeciality clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 303916936,
+        "lat": 12.928702,
+        "lon": 77.582814
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5804076,
+          12.920954
+        ]
+      },
+      "properties": {
+        "id": "pitstop_175",
+        "name": "A: Jayanagar 5th Block Side",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 9611226734,
+        "lat": 12.920954,
+        "lon": 77.580408
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5992907,
+          12.9372896
+        ]
+      },
+      "properties": {
+        "id": "pitstop_176",
+        "name": "Kidwai Cancer Institute Radiation Block",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10091510869,
+        "lat": 12.93729,
+        "lon": 77.599291
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5863319,
+          12.9501464
+        ]
+      },
+      "properties": {
+        "id": "pitstop_177",
+        "name": "Public Water Kiosk #177",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 347256267,
+        "lat": 12.950146,
+        "lon": 77.586332
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5852327,
+          12.9501491
+        ]
+      },
+      "properties": {
+        "id": "pitstop_178",
+        "name": "Public Water Kiosk #178",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 10108205711,
+        "lat": 12.950149,
+        "lon": 77.585233
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5829916,
+          12.9491033
+        ]
+      },
+      "properties": {
+        "id": "pitstop_179",
+        "name": "Public Water Kiosk #179",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 347256295,
+        "lat": 12.949103,
+        "lon": 77.582992
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5808783,
+          12.9483473
+        ]
+      },
+      "properties": {
+        "id": "pitstop_180",
+        "name": "Public Water Kiosk #180",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 347256291,
+        "lat": 12.948347,
+        "lon": 77.580878
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5914854,
+          12.9206221
+        ]
+      },
+      "properties": {
+        "id": "pitstop_181",
+        "name": "Turning Point Therapists",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249075410,
+        "lat": 12.920622,
+        "lon": 77.591485
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5718216,
+          12.9376572
+        ]
+      },
+      "properties": {
+        "id": "pitstop_182",
+        "name": "Public Water Kiosk #182",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 248809811,
+        "lat": 12.937657,
+        "lon": 77.571822
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.579801,
+          12.9381887
+        ]
+      },
+      "properties": {
+        "id": "pitstop_183",
+        "name": "C: Kanakapura Road",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 3537817439,
+        "lat": 12.938189,
+        "lon": 77.579801
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5796266,
+          12.9380098
+        ]
+      },
+      "properties": {
+        "id": "pitstop_184",
+        "name": "B: South End Circle",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 7483782060,
+        "lat": 12.93801,
+        "lon": 77.579627
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5736501,
+          12.9164221
+        ]
+      },
+      "properties": {
+        "id": "pitstop_185",
+        "name": "A: Shakambari Nagar Side",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13985175981,
+        "lat": 12.916422,
+        "lon": 77.57365
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5735585,
+          12.9164431
+        ]
+      },
+      "properties": {
+        "id": "pitstop_186",
+        "name": "D: Banashankari Temple Side",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13985175980,
+        "lat": 12.916443,
+        "lon": 77.573559
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5735881,
+          12.9158737
+        ]
+      },
+      "properties": {
+        "id": "pitstop_187",
+        "name": "B: Shakambari Nagar Side",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13985175970,
+        "lat": 12.915874,
+        "lon": 77.573588
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5797941,
+          12.9172609
+        ]
+      },
+      "properties": {
+        "id": "pitstop_188",
+        "name": "Public Water Kiosk #188",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 11303526448,
+        "lat": 12.917261,
+        "lon": 77.579794
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5783554,
+          12.9173001
+        ]
+      },
+      "properties": {
+        "id": "pitstop_189",
+        "name": "GHOC Obesity Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11303526445,
+        "lat": 12.9173,
+        "lon": 77.578355
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5797927,
+          12.9175968
+        ]
+      },
+      "properties": {
+        "id": "pitstop_190",
+        "name": "Namma Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 364627480,
+        "lat": 12.917597,
+        "lon": 77.579793
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5970467,
+          12.9241546
+        ]
+      },
+      "properties": {
+        "id": "pitstop_191",
+        "name": "Leaf Pharma",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4397429413,
+        "lat": 12.924155,
+        "lon": 77.597047
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5698599,
+          12.9525063
+        ]
+      },
+      "properties": {
+        "id": "pitstop_192",
+        "name": "Rayara Kirana",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 493493582,
+        "lat": 12.952506,
+        "lon": 77.56986
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5759916,
+          12.917711
+        ]
+      },
+      "properties": {
+        "id": "pitstop_193",
+        "name": "Gaur Physiotherapy",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 493556444,
+        "lat": 12.917711,
+        "lon": 77.575992
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5800444,
+          12.9295342
+        ]
+      },
+      "properties": {
+        "id": "pitstop_194",
+        "name": "Public Water Kiosk #194",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 11264962333,
+        "lat": 12.929534,
+        "lon": 77.580044
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5958352,
+          12.9398377
+        ]
+      },
+      "properties": {
+        "id": "pitstop_195",
+        "name": "NIMHANS Department Of Psychiatric and Neuro Rehabilitation",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11295829605,
+        "lat": 12.939838,
+        "lon": 77.595835
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5975967,
+          12.9398544
+        ]
+      },
+      "properties": {
+        "id": "pitstop_196",
+        "name": "Nimhans Mr-pet Center",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11295829597,
+        "lat": 12.939854,
+        "lon": 77.597597
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.594414,
+          12.9413701
+        ]
+      },
+      "properties": {
+        "id": "pitstop_197",
+        "name": "NIMHANS Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1446844246,
+        "lat": 12.94137,
+        "lon": 77.594414
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5943554,
+          12.9520569
+        ]
+      },
+      "properties": {
+        "id": "pitstop_198",
+        "name": "Primecare Pharma",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227865145,
+        "lat": 12.952057,
+        "lon": 77.594355
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.59652,
+          12.9501152
+        ]
+      },
+      "properties": {
+        "id": "pitstop_199",
+        "name": "Kamaldeep Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1837395729,
+        "lat": 12.950115,
+        "lon": 77.59652
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5949231,
+          12.9515453
+        ]
+      },
+      "properties": {
+        "id": "pitstop_200",
+        "name": "Rajalakshmi Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13341823604,
+        "lat": 12.951545,
+        "lon": 77.594923
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5961157,
+          12.9496127
+        ]
+      },
+      "properties": {
+        "id": "pitstop_201",
+        "name": "Apollo Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 14205947697,
+        "lat": 12.949613,
+        "lon": 77.596116
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5962514,
+          12.949363
+        ]
+      },
+      "properties": {
+        "id": "pitstop_202",
+        "name": "Susheela Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249098611,
+        "lat": 12.949363,
+        "lon": 77.596251
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5933664,
+          12.9167493
+        ]
+      },
+      "properties": {
+        "id": "pitstop_203",
+        "name": "partha",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492308088,
+        "lat": 12.916749,
+        "lon": 77.593366
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5932105,
+          12.9167529
+        ]
+      },
+      "properties": {
+        "id": "pitstop_204",
+        "name": "Bengaluru Drug House",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492308094,
+        "lat": 12.916753,
+        "lon": 77.59321
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5952909,
+          12.9459909
+        ]
+      },
+      "properties": {
+        "id": "pitstop_205",
+        "name": "Public Water Kiosk #205",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 11015782810,
+        "lat": 12.945991,
+        "lon": 77.595291
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5735881,
+          12.9158737
+        ]
+      },
+      "properties": {
+        "id": "pitstop_206",
+        "name": "Public Water Kiosk #206",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 13985175970,
+        "lat": 12.915874,
+        "lon": 77.573588
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5983454,
+          12.9168861
+        ]
+      },
+      "properties": {
+        "id": "pitstop_207",
+        "name": "Poornima Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12459218196,
+        "lat": 12.916886,
+        "lon": 77.598345
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6038021,
+          12.9173244
+        ]
+      },
+      "properties": {
+        "id": "pitstop_208",
+        "name": "Apollo Pharmacy",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 9189571586,
+        "lat": 12.917324,
+        "lon": 77.603802
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6030539,
+          12.9165718
+        ]
+      },
+      "properties": {
+        "id": "pitstop_209",
+        "name": "Sri Amulya Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492308153,
+        "lat": 12.916572,
+        "lon": 77.603054
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5831629,
+          12.9508515
+        ]
+      },
+      "properties": {
+        "id": "pitstop_210",
+        "name": "Public Water Kiosk #210",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 2405873534,
+        "lat": 12.950852,
+        "lon": 77.583163
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5735814,
+          12.9501226
+        ]
+      },
+      "properties": {
+        "id": "pitstop_211",
+        "name": "C: Shankarapura",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 12009601980,
+        "lat": 12.950123,
+        "lon": 77.573581
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5801928,
+          12.9462397
+        ]
+      },
+      "properties": {
+        "id": "pitstop_212",
+        "name": "A: Lalbagh West Gate",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 12009602003,
+        "lat": 12.94624,
+        "lon": 77.580193
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.579969,
+          12.9375855
+        ]
+      },
+      "properties": {
+        "id": "pitstop_213",
+        "name": "A: Vijaya College",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 11390091224,
+        "lat": 12.937586,
+        "lon": 77.579969
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.579801,
+          12.9381887
+        ]
+      },
+      "properties": {
+        "id": "pitstop_214",
+        "name": "Public Water Kiosk #214",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 3537817439,
+        "lat": 12.938189,
+        "lon": 77.579801
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5800398,
+          12.9300537
+        ]
+      },
+      "properties": {
+        "id": "pitstop_215",
+        "name": "C: Jayanagar 7th Block",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 12147101389,
+        "lat": 12.930054,
+        "lon": 77.58004
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5803255,
+          12.9294316
+        ]
+      },
+      "properties": {
+        "id": "pitstop_216",
+        "name": "A: Jayanagar 4th Block",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 12147101393,
+        "lat": 12.929432,
+        "lon": 77.580326
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5802775,
+          12.9289467
+        ]
+      },
+      "properties": {
+        "id": "pitstop_217",
+        "name": "B: Jayanagar 4th Block",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 12147101391,
+        "lat": 12.928947,
+        "lon": 77.580277
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5801379,
+          12.9462171
+        ]
+      },
+      "properties": {
+        "id": "pitstop_218",
+        "name": "Public Water Kiosk #218",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 12512424267,
+        "lat": 12.946217,
+        "lon": 77.580138
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5799719,
+          12.9461794
+        ]
+      },
+      "properties": {
+        "id": "pitstop_219",
+        "name": "Public Water Kiosk #219",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 4829124447,
+        "lat": 12.946179,
+        "lon": 77.579972
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5968588,
+          12.9205315
+        ]
+      },
+      "properties": {
+        "id": "pitstop_220",
+        "name": "Public Water Kiosk #220",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 11919366125,
+        "lat": 12.920531,
+        "lon": 77.596859
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5971825,
+          12.9442001
+        ]
+      },
+      "properties": {
+        "id": "pitstop_221",
+        "name": "Public Water Kiosk #221",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 14205947282,
+        "lat": 12.9442,
+        "lon": 77.597183
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5986587,
+          12.9482586
+        ]
+      },
+      "properties": {
+        "id": "pitstop_222",
+        "name": "MedPlus",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1773364556,
+        "lat": 12.948259,
+        "lon": 77.598659
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5818336,
+          12.9263039
+        ]
+      },
+      "properties": {
+        "id": "pitstop_223",
+        "name": "7th Main Pharma",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12495125010,
+        "lat": 12.926304,
+        "lon": 77.581834
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5853995,
+          12.9234255
+        ]
+      },
+      "properties": {
+        "id": "pitstop_224",
+        "name": "Tara Healthcare",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12492261668,
+        "lat": 12.923426,
+        "lon": 77.585399
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5738839,
+          12.9511196
+        ]
+      },
+      "properties": {
+        "id": "pitstop_225",
+        "name": "A: Vishveshwara Puram",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 12495362064,
+        "lat": 12.95112,
+        "lon": 77.573884
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5738862,
+          12.950842
+        ]
+      },
+      "properties": {
+        "id": "pitstop_226",
+        "name": "B: Vishveshwara Puram",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 12512424261,
+        "lat": 12.950842,
+        "lon": 77.573886
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5767509,
+          12.9288783
+        ]
+      },
+      "properties": {
+        "id": "pitstop_227",
+        "name": "Sri Sangama Diagnostic and Health Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12308893266,
+        "lat": 12.928878,
+        "lon": 77.576751
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5764491,
+          12.9298173
+        ]
+      },
+      "properties": {
+        "id": "pitstop_228",
+        "name": "AMC Multispeciality Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12308893258,
+        "lat": 12.929817,
+        "lon": 77.576449
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5843789,
+          12.9402437
+        ]
+      },
+      "properties": {
+        "id": "pitstop_229",
+        "name": "Big Hospitals",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10074640101,
+        "lat": 12.940244,
+        "lon": 77.584379
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5884497,
+          12.9167161
+        ]
+      },
+      "properties": {
+        "id": "pitstop_230",
+        "name": "A: JP Nagar",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13901269288,
+        "lat": 12.916716,
+        "lon": 77.58845
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5883211,
+          12.9174624
+        ]
+      },
+      "properties": {
+        "id": "pitstop_231",
+        "name": "B: Jayanagar 9th Block",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 364638886,
+        "lat": 12.917462,
+        "lon": 77.588321
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5797737,
+          12.9222557
+        ]
+      },
+      "properties": {
+        "id": "pitstop_232",
+        "name": "C: Jayanagar 7th Block",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 308729199,
+        "lat": 12.922256,
+        "lon": 77.579774
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5801461,
+          12.9206504
+        ]
+      },
+      "properties": {
+        "id": "pitstop_233",
+        "name": "B: Jayanagar 8th Block",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13375165193,
+        "lat": 12.92065,
+        "lon": 77.580146
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5997113,
+          12.9165086
+        ]
+      },
+      "properties": {
+        "id": "pitstop_234",
+        "name": "K: JP Nagar 3rd Phase",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13390428926,
+        "lat": 12.916509,
+        "lon": 77.599711
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5765305,
+          12.9294993
+        ]
+      },
+      "properties": {
+        "id": "pitstop_235",
+        "name": "Public Water Kiosk #235",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 12308893251,
+        "lat": 12.929499,
+        "lon": 77.576531
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5964784,
+          12.9186436
+        ]
+      },
+      "properties": {
+        "id": "pitstop_236",
+        "name": "Chiranjeevi Specialist Center",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 4197704730,
+        "lat": 12.918644,
+        "lon": 77.596478
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5951955,
+          12.9167244
+        ]
+      },
+      "properties": {
+        "id": "pitstop_237",
+        "name": "Sri Venkateshwara Medicals & general store",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12459243334,
+        "lat": 12.916724,
+        "lon": 77.595196
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5996787,
+          12.9163047
+        ]
+      },
+      "properties": {
+        "id": "pitstop_238",
+        "name": "J: JP Nagar 3rd Phase",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13366204840,
+        "lat": 12.916305,
+        "lon": 77.599679
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.599381,
+          12.9165672
+        ]
+      },
+      "properties": {
+        "id": "pitstop_239",
+        "name": "L: JP Nagar 3rd Phase",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13366204847,
+        "lat": 12.916567,
+        "lon": 77.599381
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5994495,
+          12.9169111
+        ]
+      },
+      "properties": {
+        "id": "pitstop_240",
+        "name": "A: Jayadeva Hospital",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13370973182,
+        "lat": 12.916911,
+        "lon": 77.59945
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5997316,
+          12.9169921
+        ]
+      },
+      "properties": {
+        "id": "pitstop_241",
+        "name": "B: Jayadeva Hospital",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13380827731,
+        "lat": 12.916992,
+        "lon": 77.599732
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5997526,
+          12.9172181
+        ]
+      },
+      "properties": {
+        "id": "pitstop_242",
+        "name": "C: Jayadeva Hospital",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13370973199,
+        "lat": 12.917218,
+        "lon": 77.599753
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6002088,
+          12.9170155
+        ]
+      },
+      "properties": {
+        "id": "pitstop_243",
+        "name": "E: BTM Layout 1st stage",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13380447975,
+        "lat": 12.917015,
+        "lon": 77.600209
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6003003,
+          12.9168672
+        ]
+      },
+      "properties": {
+        "id": "pitstop_244",
+        "name": "F: BTM Layout 1st stage",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13371007417,
+        "lat": 12.916867,
+        "lon": 77.6003
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6001765,
+          12.917115
+        ]
+      },
+      "properties": {
+        "id": "pitstop_245",
+        "name": "D: BTM Layout 1st stage",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13072783959,
+        "lat": 12.917115,
+        "lon": 77.600177
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6004224,
+          12.9165691
+        ]
+      },
+      "properties": {
+        "id": "pitstop_246",
+        "name": "G: BTM Layout 2nd stage",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13371007440,
+        "lat": 12.916569,
+        "lon": 77.600422
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6001757,
+          12.9165171
+        ]
+      },
+      "properties": {
+        "id": "pitstop_247",
+        "name": "H: BTM Layout 2nd stage",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13390428924,
+        "lat": 12.916517,
+        "lon": 77.600176
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6002053,
+          12.9162337
+        ]
+      },
+      "properties": {
+        "id": "pitstop_248",
+        "name": "I: BTM Layout 2nd stage",
+        "category": "metro_ac",
+        "category_label": "Metro Concourse AC",
+        "cooling_drop_c": 0.6,
+        "has_ac": true,
+        "has_water": false,
+        "node_id": 13371007464,
+        "lat": 12.916234,
+        "lon": 77.600205
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5969653,
+          12.949728
+        ]
+      },
+      "properties": {
+        "id": "pitstop_249",
+        "name": "Patel Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249098999,
+        "lat": 12.949728,
+        "lon": 77.596965
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5981615,
+          12.9475527
+        ]
+      },
+      "properties": {
+        "id": "pitstop_250",
+        "name": "Aditya Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249098614,
+        "lat": 12.947553,
+        "lon": 77.598162
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5717974,
+          12.9365443
+        ]
+      },
+      "properties": {
+        "id": "pitstop_251",
+        "name": "Pragathi Medical Store",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249775751,
+        "lat": 12.936544,
+        "lon": 77.571797
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5779342,
+          12.9222604
+        ]
+      },
+      "properties": {
+        "id": "pitstop_252",
+        "name": "Chaithnya ENT Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 308729204,
+        "lat": 12.92226,
+        "lon": 77.577934
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5934383,
+          12.9207482
+        ]
+      },
+      "properties": {
+        "id": "pitstop_253",
+        "name": "MedPlus",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11140274560,
+        "lat": 12.920748,
+        "lon": 77.593438
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.595739,
+          12.950339
+        ]
+      },
+      "properties": {
+        "id": "pitstop_254",
+        "name": "Clinic / Hospital AC #254",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 304049577,
+        "lat": 12.950339,
+        "lon": 77.595739
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.597573,
+          12.9431268
+        ]
+      },
+      "properties": {
+        "id": "pitstop_255",
+        "name": "Public Water Kiosk #255",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 14205947273,
+        "lat": 12.943127,
+        "lon": 77.597573
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5914854,
+          12.9206221
+        ]
+      },
+      "properties": {
+        "id": "pitstop_256",
+        "name": "Rangashree Medicals & Generals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249075410,
+        "lat": 12.920622,
+        "lon": 77.591485
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5896323,
+          12.9201807
+        ]
+      },
+      "properties": {
+        "id": "pitstop_257",
+        "name": "Bharat Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13072915172,
+        "lat": 12.920181,
+        "lon": 77.589632
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6030705,
+          12.9167873
+        ]
+      },
+      "properties": {
+        "id": "pitstop_258",
+        "name": "AC Pharmacy #258",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2511396274,
+        "lat": 12.916787,
+        "lon": 77.603071
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5934986,
+          12.9269747
+        ]
+      },
+      "properties": {
+        "id": "pitstop_259",
+        "name": "Public Water Kiosk #259",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 6085553809,
+        "lat": 12.926975,
+        "lon": 77.593499
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5928587,
+          12.9270453
+        ]
+      },
+      "properties": {
+        "id": "pitstop_260",
+        "name": "AC Pharmacy #260",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 493539018,
+        "lat": 12.927045,
+        "lon": 77.592859
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5894718,
+          12.9273325
+        ]
+      },
+      "properties": {
+        "id": "pitstop_261",
+        "name": "Public Water Kiosk #261",
+        "category": "water_kiosk",
+        "category_label": "Public Water Kiosk",
+        "cooling_drop_c": 0.4,
+        "has_ac": false,
+        "has_water": true,
+        "node_id": 699559602,
+        "lat": 12.927333,
+        "lon": 77.589472
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5885691,
+          12.9232466
+        ]
+      },
+      "properties": {
+        "id": "pitstop_262",
+        "name": "Rashmi Skin Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7479989153,
+        "lat": 12.923247,
+        "lon": 77.588569
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5910733,
+          12.9232786
+        ]
+      },
+      "properties": {
+        "id": "pitstop_263",
+        "name": "Ortho Med Pharma",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 304275671,
+        "lat": 12.923279,
+        "lon": 77.591073
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5910733,
+          12.9232786
+        ]
+      },
+      "properties": {
+        "id": "pitstop_264",
+        "name": "Ortho Med Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 304275671,
+        "lat": 12.923279,
+        "lon": 77.591073
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5895675,
+          12.9228526
+        ]
+      },
+      "properties": {
+        "id": "pitstop_265",
+        "name": "Vivaan Pharma",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 5346843802,
+        "lat": 12.922853,
+        "lon": 77.589568
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5884969,
+          12.9206526
+        ]
+      },
+      "properties": {
+        "id": "pitstop_266",
+        "name": "Guru Pharma",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 364637011,
+        "lat": 12.920653,
+        "lon": 77.588497
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5889306,
+          12.9206499
+        ]
+      },
+      "properties": {
+        "id": "pitstop_267",
+        "name": "Hearing Wellness Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 364637013,
+        "lat": 12.92065,
+        "lon": 77.588931
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.588048,
+          12.9216742
+        ]
+      },
+      "properties": {
+        "id": "pitstop_268",
+        "name": "Shree Medicals",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 305151231,
+        "lat": 12.921674,
+        "lon": 77.588048
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5905137,
+          12.922471
+        ]
+      },
+      "properties": {
+        "id": "pitstop_269",
+        "name": "Bangalore Gastro & Children's Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 364636780,
+        "lat": 12.922471,
+        "lon": 77.590514
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.584197,
+          12.9198713
+        ]
+      },
+      "properties": {
+        "id": "pitstop_270",
+        "name": "Cure & Care",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 308806197,
+        "lat": 12.919871,
+        "lon": 77.584197
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5934383,
+          12.9207482
+        ]
+      },
+      "properties": {
+        "id": "pitstop_271",
+        "name": "Hegde Multi-speciality Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11140274560,
+        "lat": 12.920748,
+        "lon": 77.593438
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5935018,
+          12.9225201
+        ]
+      },
+      "properties": {
+        "id": "pitstop_272",
+        "name": "Shravani Hearing & Speech Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 309596295,
+        "lat": 12.92252,
+        "lon": 77.593502
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.588565,
+          12.923328
+        ]
+      },
+      "properties": {
+        "id": "pitstop_273",
+        "name": "Suma Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 364633215,
+        "lat": 12.923328,
+        "lon": 77.588565
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5802086,
+          12.9330464
+        ]
+      },
+      "properties": {
+        "id": "pitstop_274",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 13695827991,
+        "lat": 12.933046,
+        "lon": 77.580209
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.577038,
+          12.9327466
+        ]
+      },
+      "properties": {
+        "id": "pitstop_275",
+        "name": "Yediyur Lake Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 674867892,
+        "lat": 12.932747,
+        "lon": 77.577038
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5997583,
+          12.9130204
+        ]
+      },
+      "properties": {
+        "id": "pitstop_276",
+        "name": "Mini Forest",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12459243387,
+        "lat": 12.91302,
+        "lon": 77.599758
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.58604,
+          12.9486577
+        ]
+      },
+      "properties": {
+        "id": "pitstop_277",
+        "name": "Lalbagh Botanical Gardens",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 347256302,
+        "lat": 12.948658,
+        "lon": 77.58604
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5754855,
+          12.9419889
+        ]
+      },
+      "properties": {
+        "id": "pitstop_278",
+        "name": "MN Krishna Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 3656282248,
+        "lat": 12.941989,
+        "lon": 77.575485
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5849437,
+          12.9192327
+        ]
+      },
+      "properties": {
+        "id": "pitstop_279",
+        "name": "Putha Narasimhachar Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 13046085341,
+        "lat": 12.919233,
+        "lon": 77.584944
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5825799,
+          12.9205279
+        ]
+      },
+      "properties": {
+        "id": "pitstop_280",
+        "name": "Rainwater Harvesting Theme Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 5263638023,
+        "lat": 12.920528,
+        "lon": 77.58258
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5823259,
+          12.9248891
+        ]
+      },
+      "properties": {
+        "id": "pitstop_281",
+        "name": "Brindavana Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12492581528,
+        "lat": 12.924889,
+        "lon": 77.582326
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5854429,
+          12.9364399
+        ]
+      },
+      "properties": {
+        "id": "pitstop_282",
+        "name": "Madhavan Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 2727216038,
+        "lat": 12.93644,
+        "lon": 77.585443
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5770747,
+          12.9522558
+        ]
+      },
+      "properties": {
+        "id": "pitstop_283",
+        "name": "Sajjan Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12495362012,
+        "lat": 12.952256,
+        "lon": 77.577075
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5732973,
+          12.9442303
+        ]
+      },
+      "properties": {
+        "id": "pitstop_284",
+        "name": "Jayanti Garden",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 459485467,
+        "lat": 12.94423,
+        "lon": 77.573297
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5771101,
+          12.9436624
+        ]
+      },
+      "properties": {
+        "id": "pitstop_285",
+        "name": "Madhava Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 6901348745,
+        "lat": 12.943662,
+        "lon": 77.57711
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5934598,
+          12.9257333
+        ]
+      },
+      "properties": {
+        "id": "pitstop_286",
+        "name": "Jayanagar General Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12183268333,
+        "lat": 12.925733,
+        "lon": 77.59346
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5946178,
+          12.9248818
+        ]
+      },
+      "properties": {
+        "id": "pitstop_287",
+        "name": "Vishnuvardhan Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 11013472868,
+        "lat": 12.924882,
+        "lon": 77.594618
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5900573,
+          12.9397925
+        ]
+      },
+      "properties": {
+        "id": "pitstop_288",
+        "name": "Hospital Complex",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249261333,
+        "lat": 12.939792,
+        "lon": 77.590057
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5998983,
+          12.9187785
+        ]
+      },
+      "properties": {
+        "id": "pitstop_289",
+        "name": "Sri Jayadeva Institute Of Cardiology",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13359295745,
+        "lat": 12.918779,
+        "lon": 77.599898
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5971947,
+          12.9438745
+        ]
+      },
+      "properties": {
+        "id": "pitstop_290",
+        "name": "BBMP Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 11295344750,
+        "lat": 12.943874,
+        "lon": 77.597195
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5954291,
+          12.9468175
+        ]
+      },
+      "properties": {
+        "id": "pitstop_291",
+        "name": "Namma Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227865088,
+        "lat": 12.946817,
+        "lon": 77.595429
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6025628,
+          12.9282384
+        ]
+      },
+      "properties": {
+        "id": "pitstop_292",
+        "name": "BBMP Thavarkere Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 10091498157,
+        "lat": 12.928238,
+        "lon": 77.602563
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5727808,
+          12.9288086
+        ]
+      },
+      "properties": {
+        "id": "pitstop_293",
+        "name": "Uma Maheshwara park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 249842120,
+        "lat": 12.928809,
+        "lon": 77.572781
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5942363,
+          12.9511704
+        ]
+      },
+      "properties": {
+        "id": "pitstop_294",
+        "name": "Kitturu Rani Chennamma Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 10092099842,
+        "lat": 12.95117,
+        "lon": 77.594236
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5695232,
+          12.9430204
+        ]
+      },
+      "properties": {
+        "id": "pitstop_295",
+        "name": "Bugle Rock Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 4199303213,
+        "lat": 12.94302,
+        "lon": 77.569523
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5844862,
+          12.9366919
+        ]
+      },
+      "properties": {
+        "id": "pitstop_296",
+        "name": "Apollo Speciality Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 2227691383,
+        "lat": 12.936692,
+        "lon": 77.584486
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5721733,
+          12.9213907
+        ]
+      },
+      "properties": {
+        "id": "pitstop_297",
+        "name": "Sevakshetra Hospital, Bengaluru Urban",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12511886353,
+        "lat": 12.921391,
+        "lon": 77.572173
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5693531,
+          12.9249519
+        ]
+      },
+      "properties": {
+        "id": "pitstop_298",
+        "name": "DV Gundappa Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 10091709362,
+        "lat": 12.924952,
+        "lon": 77.569353
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5769494,
+          12.9251347
+        ]
+      },
+      "properties": {
+        "id": "pitstop_299",
+        "name": "Netradhama Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7287984464,
+        "lat": 12.925135,
+        "lon": 77.576949
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5933322,
+          12.9356925
+        ]
+      },
+      "properties": {
+        "id": "pitstop_300",
+        "name": "Sanjay Gandhi Accident and Trauma Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1448634320,
+        "lat": 12.935693,
+        "lon": 77.593332
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5937816,
+          12.9361449
+        ]
+      },
+      "properties": {
+        "id": "pitstop_301",
+        "name": "Sanjay Gandhi Accident and Trauma Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7290764551,
+        "lat": 12.936145,
+        "lon": 77.593782
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5950286,
+          12.9463647
+        ]
+      },
+      "properties": {
+        "id": "pitstop_302",
+        "name": "Abhaya Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11015782812,
+        "lat": 12.946365,
+        "lon": 77.595029
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5836887,
+          12.9193262
+        ]
+      },
+      "properties": {
+        "id": "pitstop_303",
+        "name": "Tirumalai Eye Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 308806208,
+        "lat": 12.919326,
+        "lon": 77.583689
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5811357,
+          12.926423
+        ]
+      },
+      "properties": {
+        "id": "pitstop_304",
+        "name": "Shashank Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12487627858,
+        "lat": 12.926423,
+        "lon": 77.581136
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.596529,
+          12.949505
+        ]
+      },
+      "properties": {
+        "id": "pitstop_305",
+        "name": "BBMP Maternity Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10092099832,
+        "lat": 12.949505,
+        "lon": 77.596529
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5892246,
+          12.928163
+        ]
+      },
+      "properties": {
+        "id": "pitstop_306",
+        "name": "ESI Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 7291527382,
+        "lat": 12.928163,
+        "lon": 77.589225
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5898589,
+          12.9344377
+        ]
+      },
+      "properties": {
+        "id": "pitstop_307",
+        "name": "Dental Clinic",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 249073814,
+        "lat": 12.934438,
+        "lon": 77.589859
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5793738,
+          12.9368585
+        ]
+      },
+      "properties": {
+        "id": "pitstop_308",
+        "name": "Shubha Ayurvedic Center",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11390091216,
+        "lat": 12.936858,
+        "lon": 77.579374
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5711857,
+          12.9482792
+        ]
+      },
+      "properties": {
+        "id": "pitstop_309",
+        "name": "Amruth Ayurvedic Center",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 493493676,
+        "lat": 12.948279,
+        "lon": 77.571186
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5771129,
+          12.9263608
+        ]
+      },
+      "properties": {
+        "id": "pitstop_310",
+        "name": "Deepak Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11799695179,
+        "lat": 12.926361,
+        "lon": 77.577113
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5714561,
+          12.9376596
+        ]
+      },
+      "properties": {
+        "id": "pitstop_311",
+        "name": "Shamanna Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 10074640106,
+        "lat": 12.93766,
+        "lon": 77.571456
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5795812,
+          12.9360964
+        ]
+      },
+      "properties": {
+        "id": "pitstop_312",
+        "name": "Prakruthi Vana",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 14179754816,
+        "lat": 12.936096,
+        "lon": 77.579581
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.579789,
+          12.9184994
+        ]
+      },
+      "properties": {
+        "id": "pitstop_313",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 308729380,
+        "lat": 12.918499,
+        "lon": 77.579789
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5999573,
+          12.9283327
+        ]
+      },
+      "properties": {
+        "id": "pitstop_314",
+        "name": "Sagar Hospitals",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 6457835705,
+        "lat": 12.928333,
+        "lon": 77.599957
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6020541,
+          12.9150932
+        ]
+      },
+      "properties": {
+        "id": "pitstop_315",
+        "name": "BTM Water Tank Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 7483939544,
+        "lat": 12.915093,
+        "lon": 77.602054
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5699647,
+          12.9380607
+        ]
+      },
+      "properties": {
+        "id": "pitstop_316",
+        "name": "Government Maternity Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13351778900,
+        "lat": 12.938061,
+        "lon": 77.569965
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5895739,
+          12.921454
+        ]
+      },
+      "properties": {
+        "id": "pitstop_317",
+        "name": "Nandanvan Childrens play Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 10091498031,
+        "lat": 12.921454,
+        "lon": 77.589574
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.6027682,
+          12.9316371
+        ]
+      },
+      "properties": {
+        "id": "pitstop_318",
+        "name": "IBC Evacuation area park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12433232384,
+        "lat": 12.931637,
+        "lon": 77.602768
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5952409,
+          12.9476311
+        ]
+      },
+      "properties": {
+        "id": "pitstop_319",
+        "name": "Bhuvaneshwari Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 1276378399,
+        "lat": 12.947631,
+        "lon": 77.595241
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5838429,
+          12.950424
+        ]
+      },
+      "properties": {
+        "id": "pitstop_320",
+        "name": "Fossilized Tree",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 347257323,
+        "lat": 12.950424,
+        "lon": 77.583843
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5989297,
+          12.9256885
+        ]
+      },
+      "properties": {
+        "id": "pitstop_321",
+        "name": "NALRA Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 493530690,
+        "lat": 12.925688,
+        "lon": 77.59893
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.601214,
+          12.9145452
+        ]
+      },
+      "properties": {
+        "id": "pitstop_322",
+        "name": "SFHS Layout Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 10154123549,
+        "lat": 12.914545,
+        "lon": 77.601214
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.594414,
+          12.9413701
+        ]
+      },
+      "properties": {
+        "id": "pitstop_323",
+        "name": "Center for Addiction Medicine",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 1446844246,
+        "lat": 12.94137,
+        "lon": 77.594414
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5800398,
+          12.9300537
+        ]
+      },
+      "properties": {
+        "id": "pitstop_324",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12147101389,
+        "lat": 12.930054,
+        "lon": 77.58004
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5802969,
+          12.9272494
+        ]
+      },
+      "properties": {
+        "id": "pitstop_325",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 11265014589,
+        "lat": 12.927249,
+        "lon": 77.580297
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5797636,
+          12.9280912
+        ]
+      },
+      "properties": {
+        "id": "pitstop_326",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 11799695185,
+        "lat": 12.928091,
+        "lon": 77.579764
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5806328,
+          12.927708
+        ]
+      },
+      "properties": {
+        "id": "pitstop_327",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 11348863334,
+        "lat": 12.927708,
+        "lon": 77.580633
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5807122,
+          12.924898
+        ]
+      },
+      "properties": {
+        "id": "pitstop_328",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 7480273900,
+        "lat": 12.924898,
+        "lon": 77.580712
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5797721,
+          12.9226406
+        ]
+      },
+      "properties": {
+        "id": "pitstop_329",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 308729184,
+        "lat": 12.922641,
+        "lon": 77.579772
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5803905,
+          12.9209115
+        ]
+      },
+      "properties": {
+        "id": "pitstop_330",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 13072877375,
+        "lat": 12.920912,
+        "lon": 77.58039
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.580676,
+          12.9185118
+        ]
+      },
+      "properties": {
+        "id": "pitstop_331",
+        "name": "Laxman Rao Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12492290566,
+        "lat": 12.918512,
+        "lon": 77.580676
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5891984,
+          12.916497
+        ]
+      },
+      "properties": {
+        "id": "pitstop_332",
+        "name": "Jnana Sanjeevini",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 362561812,
+        "lat": 12.916497,
+        "lon": 77.589198
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5966337,
+          12.9449769
+        ]
+      },
+      "properties": {
+        "id": "pitstop_333",
+        "name": "Doctor Mujahid Pasha Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12161781694,
+        "lat": 12.944977,
+        "lon": 77.596634
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.595001,
+          12.9303884
+        ]
+      },
+      "properties": {
+        "id": "pitstop_334",
+        "name": "Byrasandra Lake Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 11542897638,
+        "lat": 12.930388,
+        "lon": 77.595001
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5984052,
+          12.915512
+        ]
+      },
+      "properties": {
+        "id": "pitstop_335",
+        "name": "Rajguru Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12459243354,
+        "lat": 12.915512,
+        "lon": 77.598405
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5986579,
+          12.9135276
+        ]
+      },
+      "properties": {
+        "id": "pitstop_336",
+        "name": "Sukhdev Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 12459243379,
+        "lat": 12.913528,
+        "lon": 77.598658
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5924683,
+          12.9480205
+        ]
+      },
+      "properties": {
+        "id": "pitstop_337",
+        "name": "Brains Super Speciality Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 13161545558,
+        "lat": 12.948021,
+        "lon": 77.592468
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.59666,
+          12.9448206
+        ]
+      },
+      "properties": {
+        "id": "pitstop_338",
+        "name": "Safa Medicure Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 12161827817,
+        "lat": 12.944821,
+        "lon": 77.59666
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5764701,
+          12.9273142
+        ]
+      },
+      "properties": {
+        "id": "pitstop_339",
+        "name": "Yadiyuru Maternity Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11911666130,
+        "lat": 12.927314,
+        "lon": 77.57647
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5769648,
+          12.926529
+        ]
+      },
+      "properties": {
+        "id": "pitstop_340",
+        "name": "Ayurveda Prathisthana Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10091709706,
+        "lat": 12.926529,
+        "lon": 77.576965
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5811156,
+          12.9279889
+        ]
+      },
+      "properties": {
+        "id": "pitstop_341",
+        "name": "Healthway Pharma",
+        "category": "ac_pharmacy",
+        "category_label": "AC Pharmacy",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11265014584,
+        "lat": 12.927989,
+        "lon": 77.581116
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5971031,
+          12.9437809
+        ]
+      },
+      "properties": {
+        "id": "pitstop_342",
+        "name": "Vignan Hospital",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 11298176735,
+        "lat": 12.943781,
+        "lon": 77.597103
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.57295,
+          12.935801
+        ]
+      },
+      "properties": {
+        "id": "pitstop_343",
+        "name": "Smt. Komala Ramachandra Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 1838656433,
+        "lat": 12.935801,
+        "lon": 77.57295
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5765736,
+          12.9361361
+        ]
+      },
+      "properties": {
+        "id": "pitstop_344",
+        "name": "Urban Primary Health Centre",
+        "category": "clinic",
+        "category_label": "Clinic / Hospital AC",
+        "cooling_drop_c": 0.65,
+        "has_ac": true,
+        "has_water": true,
+        "node_id": 10091709564,
+        "lat": 12.936136,
+        "lon": 77.576574
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5788896,
+          12.9336484
+        ]
+      },
+      "properties": {
+        "id": "pitstop_345",
+        "name": "Ambedkar Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 493504984,
+        "lat": 12.933648,
+        "lon": 77.57889
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5798869,
+          12.9335291
+        ]
+      },
+      "properties": {
+        "id": "pitstop_346",
+        "name": "Chaitanya Children's Playground",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 10091709589,
+        "lat": 12.933529,
+        "lon": 77.579887
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5796102,
+          12.9345463
+        ]
+      },
+      "properties": {
+        "id": "pitstop_347",
+        "name": "Shri Ranadheera Kanteerava Park",
+        "category": "shaded_park",
+        "category_label": "Shaded Park Canopy",
+        "cooling_drop_c": 0.35,
+        "has_ac": false,
+        "has_water": false,
+        "node_id": 10091709585,
+        "lat": 12.934546,
+        "lon": 77.57961
+      }
+    }
+  ]
+}

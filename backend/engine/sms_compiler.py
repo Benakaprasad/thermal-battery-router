@@ -1,0 +1,142 @@
+"""2G/USSD <=160-character SMS Route Compiler & Low-Bandwidth PHC Surge Telemetry."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def _compass_cardinal(bearing: float) -> str:
+    dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    idx = int(((bearing + 22.5) % 360) / 45.0)
+    return dirs[idx]
+
+
+def _pick_top_street(segments: list[dict[str, Any]]) -> tuple[str, str]:
+    """Extract the dominant named street and cardinal direction from route segments."""
+    if not segments:
+        return "Main Rd", "N"
+    named_totals: dict[str, float] = {}
+    fallback_totals: dict[str, float] = {}
+    bearings: dict[str, float] = {}
+    for seg in segments:
+        name = seg["street_name"]
+        if name.endswith(" Lane"):
+            fallback_totals[name] = fallback_totals.get(name, 0.0) + seg["length_m"]
+        else:
+            named_totals[name] = named_totals.get(name, 0.0) + seg["length_m"]
+        if name not in bearings:
+            bearings[name] = seg["bearing"]
+
+    pool = named_totals if named_totals else fallback_totals
+    best_street = max(pool, key=pool.get)  # type: ignore[arg-type]
+    short_street = best_street.replace(" Road", " Rd").replace(" Cross", " Cr").replace(" Main", " Mn").strip()
+    if len(short_street) > 18:
+        short_street = short_street[:17].rstrip() + "."
+    return short_street, _compass_cardinal(bearings[best_street])
+
+
+def compile_2g_sms(
+    route_result: dict[str, Any],
+    origin_label: str = "Start",
+    dest_label: str = "Dest",
+) -> dict[str, Any]:
+    """Compile the safe pitstop route into a strictly <=160-character 2G/USSD SMS."""
+    safe = route_result["safe_route"]
+    pitstops = route_result.get("selected_pitstops", [])
+    thermal_desert = bool(route_result.get("thermal_desert", False))
+
+    orig_short = origin_label.split(",")[0].strip()[:15].strip()
+    dest_short = dest_label.split(",")[0].strip()[:15].strip()
+    segs = safe.get("street_segments", [])
+    peak_c = safe["peak_tcore_c"]
+
+    if thermal_desert:
+        street1, dir1 = _pick_top_street(segs[: max(1, len(segs) // 2)])
+        msg = (
+            f"HEAT ALERT! {orig_short}->{dest_short} via {street1}({dir1}) "
+            f"NO SAFE AC STOP. Peak {peak_c:.1f}C! Delay walk or call 108/PHC."
+        )
+    elif len(pitstops) >= 2:
+        p1 = pitstops[0]["name"].split(",")[0].strip()[:13].rstrip()
+        p2 = pitstops[1]["name"].split(",")[0].strip()[:13].rstrip()
+        dist_m = int(round(safe["distance_m"], -1))
+        street1, dir1 = _pick_top_street(segs[: max(1, len(segs) // 2)])
+        msg = (
+            f"{orig_short}->{dist_m}m {dir1} {street1}: "
+            f"STOP 5m {p1} & {p2}(AC)->{dest_short}. Peak {peak_c:.1f}C SAFE"
+        )
+    elif pitstops:
+        p1 = pitstops[0]
+        p_name = p1["name"].split(",")[0].strip()
+        if len(p_name) > 18:
+            p_name = p_name[:17].rstrip() + "."
+        stop_tag = "AC/H2O" if (p1.get("has_ac") and p1.get("has_water")) else ("AC" if p1.get("has_ac") else "H2O/Shade")
+
+        mid = max(1, len(segs) // 2)
+        street1, dir1 = _pick_top_street(segs[:mid])
+        street2, dir2 = _pick_top_street(segs[mid:])
+        dist1 = int(round(sum(s["length_m"] for s in segs[:mid]), -1))
+        dist2 = int(round(sum(s["length_m"] for s in segs[mid:]), -1))
+
+        msg = (
+            f"{orig_short}->{dist1}m {dir1} {street1}->"
+            f"STOP 5m {p_name}({stop_tag})->"
+            f"{dist2}m {dir2} {street2}->{dest_short}. Peak {peak_c:.1f}C SAFE"
+        )
+    else:
+        street1, dir1 = _pick_top_street(segs)
+        dist_m = int(round(safe["distance_m"], -1))
+        msg = (
+            f"{orig_short}->Walk {dist_m}m {dir1} via {street1} (Shade)->"
+            f"{dest_short}. Peak {peak_c:.1f}C SAFE"
+        )
+
+    # Strictly enforce <= 160 GSM-7 characters
+    if len(msg) > 160:
+        if pitstops:
+            p1 = pitstops[0]
+            p_name = p1["name"][:14]
+            stop_tag = "AC" if p1.get("has_ac") else "H2O"
+            dist_m = int(round(safe["distance_m"], -1))
+            msg = f"{orig_short}->{dist_m}m route: STOP 5m {p_name}({stop_tag})->{dest_short}. Peak {peak_c:.1f}C SAFE"
+        if len(msg) > 160:
+            msg = msg[:157] + "..."
+
+    return {
+        "sms_text": msg,
+        "char_count": len(msg),
+        "max_chars": 160,
+        "gsm_segments": 1,
+        "ussd_shortcode": "*99*4328#",
+    }
+
+
+def build_phc_surge_alert(
+    route_result: dict[str, Any],
+    env: dict[str, Any],
+    profile_label: str,
+) -> dict[str, Any] | None:
+    """Create a compact low-bandwidth PHC heatstroke surge alert if route breached or thermal desert."""
+    fastest = route_result["fastest_direct"]
+    safe = route_result["safe_route"]
+    if not fastest["breached"] and not route_result["thermal_desert"]:
+        return None
+
+    hottest = safe.get("hottest_segment") or fastest.get("hottest_segment") or {}
+    severity = "CRITICAL_THERMAL_DESERT" if route_result["thermal_desert"] else "HIGH_MEDICATION_STRAIN"
+    return {
+        "severity": severity,
+        "ward": "Ward 168 - Jayanagar / Lalbagh South",
+        "nearest_phc": "Jayanagar Urban PHC & Jayadeva Heat Desk",
+        "ambient_c": env["temperature_c"],
+        "profile": profile_label,
+        "unmitigated_peak_c": fastest["peak_tcore_c"],
+        "mitigated_peak_c": safe["peak_tcore_c"],
+        "bottleneck_street": hottest.get("street_name", "Siddapura Arterial"),
+        "bottleneck_shade_pct": hottest.get("shade_pct", 12),
+        "recommended_phc_prep": "Pre-chill ORS packets + 2 IV cooling bays"
+        if route_result["thermal_desert"]
+        else "Monitor cardiac heat-exhaustion arrivals",
+        "wire_bytes": 114,
+        "timestamp_ist": route_result["timestamp_ist"],
+    }

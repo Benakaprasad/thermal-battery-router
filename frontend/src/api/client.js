@@ -1,0 +1,88 @@
+const STORAGE_API_KEY = 'thermal_battery_api_base_v1';
+
+export function getApiBase() {
+  try {
+    const saved = localStorage.getItem(STORAGE_API_KEY);
+    if (saved) return saved.replace(/\/+$/, '');
+  } catch {
+    // ignore storage error
+  }
+  return (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
+}
+
+export function setApiBase(url) {
+  try {
+    const cleaned = (url || '').trim().replace(/\/+$/, '');
+    if (cleaned) localStorage.setItem(STORAGE_API_KEY, cleaned);
+    else localStorage.removeItem(STORAGE_API_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+async function request(path, options = {}) {
+  const base = getApiBase();
+  const res = await fetch(`${base}${path}`, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options,
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const body = await res.json();
+      if (body?.detail) detail = body.detail;
+    } catch {
+      // ignore non-json error body
+    }
+    throw new Error(detail);
+  }
+  return res.json();
+}
+
+export function fetchMetadata(cityId = 'bengaluru', hourOfDay = 14.5, heatwaveMode = true) {
+  return request(
+    `/api/metadata?city_id=${encodeURIComponent(cityId)}&hour_of_day=${hourOfDay}&heatwave_mode=${heatwaveMode}`
+  );
+}
+
+export function fetchPitstops(cityId = 'bengaluru') {
+  return request(`/api/pitstops?city_id=${encodeURIComponent(cityId)}`);
+}
+
+export function fetchWardAlerts(cityId = 'bengaluru') {
+  return request(`/api/ward-alerts?city_id=${encodeURIComponent(cityId)}`);
+}
+
+export function calculateThermalRoute(payload) {
+  return request('/api/route', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function saveBackendCorridor(payload) {
+  return request('/api/corridors', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteBackendCorridor(id) {
+  return request(`/api/corridors/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function reportPitstopStatus(pitstopId, payload) {
+  return request(`/api/pitstops/${encodeURIComponent(pitstopId)}/report`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function dispatchPhcWebhook(payload) {
+  return request('/api/ward-alerts/dispatch', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

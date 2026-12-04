@@ -1,0 +1,51 @@
+{
+  "bengaluru": [
+    {
+      "id": "jayanagar_hospital",
+      "city_id": "bengaluru",
+      "name": "Jayanagar Metro -> BMTC Hospital",
+      "subtitle": "1.6 km walk contrasting exposed road vs. AC pharmacy & clinic pitstop",
+      "origin": { "lat": 12.9295, "lon": 77.5801, "label": "Jayanagar Metro" },
+      "destination": { "lat": 12.9232, "lon": 77.5926, "label": "BMTC Hospital" },
+      "recommended_hour": 14.5
+    },
+    {
+      "id": "lalbagh_nimhans",
+      "city_id": "bengaluru",
+      "name": "Siddapura / Lalbagh -> NIMHANS OPD",
+      "subtitle": "1.8 km walk using park canopy + dual medical pitstop rescue",
+      "origin": { "lat": 12.9422, "lon": 77.5845, "label": "Siddapura Gate" },
+      "destination": { "lat": 12.9378, "lon": 77.5965, "label": "NIMHANS OPD" },
+      "recommended_hour": 14.5
+    },
+    {
+      "id": "banashankari_surge",
+      "city_id": "bengaluru",
+      "name": "South End Circle -> BTM Thermal Corridor",
+      "subtitle": "3.4 km high-exposure stretch triggering Thermal Desert PHC Surge Alert",
+      "origin": { "lat": 12.9380, "lon": 77.5796, "label": "South End Cir" },
+      "destination": { "lat": 12.9155, "lon": 77.6005, "label": "BTM 1st Stage" },
+      "recommended_hour": 14.5
+    }
+  ],
+  "ahmedabad": [
+    {
+      "id": "ahm_navrangpura_svp",
+      "city_id": "ahmedabad",
+      "name": "Navrangpura -> SVP / VS Hospital",
+      "subtitle": "1.7 km 43.4C Heat Action Plan corridor with AC pharmacy rescue",
+      "origin": { "lat": 23.0375, "lon": 72.5615, "label": "Navrangpura" },
+      "destination": { "lat": 23.0255, "lon": 72.5745, "label": "SVP Hospital" },
+      "recommended_hour": 14.5
+    },
+    {
+      "id": "ahm_ashram_civil",
+      "city_id": "ahmedabad",
+      "name": "Income Tax Cir -> Shahpur Cooling Belt",
+      "subtitle": "2.1 km high-radiant stretch along Sabarmati arterial",
+      "origin": { "lat": 23.0410, "lon": 72.5695, "label": "Income Tax Cir" },
+      "destination": { "lat": 23.0325, "lon": 72.5835, "label": "Shahpur Gate" },
+      "recommended_hour": 14.5
+    }
+  ]
+}
