@@ -50,43 +50,43 @@ export default function SosEmergencyOverlay({
     settings,
   } = sosSnapshot;
 
-  // Step 1: Non-blocking Thermal Risk Warning banner (keeps map visible & interactive)
+  // Step 1: Compact non-blocking Thermal Risk Warning pill (tucked to edge so routes & pitstops remain clear)
   if (state === SOS_STATES.THERMAL_WARNING) {
     const riskLevel = riskAssessment?.riskLevel || 'HIGH';
     return (
-      <div className="pointer-events-none absolute inset-x-2 top-16 z-30 flex justify-center sm:inset-x-4">
+      <div className="pointer-events-none absolute inset-x-2 top-[58px] z-30 flex justify-end sm:inset-x-3 sm:top-[64px]">
         <div
           role="alert"
           aria-live="assertive"
-          className="pointer-events-auto w-full max-w-[620px] rounded-2xl border-2 border-amber-400/80 bg-amber-950/95 p-3.5 text-amber-50 shadow-2xl backdrop-blur-md"
+          className="pointer-events-auto w-full max-w-[360px] rounded-xl border border-amber-400/80 bg-slate-950/92 px-3 py-2 text-amber-50 shadow-xl backdrop-blur-md"
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-amber-300" aria-hidden="true" />
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-slate-950 uppercase">
-                    Thermal Risk: {riskLevel}
+            <div className="flex min-w-0 items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-slate-950 uppercase">
+                    Heat Risk: {riskLevel}
                   </span>
                   {riskAssessment?.estimatedProxyTempC != null && (
-                    <span className="font-mono text-[11px] text-amber-200">
-                      Est. Heat Proxy: {riskAssessment.estimatedProxyTempC.toFixed(1)}°C (Model)
+                    <span className="font-mono text-[10px] text-amber-200">
+                      {riskAssessment.estimatedProxyTempC.toFixed(1)}°C
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-sm font-bold text-white">
-                  Your body may be experiencing excessive heat stress. Please stop walking and move to a cool place.
+                <p className="mt-0.5 text-[11px] font-semibold leading-snug text-white">
+                  Heat stress rising — rest at a nearby cool stop.
                 </p>
                 {recommendedCoolStop?.name && (
-                  <p className="mt-1 flex items-center gap-1 text-xs text-cyan-200">
-                    <Snowflake className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden="true" />
-                    <span>
-                      Recommended cooling stop: <strong>{recommendedCoolStop.name}</strong>
+                  <p className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-cyan-200">
+                    <Snowflake className="h-3 w-3 shrink-0 text-cyan-300" aria-hidden="true" />
+                    <span className="truncate">
+                      Cool stop: <strong>{recommendedCoolStop.name}</strong>
                     </span>
                   </p>
                 )}
                 {contactMissingError && (
-                  <p className="mt-1 text-[11px] text-rose-200">
+                  <p className="mt-0.5 text-[10px] text-rose-200">
                     {contactMissingError}
                   </p>
                 )}
@@ -96,26 +96,26 @@ export default function SosEmergencyOverlay({
               type="button"
               onClick={onDismissWarning}
               aria-label="Dismiss thermal warning"
-              className="rounded-lg p-1 text-amber-200 hover:bg-amber-900/60"
+              className="rounded p-0.5 text-amber-200 hover:bg-amber-900/60"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={onStartCheck}
-              className="rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300"
+              className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-300"
             >
-              Start 30s Safety Check
+              30s Safety Check
             </button>
             <button
               type="button"
               onClick={onTriggerManualSos}
-              className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-rose-500"
+              className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-rose-500"
             >
-              SEND SOS NOW
+              SOS NOW
             </button>
           </div>
         </div>
@@ -123,26 +123,26 @@ export default function SosEmergencyOverlay({
     );
   }
 
-  // Confirmed Safe brief notice
+  // Confirmed Safe brief compact pill
   if (state === SOS_STATES.USER_CONFIRMED_SAFE) {
     return (
-      <div className="pointer-events-none absolute inset-x-2 top-16 z-30 flex justify-center sm:inset-x-4">
+      <div className="pointer-events-none absolute inset-x-2 top-[58px] z-30 flex justify-end sm:inset-x-3 sm:top-[64px]">
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-auto flex w-full max-w-[520px] items-center justify-between gap-3 rounded-2xl border border-emerald-400/70 bg-emerald-950/95 px-4 py-3 text-emerald-50 shadow-2xl backdrop-blur-md"
+          className="pointer-events-auto flex w-full max-w-[380px] items-center justify-between gap-2 rounded-xl border border-emerald-400/70 bg-emerald-950/95 px-3 py-2 text-emerald-50 shadow-xl backdrop-blur-md"
         >
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
-            <span className="text-xs font-semibold sm:text-sm">
-              Confirmed safe — SOS countdown cancelled. Rest in shade & hydrate.
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+            <span className="text-[11px] font-semibold">
+              Confirmed safe — SOS cancelled. Rest in shade.
             </span>
           </div>
           <button
             type="button"
             onClick={onResolveIncident}
             aria-label="Close confirmation notice"
-            className="rounded-lg border border-emerald-500/40 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-900"
+            className="rounded-lg border border-emerald-500/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-900"
           >
             Done
           </button>

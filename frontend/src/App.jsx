@@ -564,11 +564,28 @@ export default function App() {
     const sos = sosEngineRef.current;
     if (!sos) return;
     const safeLimit = routeData?.clinical_profile?.safe_tcore_c ?? 38.2;
-    const proxyTemp =
-      simState?.safe?.tcoreC ??
-      routeData?.routes?.safe_route?.peak_tcore_c ??
-      routeData?.routes?.fastest_direct?.peak_tcore_c ??
-      null;
+    const isActivelyWalking = Boolean(
+      simPlaying || simTimeMin > 0.05 || navSnapshot?.isActive,
+    );
+    const hasSymptomTrigger = Array.isArray(symptoms) && symptoms.length > 0;
+    const hrStressLimit =
+      routeData?.clinical_profile?.hr_stress_bpm ??
+      (profileId === 'athlete_runner' ? 158 : 115);
+    const hasElevatedHr =
+      hrReading?.bpm != null && Number(hrReading.bpm) >= hrStressLimit;
+
+    // Only evaluate heat-stress emergency triggers once actively walking/navigating,
+    // or when acute symptoms / elevated Watch HR are reported. Previewing pre-cached
+    // hot corridors on the map stays unobscured so routes & cool pitstops remain visible.
+    const shouldEvaluateThermalDistress =
+      isActivelyWalking || hasSymptomTrigger || hasElevatedHr;
+
+    const safeWalkerTcore = simState?.safe?.tcoreC ?? null;
+    const safeRouteBreached = Boolean(
+      safeWalkerTcore != null && safeWalkerTcore >= safeLimit,
+    );
+    const proxyTemp = shouldEvaluateThermalDistress ? safeWalkerTcore : null;
+
     const livePos =
       navSnapshot?.gpsLocation ||
       (simState?.safe?.lngLat
@@ -583,9 +600,15 @@ export default function App() {
     sos.evaluateConditions({
       estimatedProxyTempC: proxyTemp,
       safeCeilingC: safeLimit,
-      ambientC: routeData?.environment?.temperature_c ?? 32.0,
-      routeBreached: Boolean(routeData?.routes?.fastest_direct?.breached),
-      thermalDesert: Boolean(routeData?.thermal_desert),
+      ambientC: shouldEvaluateThermalDistress
+        ? (routeData?.environment?.temperature_c ?? 32.0)
+        : 30.0,
+      routeBreached: shouldEvaluateThermalDistress ? safeRouteBreached : false,
+      thermalDesert: Boolean(
+        shouldEvaluateThermalDistress &&
+          routeData?.thermal_desert &&
+          (simTimeMin > 0.25 || navSnapshot?.isActive || hasSymptomTrigger || hasElevatedHr),
+      ),
       profile: routeData?.clinical_profile || {
         profile_id: profileId,
         safe_tcore_c: safeLimit,
@@ -600,8 +623,11 @@ export default function App() {
     });
   }, [
     routeData,
+    simPlaying,
+    simTimeMin,
     simState?.safe?.tcoreC,
     simState?.safe?.lngLat,
+    navSnapshot?.isActive,
     navSnapshot?.gpsLocation,
     hrReading,
     hrHistory,
