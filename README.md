@@ -152,11 +152,16 @@ HeatWave/
 
 ## Quickstart
 
-### 1. Run Locally in One Command
-```bash
-./start.sh
-```
-Opens FastAPI on `http://127.0.0.1:8000` and Vite on `http://127.0.0.1:5173` (plus prints your LAN IP for testing on a phone).
+### 1. Run Locally in One Command (Auto-Installs on First Run)
+- **Mac / Linux:**
+  ```bash
+  ./start.sh
+  ```
+- **Windows:**
+  ```bat
+  start.bat
+  ```
+Both scripts automatically create `backend/.venv`, install Python & npm dependencies on first run, boot FastAPI on `http://127.0.0.1:8000`, and start Vite on `http://127.0.0.1:5173` (plus print your Wi-Fi URL for mobile testing).
 
 ### 2. Run Backend Tests
 ```bash
