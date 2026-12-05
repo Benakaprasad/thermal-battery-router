@@ -48,6 +48,53 @@
 
 ---
 
+### Q8: "Would elderly cardiac or pregnant patients even walk outside at 2 PM? Isn't marking a midday route 'SAFE' irresponsible?"
+> **Answer:**
+> "In Indian cities, heat exposure isn't a leisure choice: **elderly citizens walk the last 600–1,200 m from a bus or metro stop to clinics, pharmacies, and banks**, **pregnant women walk to PHCs/Anganwadis**, and **gig/construction/ASHA workers** don't get to skip 12:00–16:00 shifts. Telling people 'just stay indoors' ignores real-world necessity.
+>
+> At the same time, we do **not** encourage unnecessary midday exposure: for vulnerable profiles in `>= 40°C` heat, `/api/route` surfaces a **`PREVENTIVE ADVISORY` banner** telling users to postpone non-essential midday travel, includes a **`clinical_disclaimer`** clarifying this is a physiological proxy (not a medical device), and immediately flags **`THERMAL DESERT`** (do not walk / delay trip) whenever no AC pitstop can keep `T_core` under threshold."
+
+---
+
+### Q9: "What if the person already has heatstroke symptoms (`dizziness` or `stopped_sweating`) and the model recommends a long checkpoint route?"
+> **Answer:**
+> "That's a critical distinction between **preventive routing** and **acute medical triage**—and we handle it directly in code (`mode_used = emergency_shelter_triage`, `triage_override = True`):
+> - As soon as `dizziness` or `stopped_sweating` is checked, the router **cancels the user's original destination**.
+> - Instead of sending them along a long multi-stop path, it runs shortest-distance Dijkstra (`weight='length'`) straight to the **nearest reachable clinic or AC pharmacy**.
+> - The UI raises the red **`Call 108` emergency banner**, the 2G SMS switches to `SOS HEAT TRIAGE! Stop trip -> NEAREST shelter... call 108`, and a `ACUTE_HEATSTROKE_TRIAGE` PHC alert is logged automatically."
+
+---
+
+### Q10: "What dataset did you use to train your model?"
+> **Answer:**
+> "We don't claim a proprietary or synthetic clinical ML dataset. We use **open geospatial & weather data** paired with a **deterministic physiological proxy**:
+> 1. **OpenStreetMap** (`OSMnx`) for pre-cached walkable street networks and `442` cooling POIs across Bengaluru and Ahmedabad.
+> 2. **Open-Meteo API** for live air temperature, relative humidity, wind, and hourly solar radiation (with automatic offline snapshot fallback).
+> 3. **Astral** for analytical solar elevation and azimuth at the selected IST hour.
+> 4. **CDC / NDMA guidance** (`medications.json`) for relative heat-medication impairment factors (documented transparently in `docs/KNOWN_LIMITATIONS.md`)."
+
+---
+
+### Q11: "What happens if Open-Meteo, GPS, or your cloud server fails during a heatwave or on stage?"
+> **Answer:**
+> "Every layer degrades gracefully: street graphs and pitstops are pre-cached locally in `backend/data/`, Open-Meteo timeouts fall back to our city snapshot (`fallback_used = True`), night hours (`sun_elev <= 0.0` IST) correctly zero solar load, GPS denial falls back to tapping origin/destination pins manually, BLE heart-rate strap disconnects revert gracefully without crashing, and `./start.sh` / `start.bat` boot the complete stack locally offline in one command."
+
+---
+
+### Q12: "How do you prevent webhook security abuse (`SSRF`), non-ASCII SMS truncation, or stale UI clicks?"
+> **Answer:**
+> - **Webhook SSRF:** `POST /api/ward-alerts/dispatch` validates URLs via `_validate_public_webhook_url()`, blocking `localhost`, private RFC-1918, loopback, link-local (`169.254.169.254`), and reserved IPs (`HTTP 400`).
+> - **SMS Encoding:** `_to_gsm_ascii()` NFKD-transliterates/strips Kannada, Hindi, and emojis so messages stay pure `GSM-7` ASCII `<= 160` characters instead of shrinking to the 70-character UCS-2 limit.
+> - **UI Concurrency:** Frontend `AbortController` cancels in-flight `/api/route` requests on rapid profile/symptom toggles so stale responses never overwrite newer state."
+
+---
+
+### Q13: "Why do Fastest Direct and Coolest Direct sometimes look similar before pitstops?"
+> **Answer:**
+> "In dense Indian grids, two parallel lanes one block apart can experience similar ambient temperature and street-canyon alignment at midday. That's **why shade-only routing (Coolest Direct) fails vulnerable patients**: even the shadiest direct street still breaches `38.1°C`. The big differentiation happens through **clinical ceilings** (Healthy stays `direct_safe`, Elderly Cardiac breaks into `pitstop_rescue` or `thermal_desert_alert`) and **mandatory AC cooling resets** (`-0.35°C` to `-0.70°C`)."
+
+---
+
 ## 2. Winning 3-Minute Stage Demo Script
 
 1. **0:00–0:35 (Hook & Contrast):**

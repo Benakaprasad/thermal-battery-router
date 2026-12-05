@@ -60,7 +60,20 @@ def compile_2g_sms(
     segs = safe.get("street_segments", [])
     peak_c = safe["peak_tcore_c"]
 
-    if thermal_desert:
+    if route_result.get("mode_used") == "emergency_shelter_triage" and pitstops:
+        p1 = pitstops[0]
+        p_name = _to_gsm_ascii(p1["name"].split(",")[0]) or "AC Shelter"
+        if len(p_name) > 18:
+            p_name = p_name[:17].rstrip() + "."
+        stop_tag = "Clinic" if p1.get("category") == "clinic" else ("AC" if p1.get("has_ac") else "Shade")
+        dist_m = int(round(safe["distance_m"], -1))
+        street1, dir1 = _pick_top_street(segs)
+        street1 = _to_gsm_ascii(street1) or "Main Rd"
+        msg = (
+            f"SOS HEAT TRIAGE! Stop trip->{dist_m}m {dir1} {street1} "
+            f"to NEAREST {p_name}({stop_tag}). Rest AC & call 108."
+        )
+    elif thermal_desert:
         street1, dir1 = _pick_top_street(segs[: max(1, len(segs) // 2)])
         street1 = _to_gsm_ascii(street1) or "Main Rd"
         msg = (
@@ -150,14 +163,22 @@ def build_phc_surge_alert(
     """Create a compact low-bandwidth PHC heatstroke surge alert if route breached or thermal desert."""
     fastest = route_result["fastest_direct"]
     safe = route_result["safe_route"]
-    if not fastest["breached"] and not route_result["thermal_desert"]:
+    is_triage = route_result.get("mode_used") == "emergency_shelter_triage"
+    if not fastest["breached"] and not route_result["thermal_desert"] and not is_triage:
         return None
 
     city_meta = CITY_PHC_META.get(city_id, CITY_PHC_META["bengaluru"])
     hottest = safe.get("hottest_segment") or fastest.get("hottest_segment") or {}
-    severity = "CRITICAL_THERMAL_DESERT" if route_result["thermal_desert"] else "HIGH_MEDICATION_STRAIN"
+    if is_triage:
+        severity = "ACUTE_HEATSTROKE_TRIAGE"
+    elif route_result["thermal_desert"]:
+        severity = "CRITICAL_THERMAL_DESERT"
+    else:
+        severity = "HIGH_MEDICATION_STRAIN"
 
-    if route_result["thermal_desert"]:
+    if is_triage:
+        prep = "Immediate IV cooling + heatstroke stabilization (acute symptoms reported)"
+    elif route_result["thermal_desert"]:
         prep = "Pre-chill ORS packets + 2 IV cooling bays (Thermal Desert)"
     elif profile_id == "pregnant_trimester":
         prep = "Prep maternal cooling bay + obstetric fetal monitoring"

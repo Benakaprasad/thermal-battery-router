@@ -60,13 +60,28 @@ def _collapse_walk_segments(street_segments: list[dict[str, Any]]) -> list[dict[
 def _build_turn_steps(
     street_segments: list[dict[str, Any]],
     pitstops: list[dict[str, Any]],
+    terminal_stop: bool = False,
 ) -> list[dict[str, Any]]:
     """Build full turn-by-turn walk steps from origin -> cooling pitstop(s) -> destination."""
-    if not street_segments:
-        return []
-    walk_steps = _collapse_walk_segments(street_segments)
+    walk_steps = _collapse_walk_segments(street_segments) if street_segments else []
     if not pitstops:
         return walk_steps
+
+    if terminal_stop:
+        p = pitstops[0]
+        return list(walk_steps) + [
+            {
+                "type": "pitstop",
+                "street_name": p["name"],
+                "direction": f"EMERGENCY SHELTER ({p['category_label']})",
+                "distance_m": 0,
+                "cooling_drop_c": p["cooling_drop_c"],
+                "duration_min": 5,
+            }
+        ]
+
+    if not walk_steps:
+        return []
 
     # Insert pitstops evenly between walk legs without truncating destination
     out = list(walk_steps)
@@ -203,6 +218,58 @@ def _pitstop_preference_score(pitstop: dict[str, Any], profile: ClinicalProfile)
     return pref_idx, rationale
 
 
+def _select_emergency_triage_shelter(
+    G: nx.MultiDiGraph,
+    DG: nx.DiGraph,
+    orig_node: int,
+    active_pitstops: list[dict[str, Any]],
+    env: dict[str, Any],
+    profile: ClinicalProfile,
+) -> tuple[dict[str, Any], list[dict[str, Any]], int, bool] | None:
+    """Override user destination during acute heatstroke symptoms and find nearest reachable AC/medical shelter."""
+    if not active_pitstops:
+        return None
+
+    dist_m_from_orig, paths_len = nx.single_source_dijkstra(DG, orig_node, cutoff=3000.0, weight="length")
+    best: tuple[float, int, dict[str, Any], list[int]] | None = None
+
+    for feat in active_pitstops:
+        props = feat["properties"]
+        p_node = int(props["node_id"])
+        if p_node not in paths_len:
+            continue
+        cat = str(props.get("category", ""))
+        # Strongly prioritize medical clinics and AC pharmacies within quick reach; never walk far just for water
+        if cat == "clinic":
+            penalty = 0.0
+        elif cat == "ac_pharmacy":
+            penalty = 100.0
+        elif props.get("has_ac"):
+            penalty = 200.0
+        else:
+            penalty = 700.0
+
+        score = dist_m_from_orig[p_node] + penalty
+        if best is None or score < best[0]:
+            best = (score, p_node, props, paths_len[p_node])
+
+    if best is None:
+        return None
+
+    _, target_node, target_props, triage_nodes = best
+    triage_tel = simulate_path_telemetry(G, triage_nodes, env, profile, start_tcore_c=profile.start_tcore_c)
+    drop_c, _ = _evaluate_pitstop_drop(target_props, profile)
+    enriched = {
+        **target_props,
+        "cooling_drop_c": drop_c,
+        "pitstop_rationale": (
+            "EMERGENCY TRIAGE OVERRIDE: Original journey cancelled due to acute symptoms. "
+            "Shortest path to nearest medical/AC shelter—stop walking & call 108."
+        ),
+    }
+    return triage_tel, [enriched], target_node, bool(triage_tel["breached"])
+
+
 def route_thermal_battery(
     G: nx.MultiDiGraph,
     pitstops: list[dict[str, Any]],
@@ -258,8 +325,19 @@ def route_thermal_battery(
     selected_pitstops: list[dict[str, Any]] = []
     mode_used = "coolest_direct_safe"
     thermal_desert = False
+    effective_dest_node = dest_node
 
-    if not coolest_tel["breached"]:
+    acute_symptoms = ("stopped_sweating" in profile.symptoms) or ("dizziness" in profile.symptoms)
+    if acute_symptoms:
+        triage = _select_emergency_triage_shelter(G, DG, orig_node, active_pitstops, env, profile)
+        if triage is not None:
+            pitstop_tel, selected_pitstops, effective_dest_node, thermal_desert = triage
+            mode_used = "emergency_shelter_triage"
+        else:
+            pitstop_tel = coolest_tel
+            mode_used = "thermal_desert_alert"
+            thermal_desert = True
+    elif not coolest_tel["breached"]:
         # Coolest direct route already stays safely below clinical limit
         pitstop_tel = coolest_tel
         mode_used = "direct_safe"
@@ -406,14 +484,19 @@ def route_thermal_battery(
             "lon": round(float(G.nodes[orig_node]["x"]), 6),
         },
         "destination_snapped": {
-            "node_id": dest_node,
-            "lat": round(float(G.nodes[dest_node]["y"]), 6),
-            "lon": round(float(G.nodes[dest_node]["x"]), 6),
+            "node_id": effective_dest_node,
+            "lat": round(float(G.nodes[effective_dest_node]["y"]), 6),
+            "lon": round(float(G.nodes[effective_dest_node]["x"]), 6),
         },
         "mode_used": mode_used,
+        "triage_override": mode_used == "emergency_shelter_triage",
         "thermal_desert": thermal_desert,
         "selected_pitstops": selected_pitstops,
-        "turn_steps": _build_turn_steps(pitstop_tel.get("street_segments", []), selected_pitstops),
+        "turn_steps": _build_turn_steps(
+            pitstop_tel.get("street_segments", []),
+            selected_pitstops,
+            terminal_stop=(mode_used == "emergency_shelter_triage"),
+        ),
         "fastest_direct": fastest_tel,
         "coolest_direct": coolest_tel,
         "safe_route": pitstop_tel,

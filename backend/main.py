@@ -409,14 +409,30 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
 
     emergency_warning: str | None = None
     if "stopped_sweating" in profile.symptoms or "dizziness" in profile.symptoms:
-        emergency_warning = (
-            "URGENT: Acute heat-exhaustion symptoms reported (dizziness / stopped sweating). "
-            "Stop walking immediately, move into AC shade, hydrate if alert, and call 108 or visit the nearest PHC."
-        )
+        shelter_name = routed["selected_pitstops"][0]["name"] if routed["selected_pitstops"] else "nearest AC shelter"
+        if routed.get("triage_override"):
+            emergency_warning = (
+                f"URGENT HEATSTROKE TRIAGE: Acute symptoms reported. Original destination cancelled — "
+                f"routed directly to nearest AC/medical shelter ({shelter_name}). Stop walking if dizzy & call 108."
+            )
+        else:
+            emergency_warning = (
+                "URGENT: Acute heat-exhaustion symptoms reported (dizziness / stopped sweating). "
+                "Stop walking immediately, move into AC shade, hydrate if alert, and call 108 or visit the nearest PHC."
+            )
     elif routed["thermal_desert"]:
         emergency_warning = (
             "THERMAL DESERT: Even with cooling stops, predicted T_core exceeds your clinical ceiling. "
             "Delay travel until cooler hours or arrange shaded/AC transport."
+        )
+
+    travel_advisory: str | None = None
+    if emergency_warning is None and env["temperature_c"] >= 40.0 and (
+        profile.requires_ac or profile.cooling_efficiency < 0.85
+    ):
+        travel_advisory = (
+            "PREVENTIVE ADVISORY: High midday heat for a vulnerable clinical profile. "
+            "Postpone non-essential outdoor trips between 12:00-16:00 IST; if clinic/transit/work travel is unavoidable, strictly take the 5-min AC pitstop."
         )
 
     payload = {
@@ -427,6 +443,8 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
             "and does not model unlisted prescriptions."
         ),
         "emergency_warning": emergency_warning,
+        "travel_advisory": travel_advisory,
+        "triage_override": routed.get("triage_override", False),
         "environment": env,
         "clinical_profile": {
             "profile_id": profile.profile_id,

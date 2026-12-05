@@ -59,6 +59,11 @@ const MODE_BADGE = {
     classes: 'border-rose-500/60 bg-rose-500/20 text-rose-200',
     icon: AlertOctagon,
   },
+  emergency_shelter_triage: {
+    label: 'EMERGENCY TRIAGE — Nearest AC Shelter',
+    classes: 'border-rose-500/80 bg-rose-500/25 text-rose-100',
+    icon: AlertOctagon,
+  },
 };
 
 function loadSavedPresets() {
@@ -687,6 +692,12 @@ export default function App() {
               >
                 Call 108
               </a>
+            </div>
+          )}
+
+          {!routeData?.emergency_warning && routeData?.travel_advisory && (
+            <div role="status" className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs text-amber-100">
+              {routeData.travel_advisory}
             </div>
           )}
 

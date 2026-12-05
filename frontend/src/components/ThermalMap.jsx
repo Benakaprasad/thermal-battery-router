@@ -310,7 +310,9 @@ export default function ThermalMap({
 
       map.getSource('fastest-route')?.setData(fastestFeat || { type: 'FeatureCollection', features: [] });
       map.getSource('coolest-route')?.setData(
-        routeData?.selected_pitstops?.length ? coolestFeat : { type: 'FeatureCollection', features: [] }
+        routeData?.selected_pitstops?.length && !routeData?.triage_override
+          ? coolestFeat
+          : { type: 'FeatureCollection', features: [] }
       );
       map.getSource('safe-route')?.setData(safeFeat || { type: 'FeatureCollection', features: [] });
 
@@ -357,19 +359,23 @@ export default function ThermalMap({
       }
 
       const pitstops = routeData?.selected_pitstops || [];
+      const isTriage = Boolean(routeData?.triage_override);
       pitstops.forEach((p, idx) => {
         const stopEl = document.createElement('div');
-        stopEl.className =
-          'flex items-center justify-center rounded-full border-2 border-white bg-cyan-500 text-slate-950 font-bold text-sm shadow-xl';
+        stopEl.className = isTriage
+          ? 'flex items-center justify-center rounded-full border-2 border-white bg-rose-500 text-white font-bold text-sm shadow-xl animate-pulse'
+          : 'flex items-center justify-center rounded-full border-2 border-white bg-cyan-500 text-slate-950 font-bold text-sm shadow-xl';
         stopEl.style.width = '34px';
         stopEl.style.height = '34px';
-        stopEl.textContent = '❄';
+        stopEl.textContent = isTriage ? '+' : '❄';
         const stopM = new maplibregl.Marker({ element: stopEl })
           .setLngLat([p.lon, p.lat])
           .setPopup(
             new maplibregl.Popup({ offset: 16 }).setHTML(
               `<div class="text-xs max-w-[220px]">
-                <div class="font-bold text-cyan-300">Mandatory 5-Min Cooling Stop #${idx + 1}</div>
+                <div class="font-bold ${isTriage ? 'text-rose-300' : 'text-cyan-300'}">${
+                  isTriage ? 'Emergency Nearest AC / Medical Shelter' : `Mandatory 5-Min Cooling Stop #${idx + 1}`
+                }</div>
                 <div class="font-semibold text-white mt-0.5">${p.name}</div>
                 <div class="text-slate-300">${p.category_label}</div>
                 <div class="font-mono text-emerald-300 mt-1">Core Temp Recovery: -${Number(p.cooling_drop_c).toFixed(2)}°C</div>

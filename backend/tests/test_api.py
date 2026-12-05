@@ -98,6 +98,8 @@ def test_same_route_different_profiles_and_monotonic_risk():
             <= r_bb_diu["routes"]["fastest_direct"]["peak_tcore_c"]
             <= r_bb_diu_dehyd["routes"]["fastest_direct"]["peak_tcore_c"]
         )
+        assert r_bb_diu["travel_advisory"] is not None
+        assert r_healthy["travel_advisory"] is None
 
 
 def test_sms_non_ascii_gsm7_and_emergency_symptoms():
@@ -123,7 +125,15 @@ def test_sms_non_ascii_gsm7_and_emergency_symptoms():
         assert sms["char_count"] <= 160
         assert sms["encoding"] == "GSM-7"
         assert sms["sms_text"].isascii()
+        assert "SOS HEAT TRIAGE" in sms["sms_text"]
+        assert "108" in sms["sms_text"]
         assert d["clinical_profile"]["safe_tcore_c"] == 37.9
+        assert d["mode_used"] == "emergency_shelter_triage"
+        assert d["triage_override"] is True
+        assert len(d["selected_pitstops"]) == 1
+        assert d["destination_snapped"]["node_id"] == int(d["selected_pitstops"][0]["node_id"])
+        assert d["phc_alert"] is not None
+        assert d["phc_alert"]["severity"] == "ACUTE_HEATSTROKE_TRIAGE"
         assert d["emergency_warning"] is not None
         assert "108" in d["emergency_warning"]
 
