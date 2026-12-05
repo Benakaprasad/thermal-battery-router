@@ -37,7 +37,7 @@ from engine.phc_store import (
     set_pitstop_status,
 )
 from engine.pitstop_router import MAX_COVERAGE_RADIUS_M, _haversine_m, route_thermal_battery
-from engine.sms_compiler import build_phc_surge_alert, compile_2g_sms
+from engine.sms_compiler import build_phc_surge_alert, compile_2g_sms, compile_emergency_sos_sms, sanitize_phone
 from engine.sms_inbound import (
     build_landmark_index,
     check_sender_rate_limit,
@@ -279,6 +279,8 @@ class RouteRequest(BaseModel):
     hour_of_day: float = Field(default=14.5, ge=0.0, le=23.75)
     heatwave_mode: bool = Field(default=True)
     allow_live_fetch: bool = Field(default=False)
+    patient_phone: str = Field(default="", max_length=24)
+    emergency_contact: str = Field(default="", max_length=24)
 
 
 class LocateRequest(BaseModel):
@@ -536,12 +538,13 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
     )
 
     sym_key = ",".join(sorted(profile.symptoms))
+    contact_hash = hash_sender(f"{sanitize_phone(req.patient_phone)}|{sanitize_phone(req.emergency_contact)}")
     cache_key = cache.make_key(
         req.origin.lat,
         req.origin.lon,
         req.destination.lat,
         req.destination.lon,
-        f"{cid}:{profile.profile_id}:d{int(req.pre_dehydrated)}:hr{req.heart_rate_bpm or 0}:{sym_key}:u{len(unavailable)}",
+        f"{cid}:{profile.profile_id}:d{int(req.pre_dehydrated)}:hr{req.heart_rate_bpm or 0}:{sym_key}:u{len(unavailable)}:c{contact_hash[:6]}",
         list(profile.medications),
         req.hour_of_day,
         req.heatwave_mode,
@@ -566,6 +569,24 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     sms = compile_2g_sms(routed, origin_label=req.origin.label, dest_label=req.destination.label)
+    patient_orig_dict = {"lat": req.origin.lat, "lon": req.origin.lon, "label": req.origin.label}
+    is_danger = bool(
+        routed["fastest_direct"]["breached"]
+        or routed["thermal_desert"]
+        or routed.get("triage_override")
+    )
+    emergency_sos_sms = (
+        compile_emergency_sos_sms(
+            routed,
+            origin_label=req.origin.label,
+            clinical_profile=profile,
+            patient_origin=patient_orig_dict,
+            patient_phone=req.patient_phone,
+            emergency_contact=req.emergency_contact,
+        )
+        if is_danger
+        else None
+    )
     phc_alert = build_phc_surge_alert(
         routed,
         env,
@@ -573,6 +594,10 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
         profile_id=profile.profile_id,
         city_id=cid,
         pitstops=pitstops,
+        patient_origin=patient_orig_dict,
+        clinical_profile=profile,
+        patient_phone=req.patient_phone,
+        emergency_contact=req.emergency_contact,
     )
 
     if phc_alert is not None:
@@ -689,6 +714,7 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
             },
         },
         "sms": sms,
+        "emergency_sos_sms": emergency_sos_sms,
         "phc_alert": phc_alert,
     }
     cache.set(cache_key, payload)
@@ -696,12 +722,25 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
 
 
 def _post_phc_webhook(url: str, city_id: str, alert_payload: dict[str, Any]) -> dict[str, Any]:
+    loc = alert_payload.get("patient_location") or {}
+    snap = alert_payload.get("patient_snapshot") or {}
+    meds_str = ", ".join(snap.get("medications") or []) or "None"
+    sym_str = ", ".join(snap.get("symptoms") or []) or "None"
+    hr_str = f"{snap['heart_rate_bpm']} bpm" if snap.get("heart_rate_bpm") else "N/A"
+    callback = alert_payload.get("emergency_contact") or alert_payload.get("patient_phone") or "Not provided"
+    loc_line = (
+        f"Loc: {loc.get('label', 'GPS')} ({loc.get('lat', '?')}, {loc.get('lon', '?')}) {loc.get('maps_url', '')}"
+        if loc
+        else "Loc: N/A"
+    )
+
     summary = (
         f"[PHC HEAT SURGE - {city_id.upper()}] "
         f"{alert_payload.get('severity', 'ALERT')}: "
-        f"{alert_payload.get('profile', 'Vulnerable Walker')} "
-        f"(Unmitigated {alert_payload.get('unmitigated_peak_c', '?')}C -> "
-        f"Mitigated {alert_payload.get('mitigated_peak_c', '?')}C). "
+        f"{alert_payload.get('profile', 'Vulnerable Walker')} | "
+        f"{loc_line} | Meds: {meds_str} | HR: {hr_str} | Symptoms: {sym_str} | "
+        f"Callback/ICE: {callback} | "
+        f"T_core {alert_payload.get('unmitigated_peak_c', '?')}C->{alert_payload.get('mitigated_peak_c', '?')}C | "
         f"Prep: {alert_payload.get('recommended_phc_prep', 'ORS + cooling bay')}"
     )
     body = {"content": summary, "text": summary, "phc_telemetry": alert_payload}

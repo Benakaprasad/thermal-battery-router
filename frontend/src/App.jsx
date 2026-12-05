@@ -96,6 +96,31 @@ export default function App() {
   const [heatwaveMode, setHeatwaveMode] = useState(true);
   const [pickMode, setPickMode] = useState(null);
   const [gpsStatus, setGpsStatus] = useState('');
+  const [patientPhone, setPatientPhone] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('thermal_emergency_contacts_v1') || '{}').patientPhone || '';
+    } catch {
+      return '';
+    }
+  });
+  const [emergencyContact, setEmergencyContact] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('thermal_emergency_contacts_v1') || '{}').emergencyContact || '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'thermal_emergency_contacts_v1',
+        JSON.stringify({ patientPhone, emergencyContact })
+      );
+    } catch {
+      // ignore
+    }
+  }, [patientPhone, emergencyContact]);
 
   const [reportedClosedIds, setReportedClosedIds] = useState([]);
   const [routeRefreshNonce, setRouteRefreshNonce] = useState(0);
@@ -185,6 +210,8 @@ export default function App() {
         hour_of_day: hourOfDay,
         heatwave_mode: heatwaveMode,
         allow_live_fetch: true,
+        patient_phone: patientPhone,
+        emergency_contact: emergencyContact,
       },
       controller.signal
     )
@@ -223,6 +250,8 @@ export default function App() {
     symptoms,
     hourOfDay,
     heatwaveMode,
+    patientPhone,
+    emergencyContact,
     routeRefreshNonce,
   ]);
 
@@ -693,6 +722,10 @@ export default function App() {
             onChangeHour={setHourOfDay}
             heatwaveMode={heatwaveMode}
             onToggleHeatwave={setHeatwaveMode}
+            patientPhone={patientPhone}
+            onChangePatientPhone={setPatientPhone}
+            emergencyContact={emergencyContact}
+            onChangeEmergencyContact={setEmergencyContact}
             pickMode={pickMode}
             onChangePickMode={(m) => {
               setPickMode(m);
@@ -705,14 +738,24 @@ export default function App() {
 
         <main className={`${mobileTab === 'controls' ? 'hidden lg:flex' : 'flex'} min-h-0 flex-col gap-3 bg-slate-950 p-2.5 sm:p-3 lg:overflow-y-auto`}>
           {routeData?.emergency_warning && (
-            <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-rose-500 bg-rose-600/20 px-3 py-2 text-xs font-semibold text-rose-100">
-              <span>{routeData.emergency_warning}</span>
-              <a
-                href="tel:108"
-                className="shrink-0 rounded-md bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-400"
-              >
-                Call 108
-              </a>
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500 bg-rose-600/20 px-3 py-2 text-xs font-semibold text-rose-100">
+              <span className="min-w-[200px] flex-1">{routeData.emergency_warning}</span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {routeData?.emergency_sos_sms && (
+                  <a
+                    href={routeData.emergency_sos_sms.sms_href}
+                    className="rounded-md border border-amber-400/70 bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400"
+                  >
+                    SOS 2G SMS ({routeData.emergency_sos_sms.char_count}c)
+                  </a>
+                )}
+                <a
+                  href="tel:108"
+                  className="rounded-md bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-400"
+                >
+                  Call 108
+                </a>
+              </div>
             </div>
           )}
 

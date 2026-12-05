@@ -43,6 +43,7 @@ export default function SmsAlertDrawer({
   }, [wardAlerts?.auto_config]);
 
   const sms = routeData?.sms;
+  const emergencySosSms = routeData?.emergency_sos_sms;
   const phcAlert = routeData?.phc_alert;
   const thermalDesert = routeData?.thermal_desert;
   const isTriage = routeData?.triage_override;
@@ -184,6 +185,23 @@ export default function SmsAlertDrawer({
               {sms ? sms.sms_text : 'Select a route to compile <160-character 2G turn-by-turn pitstop SMS.'}
             </p>
           </div>
+
+          {emergencySosSms && (
+            <div className="rounded-xl border border-rose-500/60 bg-rose-950/35 p-2.5">
+              <div className="mb-1 flex items-center justify-between font-mono text-[10px] text-rose-300">
+                <span className="font-bold">DANGER SOS → {emergencySosSms.recipient_phone || 'EMERGENCY CONTACT'}</span>
+                <span>{emergencySosSms.char_count}/160 GSM-7</span>
+              </div>
+              <p className="font-mono text-[11px] leading-snug text-rose-100">{emergencySosSms.sms_text}</p>
+              <a
+                href={emergencySosSms.sms_href}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-400"
+              >
+                <MessageSquareShare className="h-3.5 w-3.5" aria-hidden="true" />
+                Send 160-Char SOS to {emergencySosSms.recipient_phone || 'Emergency Contact'}
+              </a>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <a
@@ -377,6 +395,14 @@ export default function SmsAlertDrawer({
                 <p className="mt-1 text-[11px] opacity-95">
                   {phcAlert.nearest_phc} · {phcAlert.recommended_phc_prep}
                 </p>
+                {phcAlert.patient_location && (
+                  <p className="mt-0.5 font-mono text-[10px] opacity-90">
+                    Patient: {phcAlert.patient_location.label} ({phcAlert.patient_location.lat}, {phcAlert.patient_location.lon})
+                    {(phcAlert.emergency_contact || phcAlert.patient_phone)
+                      ? ` · ICE/Tel: ${phcAlert.emergency_contact || phcAlert.patient_phone}`
+                      : ''}
+                  </p>
+                )}
                 {phcAlert.trigger_reason && (
                   <p className="mt-0.5 text-[10px] opacity-80">{phcAlert.trigger_reason}</p>
                 )}

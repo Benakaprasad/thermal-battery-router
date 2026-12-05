@@ -546,3 +546,71 @@ def test_two_way_inbound_sms_help_disambig_and_rate_limit():
             for _ in range(14)
         ]
         assert codes[-1] == 429
+
+
+def test_phc_patient_location_contact_masking_and_sos_sms():
+    import sqlite3
+    from engine.phc_store import DB_PATH
+
+    with TestClient(app) as client:
+        with sqlite3.connect(DB_PATH) as conn:
+            conn.execute("DELETE FROM phc_alerts WHERE city_id = 'bengaluru'")
+            conn.commit()
+
+        p0 = client.get("/api/metadata?city_id=bengaluru").json()["presets"][0]
+
+        # 1) Safe route produces NO emergency SOS SMS
+        safe = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": p0["origin"],
+                "destination": p0["destination"],
+                "profile_id": "healthy_adult",
+                "patient_phone": "+919845012345",
+                "emergency_contact": "+919900112233",
+            },
+        ).json()
+        assert safe["emergency_sos_sms"] is None
+
+        # 2) Danger route populates patient GPS, clinical snapshot, ICE contact & 160-char SOS SMS
+        danger = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": p0["origin"],
+                "destination": p0["destination"],
+                "profile_id": "elderly_cardiac",
+                "medications": ["beta_blockers", "diuretics"],
+                "symptoms": ["stopped_sweating"],
+                "heart_rate_bpm": 128,
+                "hour_of_day": 14.5,
+                "patient_phone": "+91 98450-12345",
+                "emergency_contact": "+91 99001-12233",
+            },
+        ).json()
+
+        sos = danger["emergency_sos_sms"]
+        assert sos is not None
+        assert sos["char_count"] <= 160
+        assert sos["encoding"] == "GSM-7"
+        assert sos["sms_text"].isascii()
+        assert sos["recipient_phone"] == "+919900112233"
+        assert sos["sms_href"].startswith("sms:+919900112233?body=")
+        assert "108" in sos["sms_text"] or "9845012345" in sos["sms_text"]
+        assert "12.9" in sos["sms_text"]
+
+        phc = danger["phc_alert"]
+        assert phc["patient_location"]["lat"] == round(p0["origin"]["lat"], 5)
+        assert "maps.google.com/?q=" in phc["patient_location"]["maps_url"]
+        assert phc["patient_snapshot"]["heart_rate_bpm"] == 128
+        assert "stopped_sweating" in phc["patient_snapshot"]["symptoms"]
+        assert phc["emergency_contact"] == "+919900112233"
+
+        # 3) Public /api/ward-alerts masks raw phone numbers in stored list
+        ward = client.get("/api/ward-alerts?city_id=bengaluru").json()
+        assert ward["alerts"]
+        stored_alert = ward["alerts"][0]
+        assert stored_alert["emergency_contact"] != "+919900112233"
+        assert stored_alert["emergency_contact"].endswith("2233")
+        assert "*" in stored_alert["emergency_contact"]

@@ -174,7 +174,7 @@ Both scripts automatically create `backend/.venv`, install Python & npm dependen
 
 ### 2. Run Backend Tests
 ```bash
-backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; [getattr(test_api, f)() for f in sorted(dir(test_api)) if f.startswith('test_')]; print('ALL 9 QA TEST SUITES PASSED!')"
+backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; [getattr(test_api, f)() for f in sorted(dir(test_api)) if f.startswith('test_')]; print('ALL 10 QA TEST SUITES PASSED!')"
 ```
 
 ### 3. Live Cloud Deployment & Android APK

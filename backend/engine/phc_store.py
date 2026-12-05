@@ -87,7 +87,7 @@ def init_db(seed_alert: dict[str, Any] | None = None) -> None:
 
 
 def record_phc_alert(alert: dict[str, Any], cooldown_seconds: float = 300.0) -> tuple[bool, dict[str, Any]]:
-    """Persist a PHC surge alert with duplicate-window cooldown; returns (is_new, saved_alert)."""
+    """Persist masked PHC surge alert with cooldown; return (is_new, full_dispatch_alert)."""
     city_id = str(alert.get("city_id", "bengaluru"))
     severity = str(alert["severity"])
     street = str(alert.get("bottleneck_street", ""))
@@ -105,12 +105,18 @@ def record_phc_alert(alert: dict[str, Any], cooldown_seconds: float = 300.0) -> 
                 if (now - float(r["created_at"])) <= cooldown_seconds:
                     prev = json.loads(r["payload_json"])
                     if prev.get("bottleneck_street") == street and prev.get("profile") == profile:
-                        return False, prev
+                        return False, {**alert, "recorded_at": float(r["created_at"])}
 
-            enriched = {**alert, "recorded_at": now}
+            masked = str(alert.get("contact_masked", ""))
+            stored = {
+                **alert,
+                "patient_phone": masked if alert.get("patient_phone") else "",
+                "emergency_contact": masked if alert.get("emergency_contact") else "",
+                "recorded_at": now,
+            }
             conn.execute(
                 "INSERT INTO phc_alerts (city_id, created_at, severity, payload_json) VALUES (?, ?, ?, ?)",
-                (city_id, now, severity, json.dumps(enriched)),
+                (city_id, now, severity, json.dumps(stored)),
             )
             conn.execute(
                 """
@@ -119,7 +125,7 @@ def record_phc_alert(alert: dict[str, Any], cooldown_seconds: float = 300.0) -> 
                 """
             )
             conn.commit()
-    return True, enriched
+    return True, {**alert, "recorded_at": now}
 
 
 def get_phc_webhook_config() -> dict[str, Any]:

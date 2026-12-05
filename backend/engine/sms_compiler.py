@@ -5,6 +5,28 @@ from __future__ import annotations
 import re
 import unicodedata
 from typing import Any
+from urllib.parse import quote
+
+
+def sanitize_phone(raw: str | None) -> str:
+    """Keep clean leading '+' and digits only; return empty string if under 7 digits."""
+    if not raw:
+        return ""
+    cleaned = re.sub(r"[^\d+]", "", str(raw).strip())
+    if cleaned.count("+") > 1 or ("+" in cleaned and not cleaned.startswith("+")):
+        cleaned = cleaned.replace("+", "")
+    digits = re.sub(r"\D", "", cleaned)
+    if len(digits) < 7 or len(digits) > 15:
+        return ""
+    return cleaned
+
+
+def mask_phone(phone: str) -> str:
+    """Mask phone number for public/historical ward dashboards while preserving last 4 digits."""
+    p = sanitize_phone(phone)
+    if not p:
+        return ""
+    return f"{p[:-4].replace(p[3:-4], '*' * max(2, len(p) - 7))}{p[-4:]}" if len(p) > 7 else f"***{p[-4:]}"
 
 
 def _to_gsm_ascii(text: str) -> str:
@@ -160,8 +182,12 @@ def build_phc_surge_alert(
     profile_id: str = "healthy_adult",
     city_id: str = "bengaluru",
     pitstops: list[dict[str, Any]] | None = None,
+    patient_origin: dict[str, Any] | None = None,
+    clinical_profile: Any | None = None,
+    patient_phone: str = "",
+    emergency_contact: str = "",
 ) -> dict[str, Any] | None:
-    """Create a compact low-bandwidth PHC heatstroke surge alert if route breached, triage, or thermal desert."""
+    """Create a rich low-bandwidth PHC heatstroke surge alert with patient GPS, clinical snapshot & callback contact."""
     fastest = route_result["fastest_direct"]
     safe = route_result["safe_route"]
     is_triage = route_result.get("mode_used") == "emergency_shelter_triage"
@@ -208,6 +234,18 @@ def build_phc_surge_alert(
     else:
         prep = "Ready rapid oral hydration & shaded observation bed"
 
+    snap_orig = route_result.get("origin_snapped") or {}
+    p_lat = float((patient_origin or {}).get("lat", snap_orig.get("lat", 0.0)))
+    p_lon = float((patient_origin or {}).get("lon", snap_orig.get("lon", 0.0)))
+    p_label = str((patient_origin or {}).get("label", hottest.get("street_name", "Patient GPS")))
+
+    clean_patient_phone = sanitize_phone(patient_phone)
+    clean_emerg_phone = sanitize_phone(emergency_contact)
+    meds = list(getattr(clinical_profile, "medication_names", []) or [])
+    symptoms = list(getattr(clinical_profile, "symptoms", []) or [])
+    hr_bpm = getattr(clinical_profile, "heart_rate_bpm", None)
+    safe_cap = float(getattr(clinical_profile, "safe_tcore_c", 38.2))
+
     return {
         "city_id": city_id,
         "severity": severity,
@@ -222,6 +260,83 @@ def build_phc_surge_alert(
         "bottleneck_street": hottest.get("street_name", "Exposed Arterial"),
         "bottleneck_shade_pct": hottest.get("shade_pct", 12),
         "recommended_phc_prep": prep,
+        "patient_location": {
+            "lat": round(p_lat, 5),
+            "lon": round(p_lon, 5),
+            "label": p_label[:48],
+            "maps_url": f"https://maps.google.com/?q={p_lat:.5f},{p_lon:.5f}",
+        },
+        "patient_snapshot": {
+            "medications": meds,
+            "heart_rate_bpm": hr_bpm,
+            "symptoms": symptoms,
+            "safe_tcore_c": safe_cap,
+            "target_shelter": (route_result["selected_pitstops"][0]["name"] if route_result.get("selected_pitstops") else None),
+        },
+        "patient_phone": clean_patient_phone,
+        "emergency_contact": clean_emerg_phone,
+        "contact_masked": mask_phone(clean_emerg_phone or clean_patient_phone),
         "wire_bytes": 114,
         "timestamp_ist": route_result["timestamp_ist"],
+    }
+
+
+def compile_emergency_sos_sms(
+    route_result: dict[str, Any],
+    origin_label: str = "GPS",
+    clinical_profile: Any | None = None,
+    patient_origin: dict[str, Any] | None = None,
+    patient_phone: str = "",
+    emergency_contact: str = "",
+) -> dict[str, Any]:
+    """Compile a <=160-char GSM-7 ASCII danger alert SMS addressed to the patient's emergency contact."""
+    snap = route_result.get("origin_snapped") or {}
+    lat = float((patient_origin or {}).get("lat", snap.get("lat", 0.0)))
+    lon = float((patient_origin or {}).get("lon", snap.get("lon", 0.0)))
+    place = _to_gsm_ascii(origin_label.split(",")[0])[:12].strip() or "GPS"
+
+    symptoms = list(getattr(clinical_profile, "symptoms", []) or [])
+    hr_bpm = getattr(clinical_profile, "heart_rate_bpm", None)
+    meds = list(getattr(clinical_profile, "medications", []) or [])
+    peak_c = float(route_result["fastest_direct"]["peak_tcore_c"])
+
+    risk_bits: list[str] = []
+    if symptoms:
+        risk_bits.append("+".join(s.replace("_", "")[:8] for s in symptoms))
+    if hr_bpm:
+        risk_bits.append(f"HR{hr_bpm}")
+    if meds:
+        short_meds = ",".join(m[:3].upper() for m in meds[:2])
+        risk_bits.append(short_meds)
+    risk_bits.append(f"T{peak_c:.1f}C")
+    risk_tag = " ".join(risk_bits)
+
+    pitstops = route_result.get("selected_pitstops") or []
+    shelter = _to_gsm_ascii(pitstops[0]["name"].split(",")[0])[:16].strip() if pitstops else ""
+    shelter_part = f" To:{shelter}." if shelter else ""
+
+    clean_emerg = sanitize_phone(emergency_contact)
+    clean_patient = sanitize_phone(patient_phone)
+    call_part = f" Call {clean_patient} or 108!" if clean_patient else " Call 108 NOW!"
+
+    if route_result.get("mode_used") == "emergency_shelter_triage":
+        prefix = "SOS HEATSTROKE!"
+    elif route_result.get("thermal_desert"):
+        prefix = "SOS THERMAL DESERT!"
+    else:
+        prefix = "HEAT DANGER!"
+
+    msg = _to_gsm_ascii(f"{prefix} At {lat:.4f},{lon:.4f}({place}) {risk_tag}.{shelter_part}{call_part}")
+    if len(msg) > 160:
+        msg = _to_gsm_ascii(f"{prefix} {lat:.4f},{lon:.4f} {risk_tag}.{shelter_part} Call 108!")
+    if len(msg) > 160:
+        msg = msg[:157].rstrip() + "..."
+
+    return {
+        "sms_text": msg,
+        "char_count": len(msg),
+        "max_chars": 160,
+        "encoding": "GSM-7",
+        "recipient_phone": clean_emerg,
+        "sms_href": f"sms:{clean_emerg}?body={quote(msg)}" if clean_emerg else f"sms:?body={quote(msg)}",
     }

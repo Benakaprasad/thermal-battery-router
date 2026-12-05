@@ -57,6 +57,10 @@ export default function ControlPanel({
   onChangeHour,
   heatwaveMode,
   onToggleHeatwave,
+  patientPhone,
+  onChangePatientPhone,
+  emergencyContact,
+  onChangeEmergencyContact,
   pickMode,
   onChangePickMode,
   routeData,
@@ -474,6 +478,34 @@ export default function ControlPanel({
                 </label>
               );
             })}
+          </div>
+
+          {/* Emergency Contact & Patient Callback (PHC Dispatch + 160-Char SOS SMS) */}
+          <div className="mt-2.5 space-y-1.5 rounded-lg border border-slate-800/90 bg-slate-900/60 p-2.5">
+            <div className="text-[11px] font-semibold text-amber-200">
+              Emergency Plan Contact (PHC & 2G SOS SMS)
+            </div>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <input
+                type="tel"
+                value={emergencyContact || ''}
+                onChange={(e) => onChangeEmergencyContact?.(e.target.value)}
+                placeholder="ICE Contact (+9198...)"
+                aria-label="Emergency contact phone number"
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
+              />
+              <input
+                type="tel"
+                value={patientPhone || ''}
+                onChange={(e) => onChangePatientPhone?.(e.target.value)}
+                placeholder="Patient Phone (+91...)"
+                aria-label="Patient callback phone number"
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
+              />
+            </div>
+            <p className="text-[10px] leading-snug text-slate-500">
+              Masked in public ward logs; shared only in PHC surge triggers & pre-filled 160-char danger SOS texts.
+            </p>
           </div>
         </fieldset>
 
