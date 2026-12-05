@@ -117,3 +117,10 @@ export function updatePhcWebhookConfig(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function sendInboundSms(payload) {
+  return request('/api/sms/inbound', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

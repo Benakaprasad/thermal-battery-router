@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import ipaddress
 import json
 import os
@@ -37,6 +38,16 @@ from engine.phc_store import (
 )
 from engine.pitstop_router import MAX_COVERAGE_RADIUS_M, _haversine_m, route_thermal_battery
 from engine.sms_compiler import build_phc_surge_alert, compile_2g_sms
+from engine.sms_inbound import (
+    build_landmark_index,
+    check_sender_rate_limit,
+    format_sms_reply,
+    hash_sender,
+    parse_inbound_command,
+    pop_pending_disambiguation,
+    resolve_place_candidates,
+    save_pending_disambiguation,
+)
 from engine.thermal_model import load_clinical_catalog, resolve_clinical_profile
 from engine.weather import get_environmental_state
 
@@ -204,6 +215,8 @@ async def lifespan(_: FastAPI):
     if not STATE["cities"]:
         raise RuntimeError(f"No cached city graphs found in {DATA_DIR}. Run scripts/build_cache.py first.")
 
+    STATE["landmarks"] = build_landmark_index(STATE["presets_by_city"], STATE["cities"])
+
     bn_city = _get_city("bengaluru")
     seed_alert = {
         "city_id": "bengaluru",
@@ -300,6 +313,14 @@ class WebhookDispatchRequest(BaseModel):
 class PhcWebhookConfigRequest(BaseModel):
     webhook_url: str = Field(default="", max_length=300)
     auto_dispatch_enabled: bool = Field(default=True)
+
+
+class InboundSmsRequest(BaseModel):
+    sender: str = Field(default="demo_2g_phone", max_length=64)
+    body: str = Field(..., min_length=1, max_length=240)
+    city_id: str | None = Field(default=None)
+    hour_of_day: float = Field(default=14.5, ge=0.0, le=23.75)
+    heatwave_mode: bool = Field(default=True)
 
 
 @app.get("/api/health")
@@ -697,6 +718,193 @@ def _run_auto_webhook_dispatch(url: str, city_id: str, alert_payload: dict[str, 
         )
     except Exception as exc:
         set_last_dispatch_status(f"Auto-dispatch failed safely: {exc}")
+
+
+@app.post("/api/sms/inbound")
+def sms_inbound_webhook(
+    req: InboundSmsRequest,
+    background_tasks: BackgroundTasks,
+    request: Request,
+) -> dict[str, Any]:
+    """Two-way inbound 2G SMS gateway webhook supporting HELP, fuzzy disambiguation, and route replies."""
+    expected_secret = os.environ.get("SMS_WEBHOOK_SECRET", "").strip()
+    if expected_secret:
+        provided = request.headers.get("X-SMS-Webhook-Secret", "")
+        if not hmac.compare_digest(provided, expected_secret):
+            raise HTTPException(status_code=403, detail="Invalid SMS gateway signature.")
+
+    sender_hash = hash_sender(req.sender)
+    if not check_sender_rate_limit(sender_hash):
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit exceeded for this sender. Please wait 60s before sending another SMS request.",
+        )
+
+    cmd = parse_inbound_command(req.body)
+    if cmd["kind"] == "help":
+        return {
+            "status": "help",
+            "sender_hash": sender_hash,
+            **format_sms_reply(
+                "ThermalRoute SMS: Text ROUTE <from>, <to>, <H|E|P|W>. H=Healthy E=Elderly/Meds P=Pregnant W=Worker. "
+                "Ex: ROUTE JAYANAGAR METRO, BMTC HOSP, E"
+            ),
+        }
+
+    if cmd["kind"] == "invalid":
+        return {
+            "status": "invalid_format",
+            "sender_hash": sender_hash,
+            **format_sms_reply(
+                "Format: ROUTE <from>, <to>, <H|E|P|W>. Send HELP for codes. Ex: ROUTE JAYANAGAR METRO, BMTC HOSP, E"
+            ),
+        }
+
+    landmarks: list[dict[str, Any]] = STATE.get("landmarks", [])
+    from_entry: dict[str, Any] | None = None
+    to_entry: dict[str, Any] | None = None
+
+    if cmd["kind"] == "choice":
+        sess = pop_pending_disambiguation(sender_hash)
+        if not sess or cmd["index"] >= len(sess.get("options", [])):
+            return {
+                "status": "no_pending_session",
+                "sender_hash": sender_hash,
+                **format_sms_reply("No pending choice. Send: ROUTE <from>, <to>, <H|E|P|W> or HELP."),
+            }
+        chosen = sess["options"][cmd["index"]]
+        hour_val = float(sess.get("hour_of_day", req.hour_of_day))
+        hw_val = bool(sess.get("heatwave_mode", req.heatwave_mode))
+        prof_id = str(sess["profile_id"])
+        meds = list(sess["medications"])
+        prof_code = str(sess["profile_code"])
+
+        if sess["stage"] == "from":
+            from_entry = chosen
+            to_query = str(sess["to_query"])
+            to_match, to_ambig = resolve_place_candidates(to_query, landmarks, city_filter=from_entry["city_id"])
+            if to_ambig:
+                save_pending_disambiguation(
+                    sender_hash,
+                    {
+                        "stage": "to",
+                        "from_entry": from_entry,
+                        "options": to_ambig[:2],
+                        "profile_id": prof_id,
+                        "medications": meds,
+                        "profile_code": prof_code,
+                        "hour_of_day": hour_val,
+                        "heatwave_mode": hw_val,
+                    },
+                )
+                o1, o2 = to_ambig[0]["label"][:24], to_ambig[1]["label"][:24]
+                return {
+                    "status": "disambiguate",
+                    "sender_hash": sender_hash,
+                    **format_sms_reply(f"Did you mean Dest: 1 {o1}, 2 {o2}? Reply 1 or 2."),
+                }
+            if to_match is None:
+                return {
+                    "status": "not_found",
+                    "sender_hash": sender_hash,
+                    **format_sms_reply(f"Destination '{to_query[:22]}' not found. Send HELP for landmark format."),
+                }
+            to_entry = to_match
+        else:
+            from_entry = sess["from_entry"]
+            to_entry = chosen
+    else:
+        prof_id = cmd["profile_id"]
+        meds = cmd["medications"]
+        prof_code = cmd["profile_code"]
+        hour_val = req.hour_of_day
+        hw_val = req.heatwave_mode
+
+        from_match, from_ambig = resolve_place_candidates(cmd["from_query"], landmarks, city_filter=req.city_id)
+        if from_ambig:
+            save_pending_disambiguation(
+                sender_hash,
+                {
+                    "stage": "from",
+                    "to_query": cmd["to_query"],
+                    "options": from_ambig[:2],
+                    "profile_id": prof_id,
+                    "medications": meds,
+                    "profile_code": prof_code,
+                    "hour_of_day": hour_val,
+                    "heatwave_mode": hw_val,
+                },
+            )
+            o1, o2 = from_ambig[0]["label"][:24], from_ambig[1]["label"][:24]
+            return {
+                "status": "disambiguate",
+                "sender_hash": sender_hash,
+                **format_sms_reply(f"Did you mean Start: 1 {o1}, 2 {o2}? Reply 1 or 2."),
+            }
+        if from_match is None:
+            return {
+                "status": "not_found",
+                "sender_hash": sender_hash,
+                **format_sms_reply(f"Start '{cmd['from_query'][:24]}' not found. Send HELP for example."),
+            }
+        from_entry = from_match
+
+        to_match, to_ambig = resolve_place_candidates(cmd["to_query"], landmarks, city_filter=from_entry["city_id"])
+        if to_ambig:
+            save_pending_disambiguation(
+                sender_hash,
+                {
+                    "stage": "to",
+                    "from_entry": from_entry,
+                    "options": to_ambig[:2],
+                    "profile_id": prof_id,
+                    "medications": meds,
+                    "profile_code": prof_code,
+                    "hour_of_day": hour_val,
+                    "heatwave_mode": hw_val,
+                },
+            )
+            o1, o2 = to_ambig[0]["label"][:24], to_ambig[1]["label"][:24]
+            return {
+                "status": "disambiguate",
+                "sender_hash": sender_hash,
+                **format_sms_reply(f"Did you mean Dest: 1 {o1}, 2 {o2}? Reply 1 or 2."),
+            }
+        if to_match is None:
+            return {
+                "status": "not_found",
+                "sender_hash": sender_hash,
+                **format_sms_reply(f"Dest '{cmd['to_query'][:24]}' not found in {from_entry['city_id']}."),
+            }
+        to_entry = to_match
+
+    routed_resp = calculate_route(
+        RouteRequest(
+            city_id=from_entry["city_id"],
+            origin=LatLon(lat=from_entry["lat"], lon=from_entry["lon"], label=from_entry["label"]),
+            destination=LatLon(lat=to_entry["lat"], lon=to_entry["lon"], label=to_entry["label"]),
+            profile_id=prof_id,
+            medications=meds,
+            hour_of_day=hour_val,
+            heatwave_mode=hw_val,
+        ),
+        background_tasks=background_tasks,
+    )
+    sms_text = routed_resp["sms"]["sms_text"]
+    if "108" not in sms_text and len(sms_text) + 19 <= 160:
+        sms_text = f"{sms_text} Dizzy? Call 108."
+
+    return {
+        "status": "routed",
+        "sender_hash": sender_hash,
+        "city_id": routed_resp["city_id"],
+        "profile_code": prof_code,
+        "origin": from_entry["label"],
+        "destination": to_entry["label"],
+        "mode_used": routed_resp["mode_used"],
+        "phc_triggered": routed_resp["phc_alert"] is not None,
+        **format_sms_reply(sms_text),
+    }
 
 
 @app.get("/api/ward-alerts")

@@ -20,7 +20,7 @@
 
 ### Q3: "Isn't your 2G SMS and PHC alert just simulated on screen?"
 > **Answer:**
-> "The **<160-character GSM payload compiler** and **114-byte PHC alert engine** are real backend code running live on the OpenStreetMap street graph—and in the Android APK, tapping **Open Phone SMS App** launches the phone's real SMS composer pre-filled with that exact route, while **Send Webhook** in the PHC tab dispatches a real HTTP POST to any clinic webhook (`ntfy.sh`, Slack, Discord). Only paid telecom SMPP/Twilio gateway credentials are omitted for a zero-cost hackathon build."
+> "No — the **≤160-character GSM-7 compiler** (`sms_compiler.py`), **two-way inbound parser** (`POST /api/sms/inbound` supporting `ROUTE <from>, <to>, <H|E|P|W>`, `HELP`, and `1/2` fuzzy disambiguation), and **automated 114-byte PHC surge alert engine** (`BackgroundTasks` + cooldown deduplication + SQLite queue) are real working backend services. Tapping **Open Phone SMS App** launches the phone's real SMS composer for caregiver relay, **Simulate** in the 2G SMS tab hits `POST /api/sms/inbound` live, and armed public PHC webhooks auto-dispatch in the background. Only paid carrier SIM/SMPP credentials (`Twilio` / `MSG91`) and carrier USSD shortcode registration (`*99*4328#`) are left for telecom rollout."
 
 ---
 
@@ -42,9 +42,12 @@
 
 ---
 
-### Q7: "Who is the real user, and how does an elderly person without a smartphone actually use it?"
+### Q7: "Who sends the SMS if the elderly user has a ₹900 feature phone with no app?"
 > **Answer:**
-> "Two channels: (1) A family member, ASHA worker, or PHC clinic desk generates the route on the web/APK and taps **Open Phone SMS App** to text the `<160`-char turn-by-turn pitstop route to the senior's basic Nokia/JioPhone; or (2) the senior dials the USSD shortcode (`*99*4328#`) from any 2G phone with zero mobile data."
+> "Two paths — and we built the backend for both cleanly:
+> 1. **Caregiver / ASHA / PHC Relay (Working Today):** A family member, pharmacist, or health worker generates the route on the web/APK and taps **Open Phone SMS App** to text the compiled `≤160`-character pitstop instructions to the senior's basic phone.
+> 2. **Direct Two-Way SMS Parser (Built & Testable at `POST /api/sms/inbound`):** In the full carrier deployment (Phase 2 Twilio/MSG91 lease), any basic-phone user texts `ROUTE JAYANAGAR METRO, BMTC HOSP, E` (or `HELP`), our server fuzzy-matches landmarks (asking `Did you mean: 1 ..., 2 ...?` if ambiguous), runs the Thermal-Battery router, and replies with the ≤160-char GSM-7 route + `Call 108` safety note."
+*(Slide 3 wording: **"SMS-ready routes for basic phones — Caregiver relay today, automated 2-way `/api/sms/inbound` parser built for Twilio/MSG91 carrier bridge next."**)*
 
 ---
 

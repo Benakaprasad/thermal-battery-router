@@ -21,6 +21,6 @@ We use **open geospatial & weather data** paired with a **rule-based physiologic
 3. **OSM Pitstop Opening Hours & Crowdsourcing:**
    Public OSM pharmacy/water nodes often lack `opening_hours`, so a pharmacy could be closed at night. Users can report unavailable pitstops (`POST /api/pitstops/{id}/report`), though anti-spam rate limiting / authentication is left for production deployment.
 4. **2G SMS & PHC Alerts:**
-   The backend compiles strict GSM-7 ASCII `≤160`-character SMS strings and `114`-byte PHC surge payloads, launches the phone's native `sms:` app, and dispatches SSRF-validated HTTP webhooks—while paid telecom SMS gateway credentials (Twilio/MSG91) are excluded in this ₹0 build.
+   The backend compiles strict GSM-7 ASCII `≤160`-character SMS routes, runs a live two-way inbound parser (`POST /api/sms/inbound` with `ROUTE <from>, <to>, <H|E|P|W>`, `HELP`, fuzzy `1/2` disambiguation, and per-sender rate limiting), launches the native `sms:` composer for caregiver relay, and auto-triggers SSRF-validated PHC background webhooks with 5-minute deduplication. Only **paid telecom SMS aggregator credentials** (Twilio/MSG91) and carrier USSD registration (`*99*4328#`) plus official government PHC endpoint integration remain for Phase 2 rollout.
 5. **Ephemeral Free-Tier Disk on Render:**
    SQLite (`telemetry.db`) resets if the free Render container redeploys or spins down; production deployment would move alerts, corridors, and pitstop status to managed PostgreSQL.

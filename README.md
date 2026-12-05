@@ -120,6 +120,7 @@ HeatWave/
 │   │   ├── phc_store.py                # SQLite store (PHC alerts, corridors, pitstop status)
 │   │   ├── pitstop_router.py           # 3-tier Fastest / Coolest / 1- & 2-stop Pitstop solver
 │   │   ├── sms_compiler.py             # <=160-char GSM-7 2G SMS & PHC surge alert builder
+│   │   ├── sms_inbound.py              # Two-way inbound SMS parser (ROUTE/HELP/1-2 disambig + rate limit)
 │   │   ├── thermal_model.py            # Meds, HR, symptoms & edge-by-edge T_core model
 │   │   └── weather.py                  # Open-Meteo client (city + live lat/lon) + fallback + Astral solar angle
 │   ├── scripts/
@@ -149,6 +150,7 @@ HeatWave/
 | `GET` | `/api/geocode?q=...` | OpenStreetMap Nominatim place search with local coordinate bias |
 | `POST` | `/api/locate-and-predict` | Locates live GPS anywhere, loads local OSM streets/pitstops & auto-predicts nearby destination |
 | `POST` | `/api/route` | Returns `fastest_direct`, `coolest_direct`, `safe_route`, `turn_steps`, `sms`, `phc_alert` (supports live OSM fetch) |
+| `POST` | `/api/sms/inbound` | Two-way SMS gateway webhook (`ROUTE <from>, <to>, <H\|E\|P\|W>`, `HELP`, `1/2` fuzzy match, rate-limited) |
 | `POST` | `/api/pitstops/{id}/report` | Marks a pitstop `unavailable` (closed/dry) or `available` and clears cache |
 | `GET/POST/DELETE` | `/api/corridors` | Persistent custom walking corridors stored in SQLite |
 | `GET` | `/api/ward-alerts?city_id=...` | Recent auto-logged PHC surge alerts + top unshaded 100 m blocks + auto-dispatch status |
@@ -172,7 +174,7 @@ Both scripts automatically create `backend/.venv`, install Python & npm dependen
 
 ### 2. Run Backend Tests
 ```bash
-backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; [getattr(test_api, f)() for f in sorted(dir(test_api)) if f.startswith('test_')]; print('ALL 8 QA TEST SUITES PASSED!')"
+backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; [getattr(test_api, f)() for f in sorted(dir(test_api)) if f.startswith('test_')]; print('ALL 9 QA TEST SUITES PASSED!')"
 ```
 
 ### 3. Live Cloud Deployment & Android APK

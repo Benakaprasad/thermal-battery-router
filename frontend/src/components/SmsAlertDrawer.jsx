@@ -12,7 +12,7 @@ import {
   Snowflake,
   Trees,
 } from 'lucide-react';
-import { dispatchPhcWebhook, updatePhcWebhookConfig } from '../api/client';
+import { dispatchPhcWebhook, sendInboundSms, updatePhcWebhookConfig } from '../api/client';
 
 export default function SmsAlertDrawer({
   routeData,
@@ -28,6 +28,9 @@ export default function SmsAlertDrawer({
   const [webhookUrl, setWebhookUrl] = useState('');
   const [autoDispatchEnabled, setAutoDispatchEnabled] = useState(true);
   const [webhookStatus, setWebhookStatus] = useState('');
+  const [inboundQuery, setInboundQuery] = useState('ROUTE JAYANAGAR METRO, BMTC HOSP, E');
+  const [inboundReply, setInboundReply] = useState(null);
+  const [inboundLoading, setInboundLoading] = useState(false);
 
   useEffect(() => {
     const cfg = wardAlerts?.auto_config;
@@ -168,14 +171,14 @@ export default function SmsAlertDrawer({
       </div>
 
       {activeTab === 'sms' ? (
-        <div className="flex flex-1 flex-col justify-between gap-2.5">
-          <div className="rounded-xl border-2 border-slate-700 bg-slate-950 p-3 shadow-inner">
-            <div className="mb-2 flex items-center justify-between border-b border-slate-800 pb-1.5 font-mono text-[10px] text-emerald-400">
+        <div className="flex flex-1 flex-col justify-between gap-2 overflow-y-auto pr-0.5">
+          <div className="rounded-xl border-2 border-slate-700 bg-slate-950 p-2.5 shadow-inner">
+            <div className="mb-1.5 flex items-center justify-between border-b border-slate-800 pb-1 font-mono text-[10px] text-emerald-400">
               <span className="flex items-center gap-1">
                 <Signal className="h-3 w-3" aria-hidden="true" />
                 2G GSM · USSD {sms?.ussd_shortcode || '*99*4328#'}
               </span>
-              <span className="text-slate-400">ZERO DATA REQUIRED</span>
+              <span className="text-slate-400">CAREGIVER RELAY / 2-WAY READY</span>
             </div>
             <p className="font-mono text-xs leading-relaxed text-emerald-200">
               {sms ? sms.sms_text : 'Select a route to compile <160-character 2G turn-by-turn pitstop SMS.'}
@@ -204,11 +207,69 @@ export default function SmsAlertDrawer({
               ) : (
                 <>
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  Test 2G Dispatch
+                  Relay Ready
                 </>
               )}
             </button>
           </div>
+
+          {/* Interactive 2-Way Inbound Feature-Phone Simulator (/api/sms/inbound) */}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!inboundQuery.trim()) return;
+              setInboundLoading(true);
+              try {
+                const res = await sendInboundSms({
+                  sender: 'demo_feature_phone',
+                  body: inboundQuery.trim(),
+                  city_id: cityId?.startsWith('live_') ? undefined : cityId,
+                });
+                setInboundReply(res);
+              } catch (err) {
+                setInboundReply({ status: 'error', reply_text: err.message, char_count: err.message.length });
+              } finally {
+                setInboundLoading(false);
+              }
+            }}
+            className="rounded-lg border border-slate-800 bg-slate-950/70 p-2 text-[11px]"
+          >
+            <div className="mb-1 flex items-center justify-between text-[10px] text-slate-400">
+              <span>2-Way Inbound SMS Engine (<code className="text-cyan-300">POST /api/sms/inbound</code>)</span>
+              <button
+                type="button"
+                onClick={() => setInboundQuery('HELP')}
+                className="font-mono text-emerald-300 hover:underline"
+              >
+                HELP
+              </button>
+            </div>
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={inboundQuery}
+                onChange={(e) => setInboundQuery(e.target.value)}
+                placeholder="ROUTE JAYANAGAR METRO, BMTC HOSP, E"
+                className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
+              />
+              <button
+                type="submit"
+                disabled={inboundLoading || !inboundQuery.trim()}
+                className="shrink-0 rounded bg-cyan-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+              >
+                {inboundLoading ? '…' : 'Simulate'}
+              </button>
+            </div>
+            {inboundReply && (
+              <div className="mt-1.5 rounded border border-emerald-500/30 bg-slate-900/90 p-1.5 font-mono text-[10px] text-emerald-200">
+                <div className="flex justify-between text-slate-400">
+                  <span>Reply ({inboundReply.status})</span>
+                  <span>{inboundReply.char_count}/160 {inboundReply.encoding || 'GSM-7'}</span>
+                </div>
+                <div className="mt-0.5 text-emerald-200">{inboundReply.reply_text}</div>
+              </div>
+            )}
+          </form>
         </div>
       ) : activeTab === 'steps' ? (
         <div className="flex flex-1 flex-col gap-2 overflow-hidden">

@@ -488,3 +488,61 @@ def test_phc_auto_trigger_dedup_background_webhook_and_failures():
 
         # Reset test webhook config cleanly
         client.post("/api/ward-alerts/config", json={"webhook_url": "", "auto_dispatch_enabled": True})
+
+
+def test_two_way_inbound_sms_help_disambig_and_rate_limit():
+    import os
+
+    with TestClient(app) as client:
+        # 1) HELP command
+        h = client.post("/api/sms/inbound", json={"sender": "+919900112233", "body": "HELP"}).json()
+        assert h["status"] == "help"
+        assert h["char_count"] <= 160
+        assert h["encoding"] == "GSM-7"
+
+        # 2) Direct elderly route via 2-way SMS
+        r_direct = client.post(
+            "/api/sms/inbound",
+            json={"sender": "+919900112233", "body": "ROUTE JAYANAGAR METRO, BMTC HOSP, E"},
+        ).json()
+        assert r_direct["status"] == "routed"
+        assert r_direct["mode_used"] in ("pitstop_rescue", "double_pitstop_rescue")
+        assert r_direct["char_count"] <= 160
+        assert r_direct["reply_text"].isascii()
+        assert "108" in r_direct["reply_text"]
+
+        # 3) Ambiguous start token triggers 1/2 disambiguation, then '1' completes route
+        r_ambig = client.post(
+            "/api/sms/inbound",
+            json={"sender": "+919900445566", "body": "ROUTE JAYANAGAR, BMTC HOSP, E"},
+        ).json()
+        if r_ambig["status"] == "disambiguate":
+            assert "1 " in r_ambig["reply_text"] and "2 " in r_ambig["reply_text"]
+            r_pick = client.post(
+                "/api/sms/inbound",
+                json={"sender": "+919900445566", "body": "1"},
+            ).json()
+            assert r_pick["status"] == "routed"
+            assert r_pick["char_count"] <= 160
+
+        # 4) Gateway signature check when SMS_WEBHOOK_SECRET is configured
+        with patch.dict(os.environ, {"SMS_WEBHOOK_SECRET": "topsecret123"}):
+            bad_sig = client.post(
+                "/api/sms/inbound",
+                json={"sender": "+919900778899", "body": "HELP"},
+                headers={"X-SMS-Webhook-Secret": "wrong"},
+            )
+            assert bad_sig.status_code == 403
+            ok_sig = client.post(
+                "/api/sms/inbound",
+                json={"sender": "+919900778899", "body": "HELP"},
+                headers={"X-SMS-Webhook-Secret": "topsecret123"},
+            )
+            assert ok_sig.status_code == 200
+
+        # 5) Rate limit enforced (>12 per 60s -> 429)
+        codes = [
+            client.post("/api/sms/inbound", json={"sender": "spam_number", "body": "HELP"}).status_code
+            for _ in range(14)
+        ]
+        assert codes[-1] == 429
