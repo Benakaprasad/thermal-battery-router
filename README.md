@@ -105,6 +105,7 @@ HeatWave/
 ├── start.sh                            # Single-command local launcher (backend + frontend)
 ├── docs/
 │   ├── ARCHITECTURE.md                 # Deep-dive system diagrams, data schema & math
+│   ├── JUDGE_DEFENSE_ALL_LOOPHOLES.md  # Master cool-point, clinical & technical loophole defense
 │   ├── JUDGES_QA.md                    # Judge Q&A playbook & 3-minute stage pitch script
 │   ├── KNOWN_LIMITATIONS.md            # Open data sources (not ML datasets) & honest boundaries
 │   └── ROADMAP_AND_ALGORITHMS.md       # Implemented vs. gaps & precision algorithm upgrades
@@ -183,6 +184,7 @@ backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); im
 
 ## Further Documentation
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Detailed system architecture, sequence diagram, data model, and routing math.
+- [docs/JUDGE_DEFENSE_ALL_LOOPHOLES.md](docs/JUDGE_DEFENSE_ALL_LOOPHOLES.md) — Master defense playbook covering cool-point math, patient walkability, triage, and all loopholes.
 - [docs/JUDGES_QA.md](docs/JUDGES_QA.md) — How to answer tough judge questions honestly + 3-minute live demo script.
 - [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) — Exact open data sources (OSM, Open-Meteo, Astral, CDC/NDMA proxy) & honest engineering boundaries.
 - [docs/ROADMAP_AND_ALGORITHMS.md](docs/ROADMAP_AND_ALGORITHMS.md) — Implemented features vs. prototype limitations + algorithmic upgrades for clinical & spatial precision.

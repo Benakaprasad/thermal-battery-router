@@ -427,6 +427,9 @@ def route_thermal_battery(
                     p2_node = int(p2_props["node_id"])
                     if p2_node in (orig_node, dest_node, p1_node) or p2_node not in paths_to_dest:
                         continue
+                    # Enforce forward progress along origin -> destination (never backtrack toward start)
+                    if dist_to_dest[p2_node] >= dist_to_dest[p1_node]:
+                        continue
                     try:
                         mid_nodes = nx.shortest_path(DG, p1_node, p2_node, weight="thermal_cost")
                     except nx.NetworkXNoPath:
@@ -456,12 +459,20 @@ def route_thermal_battery(
                         start_elapsed_min=leg_mid["duration_min"] + 5.0,
                         start_dehydration_pct=post2_dehyd,
                     )
+                    pref2_idx, rat2 = _pitstop_preference_score(p2_props, profile)
+                    enriched_p2 = {**p2_props, "cooling_drop_c": drop2_c, "pitstop_rationale": rat2}
                     merged_12 = _merge_two_legs(leg1, leg_mid, p1_props, stop_duration_min=5.0)
-                    merged_all = _merge_two_legs(merged_12, leg_end, p2_props, stop_duration_min=5.0)
+                    merged_all = _merge_two_legs(merged_12, leg_end, enriched_p2, stop_duration_min=5.0)
                     if not merged_all["breached"]:
-                        rank = (merged_all["peak_tcore_c"], merged_all["distance_m"])
+                        pref1_idx, _ = _pitstop_preference_score(p1_props, profile)
+                        ac_fails = (
+                            (0 if p1_props.get("has_ac") else 1) + (0 if p2_props.get("has_ac") else 1)
+                            if profile.requires_ac
+                            else 0
+                        )
+                        rank = (ac_fails, pref1_idx + pref2_idx, round(merged_all["peak_tcore_c"], 2), merged_all["distance_m"])
                         if two_stop_best is None or rank < two_stop_best[0]:
-                            two_stop_best = (rank, merged_all, [p1_props, p2_props])
+                            two_stop_best = (rank, merged_all, [p1_props, enriched_p2])
 
             if two_stop_best is not None:
                 _, pitstop_tel, selected_pitstops = two_stop_best
