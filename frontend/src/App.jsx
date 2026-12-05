@@ -183,7 +183,7 @@ export default function App() {
         setSimPlaying(false);
         setSimTimeMin(0);
         alertedEventsRef.current = { breach: false, cooling: false };
-        if (res.thermal_desert) {
+        if (res.phc_alert) {
           fetchWardAlerts(cityId).then((w) => active && setWardAlerts(w)).catch(() => {});
         }
       })

@@ -35,6 +35,8 @@ class ClinicalProfile:
     heart_rate_bpm: int | None
     symptoms: tuple[str, ...]
     start_tcore_c: float
+    preferred_pitstops: tuple[str, ...]
+    requires_ac: bool
     mechanisms: tuple[str, ...]
 
 
@@ -99,6 +101,20 @@ def resolve_clinical_profile(
         safe_cap = min(safe_cap, 37.9)
         mechanisms.append("Symptom (Anhidrosis / Stopped Sweating): Evaporative cooling failure; urgent AC pitstop required.")
 
+    # Determine profile-specific ideal cooling point categories
+    if insulin_carrier or "beta_blockers" in selected_med_ids or "anticholinergics_ssri" in selected_med_ids or prof["id"] == "elderly_cardiac":
+        preferred_pitstops = ("ac_pharmacy", "clinic", "metro_ac", "water_kiosk", "shaded_park")
+        requires_ac = True
+    elif prof["id"] == "pregnant_trimester":
+        preferred_pitstops = ("clinic", "ac_pharmacy", "metro_ac", "shaded_park", "water_kiosk")
+        requires_ac = True
+    elif prof["id"] == "outdoor_worker" or "diuretics" in selected_med_ids or pre_dehydrated:
+        preferred_pitstops = ("water_kiosk", "shaded_park", "ac_pharmacy", "metro_ac", "clinic")
+        requires_ac = False
+    else:
+        preferred_pitstops = ("shaded_park", "water_kiosk", "metro_ac", "ac_pharmacy", "clinic")
+        requires_ac = False
+
     cooling_eff = round(max(0.45, min(1.0, cooling_eff)), 3)
     return ClinicalProfile(
         profile_id=prof["id"],
@@ -114,6 +130,8 @@ def resolve_clinical_profile(
         heart_rate_bpm=heart_rate_bpm,
         symptoms=tuple(selected_symptoms),
         start_tcore_c=round(start_tcore, 2),
+        preferred_pitstops=preferred_pitstops,
+        requires_ac=requires_ac,
         mechanisms=tuple(mechanisms),
     )
 
@@ -145,20 +163,21 @@ def compute_edge_thermal_rate_per_min(
     sun_intensity = float(env["sun_intensity"])
 
     # Apparent ambient + wet-bulb thermal drive
-    heat_drive = max(0.0, (temp_c - 27.0) * 0.0024 + max(0.0, rh_pct - 35.0) * 0.0005)
+    heat_drive = max(0.0, (temp_c - 26.0) * 0.0018 + max(0.0, rh_pct - 35.0) * 0.0004)
     sun_exposure = (1.0 - eff_shade) * sun_intensity
-    solar_drive = sun_exposure * (shortwave / 900.0) * 0.056
+    # Direct solar radiation creates sharp thermal divergence between exposed asphalt and shaded avenues
+    solar_drive = sun_exposure * (shortwave / 900.0) * 0.140
 
-    gain_rate = 0.045 + heat_drive + solar_drive
+    gain_rate = 0.032 + heat_drive + solar_drive
 
     # Evaporative + vasodilatory cooling capacity attenuated by medication cooling_efficiency & high humidity
     humidity_attenuation = max(0.42, 1.0 - max(0.0, rh_pct - 40.0) * 0.005)
-    base_cool_rate = (0.062 + min(0.018, wind_mps * 0.005)) * humidity_attenuation
+    base_cool_rate = (0.056 + min(0.016, wind_mps * 0.005)) * humidity_attenuation
     cool_rate = profile.cooling_efficiency * base_cool_rate
 
     net_rate = gain_rate - cool_rate
-    # Walking briskly in >=30C urban heat still generates mild positive metabolic heat storage
-    floor_rate = 0.008 if temp_c >= 30.0 else 0.002
+    # Keep a low floor so sunny vs. shaded edges never collapse onto the same clamped rate
+    floor_rate = 0.003 if temp_c >= 30.0 else 0.001
     return max(floor_rate, net_rate)
 
 
@@ -182,8 +201,8 @@ def compute_edge_metrics(
     walk_min = (length_m / profile.walk_speed_mps) / 60.0
     delta_tcore = rate_per_min * walk_min
 
-    # Weight used by coolest-path Dijkstra: balances thermal load heavily while keeping detours sensible
-    thermal_cost = (delta_tcore * 2500.0) + (length_m * 0.35)
+    # Strongly prefer shaded corridors over exposed asphalt while preventing extreme >2x detours
+    thermal_cost = (delta_tcore * 6500.0) + (length_m * 0.14)
     return delta_tcore, thermal_cost, eff_shade
 
 

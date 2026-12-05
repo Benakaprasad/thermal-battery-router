@@ -167,18 +167,23 @@ export default function SmsAlertDrawer({
       ) : activeTab === 'steps' ? (
         <div className="flex flex-1 flex-col gap-2 overflow-hidden">
           {selectedPitstops.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px]">
-              <span className="font-medium text-cyan-100">
-                Stop: <strong>{selectedPitstops[0].name}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => onReportPitstop(selectedPitstops[0])}
-                className="inline-flex items-center gap-1 rounded border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-200 hover:bg-rose-500/25"
-              >
-                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                Report Closed / Dry (Reroute)
-              </button>
+            <div className="flex flex-col gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-cyan-100">
+                  Stop: <strong>{selectedPitstops[0].name}</strong> ({selectedPitstops[0].category_label})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onReportPitstop(selectedPitstops[0])}
+                  className="inline-flex items-center gap-1 rounded border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-200 hover:bg-rose-500/25"
+                >
+                  <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                  Report Closed / Dry (Reroute)
+                </button>
+              </div>
+              {selectedPitstops[0].pitstop_rationale && (
+                <p className="text-[10px] text-cyan-200/90">{selectedPitstops[0].pitstop_rationale}</p>
+              )}
             </div>
           )}
 

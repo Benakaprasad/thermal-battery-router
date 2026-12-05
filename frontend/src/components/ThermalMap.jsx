@@ -368,11 +368,12 @@ export default function ThermalMap({
           .setLngLat([p.lon, p.lat])
           .setPopup(
             new maplibregl.Popup({ offset: 16 }).setHTML(
-              `<div class="text-xs">
+              `<div class="text-xs max-w-[220px]">
                 <div class="font-bold text-cyan-300">Mandatory 5-Min Cooling Stop #${idx + 1}</div>
                 <div class="font-semibold text-white mt-0.5">${p.name}</div>
                 <div class="text-slate-300">${p.category_label}</div>
                 <div class="font-mono text-emerald-300 mt-1">Core Temp Recovery: -${Number(p.cooling_drop_c).toFixed(2)}°C</div>
+                ${p.pitstop_rationale ? `<div class="mt-1 text-[10px] text-cyan-100/90 leading-snug">${p.pitstop_rationale}</div>` : ''}
               </div>`
             )
           )

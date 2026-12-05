@@ -29,6 +29,7 @@ def init_db(seed_alert: dict[str, Any] | None = None) -> None:
                 """
                 CREATE TABLE IF NOT EXISTS phc_alerts (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    city_id TEXT NOT NULL DEFAULT 'bengaluru',
                     created_at REAL NOT NULL,
                     severity TEXT NOT NULL,
                     payload_json TEXT NOT NULL
@@ -60,26 +61,30 @@ def init_db(seed_alert: dict[str, Any] | None = None) -> None:
                 )
                 """
             )
-            # Migrate older custom_corridors schema if missing city_id
+            # Migrate older custom_corridors & phc_alerts schemas if missing city_id
             cols = [r["name"] for r in conn.execute("PRAGMA table_info(custom_corridors)").fetchall()]
             if "city_id" not in cols:
                 conn.execute("ALTER TABLE custom_corridors ADD COLUMN city_id TEXT NOT NULL DEFAULT 'bengaluru'")
+            alert_cols = [r["name"] for r in conn.execute("PRAGMA table_info(phc_alerts)").fetchall()]
+            if "city_id" not in alert_cols:
+                conn.execute("ALTER TABLE phc_alerts ADD COLUMN city_id TEXT NOT NULL DEFAULT 'bengaluru'")
 
             count = conn.execute("SELECT COUNT(*) FROM phc_alerts").fetchone()[0]
             if count == 0 and seed_alert is not None:
                 conn.execute(
-                    "INSERT INTO phc_alerts (created_at, severity, payload_json) VALUES (?, ?, ?)",
-                    (time.time(), seed_alert["severity"], json.dumps(seed_alert)),
+                    "INSERT INTO phc_alerts (city_id, created_at, severity, payload_json) VALUES (?, ?, ?, ?)",
+                    (seed_alert.get("city_id", "bengaluru"), time.time(), seed_alert["severity"], json.dumps(seed_alert)),
                 )
             conn.commit()
 
 
 def record_phc_alert(alert: dict[str, Any]) -> None:
+    city_id = alert.get("city_id", "bengaluru")
     with _LOCK:
         with _connect() as conn:
             conn.execute(
-                "INSERT INTO phc_alerts (created_at, severity, payload_json) VALUES (?, ?, ?)",
-                (time.time(), alert["severity"], json.dumps(alert)),
+                "INSERT INTO phc_alerts (city_id, created_at, severity, payload_json) VALUES (?, ?, ?, ?)",
+                (city_id, time.time(), alert["severity"], json.dumps(alert)),
             )
             conn.execute(
                 """
@@ -90,12 +95,18 @@ def record_phc_alert(alert: dict[str, Any]) -> None:
             conn.commit()
 
 
-def list_phc_alerts(limit: int = 10) -> list[dict[str, Any]]:
+def list_phc_alerts(limit: int = 10, city_id: str | None = None) -> list[dict[str, Any]]:
     with _LOCK:
         with _connect() as conn:
-            rows = conn.execute(
-                "SELECT payload_json FROM phc_alerts ORDER BY id DESC LIMIT ?", (limit,)
-            ).fetchall()
+            if city_id:
+                rows = conn.execute(
+                    "SELECT payload_json FROM phc_alerts WHERE city_id = ? ORDER BY id DESC LIMIT ?",
+                    (city_id, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT payload_json FROM phc_alerts ORDER BY id DESC LIMIT ?", (limit,)
+                ).fetchall()
             return [json.loads(r["payload_json"]) for r in rows]
 
 

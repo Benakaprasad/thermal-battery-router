@@ -122,9 +122,10 @@ async def lifespan(_: FastAPI):
 
     bn_city = _get_city("bengaluru")
     seed_alert = {
+        "city_id": "bengaluru",
         "severity": "WATCH",
         "ward": "Ward 168 - Jayanagar East / Siddapura",
-        "nearest_phc": "Jayanagar Urban PHC",
+        "nearest_phc": "Jayanagar Urban PHC & Jayadeva Heat Desk",
         "ambient_c": 40.2,
         "profile": "Elderly Cardiac (Beta-Blockers + Diuretics)",
         "unmitigated_peak_c": 38.7,
@@ -341,9 +342,15 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     sms = compile_2g_sms(routed, origin_label=req.origin.label, dest_label=req.destination.label)
-    phc_alert = build_phc_surge_alert(routed, env, profile.profile_label)
+    phc_alert = build_phc_surge_alert(
+        routed,
+        env,
+        profile.profile_label,
+        profile_id=profile.profile_id,
+        city_id=cid,
+    )
 
-    if phc_alert is not None and routed["thermal_desert"]:
+    if phc_alert is not None:
         record_phc_alert(phc_alert)
 
     def _to_geojson_line(tel: dict[str, Any], role: str) -> dict[str, Any]:
@@ -377,6 +384,8 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
             "heart_rate_bpm": profile.heart_rate_bpm,
             "symptoms": list(profile.symptoms),
             "start_tcore_c": profile.start_tcore_c,
+            "preferred_pitstops": list(profile.preferred_pitstops),
+            "requires_ac": profile.requires_ac,
             "mechanisms": list(profile.mechanisms),
         },
         "mode_used": routed["mode_used"],
@@ -411,7 +420,7 @@ def ward_alerts(city_id: str = "bengaluru") -> dict[str, Any]:
     city = _get_city(city_id)
     return {
         "city_id": city["id"],
-        "alerts": list_phc_alerts(limit=10),
+        "alerts": list_phc_alerts(limit=10, city_id=city["id"]),
         "municipal_roi_blocks": city["bottlenecks"],
     }
 

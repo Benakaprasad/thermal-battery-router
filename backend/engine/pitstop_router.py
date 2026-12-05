@@ -159,13 +159,48 @@ def _merge_two_legs(
 
 
 def _evaluate_pitstop_drop(pitstop: dict[str, Any], profile: ClinicalProfile) -> tuple[float, float]:
-    """Return (tcore_drop_c, dehydration_recovery_pct) for a 5-min pitstop."""
+    """Return (tcore_drop_c, dehydration_recovery_pct) tailored to pitstop type and clinical profile."""
     drop_c = float(pitstop.get("cooling_drop_c", 0.45))
-    # Elderly / beta-blocker users benefit strongly from AC + cold hydration
-    if pitstop.get("has_ac"):
-        drop_c = max(drop_c, 0.65)
-    dehyd_drop = 0.35 if pitstop.get("has_water") else 0.05
+    has_ac = bool(pitstop.get("has_ac"))
+    has_water = bool(pitstop.get("has_water"))
+
+    if has_ac:
+        # AC shelters achieve strong convective reset even when sweating is pharmacologically impaired
+        drop_c = max(drop_c, 0.70 if profile.requires_ac else 0.60)
+    elif profile.requires_ac:
+        # Impaired sweating/vasodilation gets less benefit from non-AC outdoor shade
+        drop_c = round(drop_c * 0.72, 2)
+    elif has_water:
+        # Outdoor worker / diuretics benefit strongly from rapid cold hydration
+        drop_c = max(drop_c, 0.48)
+
+    dehyd_drop = 0.40 if has_water else 0.05
     return drop_c, dehyd_drop
+
+
+def _pitstop_preference_score(pitstop: dict[str, Any], profile: ClinicalProfile) -> tuple[int, str]:
+    """Rank pitstop suitability for the specific clinical profile and return clinical rationale."""
+    cat = str(pitstop.get("category", ""))
+    prefs = profile.preferred_pitstops
+    pref_idx = prefs.index(cat) if cat in prefs else len(prefs)
+
+    if profile.insulin_carrier and pitstop.get("has_ac"):
+        rationale = "AC shelter protects insulin potency (<30°C) & restores thermal margin."
+    elif "beta_blockers" in profile.medications or "anticholinergics_ssri" in profile.medications or profile.profile_id == "elderly_cardiac":
+        if pitstop.get("has_ac"):
+            rationale = "AC shelter required: medications blunt sweating/vasodilation in >38°C air."
+        else:
+            rationale = "Fallback shade/water stop; AC shelter unavailable on this stretch."
+    elif profile.profile_id == "pregnant_trimester":
+        rationale = "Clinic/AC shelter with seating & water keeps maternal T_core below 38.0°C."
+    elif profile.profile_id == "outdoor_worker" or "diuretics" in profile.medications or profile.pre_dehydrated:
+        if pitstop.get("has_water"):
+            rationale = "Hydration + shade pitstop offsets rapid sweat & diuretic fluid loss."
+        else:
+            rationale = "Cooling reset stop reduces cumulative exertional heat strain."
+    else:
+        rationale = "Optimal shaded cooling pitstop along corridor."
+    return pref_idx, rationale
 
 
 def route_thermal_battery(
@@ -232,7 +267,7 @@ def route_thermal_battery(
         best_fallback_candidate: tuple[tuple[float, float], dict[str, Any], dict[str, Any]] | None = None
         safe_leg1_candidates: list[tuple[float, dict[str, Any], dict[str, Any], float, float]] = []
 
-        # Pre-filter and rank available pitstops by combined thermal cost so runtime stays <250ms
+        # Pre-filter and rank available pitstops by combined thermal cost + clinical preference
         ranked_pitstops: list[tuple[float, dict[str, Any]]] = []
         for feat in active_pitstops:
             props = feat["properties"]
@@ -242,13 +277,15 @@ def route_thermal_battery(
             if p_node not in paths_from_orig or p_node not in paths_to_dest:
                 continue
             total_cost = dist_from_orig[p_node] + dist_to_dest[p_node]
-            if total_cost > direct_cost * 1.9:
+            if total_cost > direct_cost * 2.0:
                 continue
-            ranked_pitstops.append((total_cost, props))
+            pref_idx, _ = _pitstop_preference_score(props, profile)
+            # Nudge preferred pitstop category slightly up in the top-35 candidate pool
+            ranked_pitstops.append((total_cost * (1.0 + pref_idx * 0.08), props))
 
         ranked_pitstops.sort(key=lambda item: item[0])
 
-        for _, props in ranked_pitstops[:30]:
+        for _, props in ranked_pitstops[:35]:
             p_node = int(props["node_id"])
 
             leg1 = simulate_path_telemetry(G, paths_from_orig[p_node], env, profile, start_tcore_c=profile.start_tcore_c)
@@ -271,18 +308,21 @@ def route_thermal_battery(
                 start_dehydration_pct=post_dehyd,
             )
 
-            merged = _merge_two_legs(leg1, leg2, props, stop_duration_min=5.0)
-            ac_priority = 0 if (profile.insulin_carrier and props.get("has_ac")) else 1
+            pref_idx, rationale = _pitstop_preference_score(props, profile)
+            enriched_props = {**props, "cooling_drop_c": drop_c, "pitstop_rationale": rationale}
+            merged = _merge_two_legs(leg1, leg2, enriched_props, stop_duration_min=5.0)
+            ac_priority = 0 if (profile.requires_ac and props.get("has_ac")) else 1
 
             if not merged["breached"]:
-                rank = (ac_priority, merged["peak_tcore_c"], merged["distance_m"])
+                # Prioritize AC when clinically required, then category preference, then peak T_core & distance
+                rank = (ac_priority, pref_idx, round(merged["peak_tcore_c"], 2), merged["distance_m"])
                 if best_safe_candidate is None or rank < best_safe_candidate[0]:
-                    best_safe_candidate = (rank, merged, props)
+                    best_safe_candidate = (rank, merged, enriched_props)
             else:
-                safe_leg1_candidates.append((merged["peak_tcore_c"], leg1, props, post_tcore, post_dehyd))
+                safe_leg1_candidates.append((merged["peak_tcore_c"], leg1, enriched_props, post_tcore, post_dehyd))
                 fb_rank = (merged["peak_tcore_c"], merged["distance_m"])
                 if best_fallback_candidate is None or fb_rank < best_fallback_candidate[0]:
-                    best_fallback_candidate = (fb_rank, merged, props)
+                    best_fallback_candidate = (fb_rank, merged, enriched_props)
 
         if best_safe_candidate is not None:
             _, pitstop_tel, best_props = best_safe_candidate

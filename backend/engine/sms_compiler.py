@@ -111,10 +111,24 @@ def compile_2g_sms(
     }
 
 
+CITY_PHC_META = {
+    "bengaluru": {
+        "ward": "Ward 168 - Jayanagar / Lalbagh South",
+        "nearest_phc": "Jayanagar Urban PHC & Jayadeva Heat Desk",
+    },
+    "ahmedabad": {
+        "ward": "Ward 14 - Navrangpura / Civil HAP Zone",
+        "nearest_phc": "SVP & Ahmedabad Civil Hospital Heat Ward",
+    },
+}
+
+
 def build_phc_surge_alert(
     route_result: dict[str, Any],
     env: dict[str, Any],
     profile_label: str,
+    profile_id: str = "healthy_adult",
+    city_id: str = "bengaluru",
 ) -> dict[str, Any] | None:
     """Create a compact low-bandwidth PHC heatstroke surge alert if route breached or thermal desert."""
     fastest = route_result["fastest_direct"]
@@ -122,21 +136,33 @@ def build_phc_surge_alert(
     if not fastest["breached"] and not route_result["thermal_desert"]:
         return None
 
+    city_meta = CITY_PHC_META.get(city_id, CITY_PHC_META["bengaluru"])
     hottest = safe.get("hottest_segment") or fastest.get("hottest_segment") or {}
     severity = "CRITICAL_THERMAL_DESERT" if route_result["thermal_desert"] else "HIGH_MEDICATION_STRAIN"
+
+    if route_result["thermal_desert"]:
+        prep = "Pre-chill ORS packets + 2 IV cooling bays (Thermal Desert)"
+    elif profile_id == "pregnant_trimester":
+        prep = "Prep maternal cooling bay + obstetric fetal monitoring"
+    elif profile_id == "outdoor_worker":
+        prep = "Pre-chill ORS electrolyte packets + shaded triage bench"
+    elif profile_id == "elderly_cardiac":
+        prep = "Prep cardiac telemetry + IV cooling (beta-blocker risk)"
+    else:
+        prep = "Ready rapid oral hydration & shaded observation bed"
+
     return {
+        "city_id": city_id,
         "severity": severity,
-        "ward": "Ward 168 - Jayanagar / Lalbagh South",
-        "nearest_phc": "Jayanagar Urban PHC & Jayadeva Heat Desk",
+        "ward": city_meta["ward"],
+        "nearest_phc": city_meta["nearest_phc"],
         "ambient_c": env["temperature_c"],
         "profile": profile_label,
         "unmitigated_peak_c": fastest["peak_tcore_c"],
         "mitigated_peak_c": safe["peak_tcore_c"],
-        "bottleneck_street": hottest.get("street_name", "Siddapura Arterial"),
+        "bottleneck_street": hottest.get("street_name", "Exposed Arterial"),
         "bottleneck_shade_pct": hottest.get("shade_pct", 12),
-        "recommended_phc_prep": "Pre-chill ORS packets + 2 IV cooling bays"
-        if route_result["thermal_desert"]
-        else "Monitor cardiac heat-exhaustion arrivals",
+        "recommended_phc_prep": prep,
         "wire_bytes": 114,
         "timestamp_ist": route_result["timestamp_ist"],
     }
