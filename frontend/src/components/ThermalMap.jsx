@@ -151,6 +151,7 @@ export default function ThermalMap({
   const prevNavActiveRef = useRef(false);
 
   const [cameraFollow, setCameraFollow] = useState(true);
+  const [showMobileLegend, setShowMobileLegend] = useState(false);
   const [startQuery, setStartQuery] = useState('');
   const [destQuery, setDestQuery] = useState('');
   const [activeSearchField, setActiveSearchField] = useState(null);
@@ -990,20 +991,6 @@ export default function ThermalMap({
     <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
       <div ref={containerRef} className="h-full w-full" aria-label="Interactive Thermal Routing Map" />
 
-      {/* Always-accessible Immediate SOS Trigger */}
-      {(!sosSnapshot ||
-        sosSnapshot.state === SOS_STATES.NORMAL ||
-        sosSnapshot.state === SOS_STATES.INCIDENT_RESOLVED) && (
-        <button
-          type="button"
-          onClick={onTriggerManualSos}
-          aria-label="Send Immediate Thermal SOS Emergency Alert"
-          className="absolute right-2.5 bottom-20 z-20 inline-flex items-center gap-1.5 rounded-full border-2 border-rose-300 bg-rose-600 px-3.5 py-2 text-xs font-black tracking-wide text-white shadow-xl hover:bg-rose-500 sm:right-3"
-        >
-          <span>SOS</span>
-        </button>
-      )}
-
       {/* 30-Second Intelligent Thermal SOS Warning / Confirmation / Alert Panel (keeps map visible) */}
       <SosEmergencyOverlay
         sosSnapshot={sosSnapshot}
@@ -1040,6 +1027,21 @@ export default function ThermalMap({
           }}
         />
       )}
+
+      {/* Always-accessible Immediate SOS Trigger when navigating (placed cleanly clear of HUD bottom bar) */}
+      {isNavVisible &&
+        (!sosSnapshot ||
+          sosSnapshot.state === SOS_STATES.NORMAL ||
+          sosSnapshot.state === SOS_STATES.INCIDENT_RESOLVED) && (
+          <button
+            type="button"
+            onClick={onTriggerManualSos}
+            aria-label="Send Immediate Thermal SOS Emergency Alert"
+            className="absolute right-2.5 bottom-[148px] z-20 inline-flex items-center gap-1.5 rounded-full border-2 border-rose-300 bg-rose-600 px-3.5 py-2 text-xs font-black tracking-wide text-white shadow-xl hover:bg-rose-500 sm:right-3 sm:bottom-[104px]"
+          >
+            <span>SOS</span>
+          </button>
+        )}
 
       {/* Interactive Locate Me, Place Search & Pin Picker Bar (shown when not navigating) */}
       {!isNavVisible && (
@@ -1163,9 +1165,39 @@ export default function ThermalMap({
       </div>
       )}
 
+      {/* Mobile Compact Heat Legend Pill (< sm screens) */}
+      {!isNavVisible && (
+        <div className="absolute top-[116px] left-2 z-10 sm:hidden">
+          <button
+            type="button"
+            onClick={() => setShowMobileLegend((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/90 bg-slate-950/90 px-2.5 py-1 text-[10px] font-semibold text-rose-100 shadow-lg backdrop-blur-md"
+          >
+            <span className="inline-block h-2 w-4 rounded-full bg-gradient-to-r from-red-200 via-red-500 to-red-900 ring-1 ring-emerald-500/80" />
+            <span>T_mrt Key</span>
+          </button>
+          {showMobileLegend && (
+            <div className="mt-1.5 w-[210px] rounded-xl border border-slate-700/90 bg-slate-950/95 p-2.5 text-[10px] shadow-2xl backdrop-blur-md">
+              <div className="mb-1 font-semibold text-slate-200">Radiant Heat Scale (Est. T_mrt)</div>
+              <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-red-200 via-red-500 to-red-900" />
+              <div className="mt-0.5 flex justify-between font-mono text-[9px] text-slate-300">
+                <span>36°C Shaded</span>
+                <span>46°C</span>
+                <span>56°C+</span>
+              </div>
+              <div className="mt-1.5 flex items-center gap-2 border-t border-slate-800 pt-1 text-[9px] text-slate-300">
+                <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-cyan-400" />AC</span>
+                <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-blue-500" />Water</span>
+                <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-full bg-lime-500" />Park</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Floating Legend (bottom-left above dock on sm+ so top picker and walk bar stay clear) */}
       {!isNavVisible && (
-      <div className="pointer-events-none absolute bottom-[68px] left-3 hidden max-w-[250px] flex-col gap-1 rounded-xl border border-slate-700/80 bg-slate-950/88 px-3 py-2 text-[11px] backdrop-blur-md sm:flex">
+      <div className="pointer-events-none absolute bottom-[84px] left-3 hidden max-w-[250px] flex-col gap-1 rounded-xl border border-slate-700/80 bg-slate-950/88 px-3 py-2 text-[11px] backdrop-blur-md sm:flex">
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-5 rounded-full bg-gradient-to-r from-red-200 via-red-500 to-red-900 ring-2 ring-emerald-500/70" />
           <span className="font-medium text-rose-100">Safe Route (Est. T_mrt)</span>
@@ -1203,9 +1235,24 @@ export default function ThermalMap({
       </div>
       )}
 
-      {/* Live Walk & Navigation Launch Dock (hidden during active nav overlay) */}
-      {routeData && !isNavVisible && (
-        <div className="absolute right-2 bottom-2 left-2 flex flex-wrap items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-950/92 px-2.5 py-2 shadow-2xl backdrop-blur-md sm:right-3 sm:bottom-3 sm:left-auto sm:min-w-[520px] sm:gap-2.5 sm:px-3">
+      {/* Bottom-Right Stack: SOS Pill sits cleanly above the Walk/Nav Launch Dock with zero overlap */}
+      {!isNavVisible && (
+        <div className="pointer-events-none absolute right-2 bottom-2 left-2 z-20 flex flex-col items-end gap-2 sm:right-3 sm:bottom-3 sm:left-auto">
+          {(!sosSnapshot ||
+            sosSnapshot.state === SOS_STATES.NORMAL ||
+            sosSnapshot.state === SOS_STATES.INCIDENT_RESOLVED) && (
+            <button
+              type="button"
+              onClick={onTriggerManualSos}
+              aria-label="Send Immediate Thermal SOS Emergency Alert"
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border-2 border-rose-300 bg-rose-600 px-3.5 py-2 text-xs font-black tracking-wide text-white shadow-xl hover:bg-rose-500"
+            >
+              <span>SOS</span>
+            </button>
+          )}
+
+          {routeData && (
+            <div className="pointer-events-auto flex w-full flex-wrap items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-950/92 px-2.5 py-2 shadow-2xl backdrop-blur-md sm:w-auto sm:min-w-[520px] sm:gap-2.5 sm:px-3">
           <button
             type="button"
             onClick={onStartLiveNav}
@@ -1293,6 +1340,8 @@ export default function ThermalMap({
           >
             {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> : <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -160,7 +160,7 @@ export default function SosEmergencyOverlay({
           aria-modal="true"
           aria-labelledby="sos-confirm-heading"
           aria-describedby="sos-confirm-desc"
-          className="pointer-events-auto w-full max-w-[460px] rounded-3xl border-2 border-rose-500 bg-slate-950/98 p-5 text-center shadow-2xl"
+          className="pointer-events-auto max-h-[92dvh] w-full max-w-[460px] overflow-y-auto rounded-3xl border-2 border-rose-500 bg-slate-950/98 p-4 text-center shadow-2xl sm:p-5"
         >
           <div className="mx-auto mb-3 flex h-20 w-20 flex-col items-center justify-center rounded-full border-4 border-rose-500 bg-rose-500/15">
             <span

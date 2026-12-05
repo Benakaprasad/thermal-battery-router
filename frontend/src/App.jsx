@@ -1057,14 +1057,15 @@ export default function App() {
   return (
     <div className="flex min-h-dvh flex-col bg-slate-950 text-slate-100 lg:h-dvh lg:overflow-hidden">
       {/* Header Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-800/90 bg-slate-950/95 px-3 py-2.5 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-slate-950 shadow-lg shadow-emerald-500/20">
-            <Activity className="h-5 w-5" aria-hidden="true" />
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-950/95 px-3 py-2 sm:px-4 sm:py-2.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-slate-950 shadow-lg shadow-emerald-500/20 sm:h-9 sm:w-9">
+            <Activity className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm font-bold tracking-tight text-white sm:text-base">
-              Thermal-Battery & Pitstop Router
+            <h1 className="truncate text-sm font-bold tracking-tight text-white sm:text-base">
+              <span className="sm:hidden">ThermalRoute</span>
+              <span className="hidden sm:inline">Thermal-Battery & Pitstop Router</span>
             </h1>
             <p className="hidden text-[11px] text-slate-400 sm:block">
               Elderly Meds & Smartwatch Athlete Routing · Verified Pitstops · Closest Family Escalation
@@ -1072,7 +1073,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             aria-label="Configure backend API server URL"
@@ -1107,7 +1108,7 @@ export default function App() {
               className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/60 bg-cyan-500/15 px-3 py-1 text-xs font-bold text-cyan-200 shadow transition hover:bg-cyan-500/25"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Install App
+              <span className="hidden sm:inline">Install App</span>
             </button>
           )}
           <button
@@ -1125,17 +1126,17 @@ export default function App() {
             {simPlaying ? (
               <>
                 <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                Pause Walk
+                <span>Pause</span>
               </>
             ) : (
               <>
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                Start Walk
+                <span>Walk</span>
               </>
             )}
           </button>
 
-          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold sm:px-3 sm:text-xs ${badge.classes}`}>
+          <span className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold sm:inline-flex ${badge.classes}`}>
             <BadgeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{badge.label}</span>
           </span>
@@ -1300,8 +1301,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Mobile Quick Profile Strip */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/90 px-3 py-2 lg:hidden">
+      {/* Mobile Quick Profile Strip + Compact Mode Status */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/90 px-3 py-2 lg:hidden">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -1327,19 +1328,24 @@ export default function App() {
               : 'bg-slate-800 text-slate-300'
               }`}
           >
-            Athlete (Watch HR)
+            Athlete (Watch)
           </button>
         </div>
-        {safeRoute && (
-          <span className="font-mono text-xs font-bold text-emerald-300">
-            {safeRoute.peak_tcore_c.toFixed(1)}°C · {(safeRoute.distance_m / 1000).toFixed(1)}km
+        <div className="flex items-center gap-2">
+          {safeRoute && (
+            <span className="font-mono text-xs font-bold text-emerald-300">
+              {safeRoute.peak_tcore_c.toFixed(1)}°C · {(safeRoute.distance_m / 1000).toFixed(1)}km
+            </span>
+          )}
+          <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold sm:hidden ${badge.classes}`}>
+            <BadgeIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
           </span>
-        )}
+        </div>
       </div>
 
       {/* Main Workspace */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 pb-16 lg:grid-cols-[345px_1fr] lg:pb-0">
-        <div className={`${mobileTab === 'controls' ? 'block' : 'hidden'} lg:block lg:min-h-0`}>
+      <div className="flex min-h-0 flex-1 flex-col pb-16 lg:grid lg:grid-cols-[345px_1fr] lg:pb-0">
+        <div className={`${mobileTab === 'controls' ? 'flex-1 overflow-y-auto' : 'hidden'} lg:block lg:min-h-0`}>
           <ControlPanel
             metadata={metadata}
             cityId={cityId}
@@ -1391,7 +1397,7 @@ export default function App() {
           />
         </div>
 
-        <main className={`${mobileTab === 'controls' ? 'hidden lg:flex' : 'flex'} min-h-0 flex-col gap-3 bg-slate-950 p-2.5 sm:p-3 lg:overflow-y-auto`}>
+        <main className={`${mobileTab === 'controls' ? 'hidden lg:flex' : 'flex'} min-h-0 flex-1 flex-col gap-2.5 bg-slate-950 p-2 sm:gap-3 sm:p-3 lg:overflow-y-auto`}>
           {routeData?.emergency_warning && (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500 bg-rose-600/20 px-3 py-2 text-xs font-semibold text-rose-100">
               <span className="min-w-[200px] flex-1">{routeData.emergency_warning}</span>
@@ -1426,8 +1432,8 @@ export default function App() {
             </div>
           )}
 
-          {/* Map Viewport */}
-          <div className={`${mobileTab === 'map' ? 'h-[62dvh] min-h-[340px]' : 'hidden'} lg:block lg:h-auto lg:min-h-[340px] lg:flex-1`}>
+          {/* Map Viewport: full remaining screen height on mobile phones! */}
+          <div className={`${mobileTab === 'map' ? 'min-h-[420px] flex-1' : 'hidden'} lg:block lg:h-auto lg:min-h-[340px] lg:flex-1`}>
             <ThermalMap
               pitstopsGeoJson={pitstops}
               routeData={routeData}
@@ -1507,13 +1513,13 @@ export default function App() {
       {/* Mobile Sticky Bottom Navigation */}
       <nav
         aria-label="Mobile sections"
-        className="safe-bottom-bar fixed right-0 bottom-0 left-0 z-30 flex items-center justify-around border-t border-slate-800 bg-slate-950/95 pt-1.5 backdrop-blur-md lg:hidden"
+        className="safe-bottom-bar fixed right-0 bottom-0 left-0 z-30 flex items-center justify-around border-t border-slate-800 bg-slate-950/96 pt-1.5 backdrop-blur-md lg:hidden"
       >
         <button
           type="button"
           onClick={() => setMobileTab('map')}
           aria-current={mobileTab === 'map' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${mobileTab === 'map' ? 'text-emerald-400' : 'text-slate-400'
+          className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition ${mobileTab === 'map' ? 'bg-emerald-500/12 text-emerald-400' : 'text-slate-400'
             }`}
         >
           <MapIcon className="h-4 w-4" aria-hidden="true" />
@@ -1523,21 +1529,21 @@ export default function App() {
           type="button"
           onClick={() => setMobileTab('controls')}
           aria-current={mobileTab === 'controls' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${mobileTab === 'controls' ? 'text-emerald-400' : 'text-slate-400'
+          className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition ${mobileTab === 'controls' ? 'bg-emerald-500/12 text-emerald-400' : 'text-slate-400'
             }`}
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          <span>Meds & Paths</span>
+          <span>Meds & Profile</span>
         </button>
         <button
           type="button"
           onClick={() => setMobileTab('telemetry')}
           aria-current={mobileTab === 'telemetry' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${mobileTab === 'telemetry' ? 'text-emerald-400' : 'text-slate-400'
+          className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-semibold transition ${mobileTab === 'telemetry' ? 'bg-emerald-500/12 text-emerald-400' : 'text-slate-400'
             }`}
         >
           <BarChart3 className="h-4 w-4" aria-hidden="true" />
-          <span>T_core & Family</span>
+          <span>Temp & Family</span>
         </button>
       </nav>
     </div>

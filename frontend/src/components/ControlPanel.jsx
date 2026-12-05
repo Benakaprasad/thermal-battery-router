@@ -134,53 +134,60 @@ export default function ControlPanel({
   return (
     <aside
       aria-label="Clinical and Environmental Controls"
-      className="flex h-full flex-col gap-4 overflow-y-auto border-r border-slate-800/80 bg-slate-900/90 p-3.5 sm:p-4"
+      className="flex h-full flex-col gap-3.5 overflow-x-hidden overflow-y-auto border-r border-slate-800/80 bg-slate-900/90 p-3.5 sm:gap-4 sm:p-4"
     >
-      {/* Multi-City Selector */}
-      {cities.length > 0 && (
-        <section aria-labelledby="city-heading">
-          <h2 id="city-heading" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-400 uppercase">
+      {/* Collapsible City & Preset Routes so Clinical Profile & SOS stay fast to reach on mobile */}
+      <details open className="group rounded-xl border border-slate-800/80 bg-slate-950/40 p-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold tracking-wider text-slate-300 uppercase">
+          <span className="flex items-center gap-1.5">
             <Globe2 className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
-            Heatwave City Zone
-          </h2>
-          <div className="grid grid-cols-2 gap-1.5">
-            {cities.map((c) => {
-              const active = cityId === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => onChangeCity(c.id)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
-                    active
-                      ? 'border-cyan-400/70 bg-cyan-500/15 text-cyan-100'
-                      : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
-                  }`}
-                >
-                  {c.id === 'bengaluru' ? 'Bengaluru' : 'Ahmedabad (43°C)'}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
+            City & Route Corridors
+          </span>
+          <span className="font-mono text-[10px] font-normal text-slate-400 group-open:hidden">Expand</span>
+        </summary>
+        <div className="mt-2.5 space-y-3">
+          {cities.length > 0 && (
+            <section aria-labelledby="city-heading">
+              <h2 id="city-heading" className="sr-only">
+                Heatwave City Zone
+              </h2>
+              <div className="grid grid-cols-2 gap-1.5">
+                {cities.map((c) => {
+                  const active = cityId === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => onChangeCity(c.id)}
+                      className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
+                        active
+                          ? 'border-cyan-400/70 bg-cyan-500/15 text-cyan-100'
+                          : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
+                      }`}
+                    >
+                      {c.id === 'bengaluru' ? 'Bengaluru' : 'Ahmedabad (43°C)'}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
-      {/* Preset & Custom Corridors */}
-      <section aria-labelledby="presets-heading">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 id="presets-heading" className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-400 uppercase">
-            <Navigation className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-            Walking Corridors
-          </h2>
-          <button
-            type="button"
-            onClick={() => setShowSaveBox((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950/70 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:border-emerald-500/50 hover:bg-emerald-500/10 focus-visible:outline-2 focus-visible:outline-emerald-400"
-          >
-            <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
-            Save Pin Path
-          </button>
-        </div>
+          <section aria-labelledby="presets-heading">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 id="presets-heading" className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                <Navigation className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                Corridors
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowSaveBox((prev) => !prev)}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950/70 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:border-emerald-500/50 hover:bg-emerald-500/10 focus-visible:outline-2 focus-visible:outline-emerald-400"
+              >
+                <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                Save Pin Path
+              </button>
+            </div>
 
         {showSaveBox && (
           <form onSubmit={handleSaveSubmit} className="mb-2.5 flex gap-1.5 rounded-lg border border-emerald-500/40 bg-slate-950/80 p-2">
@@ -293,7 +300,9 @@ export default function ControlPanel({
         {gpsStatus && (
           <p className="mt-1.5 text-[11px] text-amber-300">{gpsStatus}</p>
         )}
-      </section>
+          </section>
+        </div>
+      </details>
 
       {/* Clinical Profile & Medications */}
       <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-4">

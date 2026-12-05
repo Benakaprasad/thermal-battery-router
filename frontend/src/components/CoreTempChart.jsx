@@ -91,7 +91,7 @@ export default function CoreTempChart({ routeData, simState }) {
         </div>
       </div>
 
-      <div className="min-h-[175px] flex-1">
+      <div className="h-[220px] min-h-[200px] w-full flex-1 lg:h-auto">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 8, right: 16, left: -10, bottom: 2 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
