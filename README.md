@@ -18,7 +18,7 @@ Existing heat-aware walking apps (ASU *Cool Routes*, *CoCo*, *CoolPaths*) optimi
 flowchart TB
     subgraph Clients["Client Surfaces"]
         WEB["React + MapLibre Web / PWA"]
-        APK["Android APK (Capacitor + GPS + Haptics)"]
+        APK["Android APK (Capacitor + GPS + BLE HR + Haptics)"]
         SMS["2G Feature Phone (≤160-char SMS / USSD)"]
     end
 
@@ -64,19 +64,20 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for sequence flows, graph schem
   - **Ahmedabad (Navrangpura / Civil Hospital — 43.4°C Heat Action Plan zone):** `2,292` walkable nodes, `6,252` edges, `95` snapped cooling pitstops.
 - **Clinical & Physiological Modeling (`backend/engine/thermal_model.py`, `backend/data/medications.json`):**
   - 5 profiles: `Healthy Adult (25 yrs)`, `Elderly Cardiac (68 yrs)`, `Pregnant (2nd/3rd Trimester)`, `Outdoor Gig Worker`, `Custom`.
-  - 4 medication penalties (`Beta-Blockers`, `Diuretics`, `Anticholinergics/SSRIs`, `Insulin Carrier`) + `Already Dehydrated / Fasting` + live `Heart Rate (bpm)` / BLE HR strap + symptom toggles (`Dizziness`, `Stopped Sweating`).
+  - 4 medication penalties (`Beta-Blockers`, `Diuretics`, `Anticholinergics/SSRIs`, `Insulin Carrier`) + `Already Dehydrated / Fasting` + live `Heart Rate (bpm)` / BLE HR strap + symptom toggles (`Dizziness`, `Stopped Sweating`), triggering `emergency_warning` (`Call 108`) and returning `clinical_disclaimer`.
 - **3-Tier State-Space Pitstop Solver (`backend/engine/pitstop_router.py`):**
   - Computes **Fastest Direct**, **Coolest Direct**, and **1-Stop / 2-Stop Pitstop Rescue** routes, plus **Thermal Desert** detection when no pitstop chain keeps `T_core <= safe_tcore_c`.
+  - Enforces a `> 600 m` nearest-node coverage check, handles disconnected graph islands cleanly, validates finite Open-Meteo telemetry with offline fallback flags (`fallback_used`), and zeros solar load at night (`sun_elev <= 0.0` IST).
   - Collapses route edges into turn-by-turn walk + cooling stop instructions (`turn_steps`).
 - **Crowdsourced Pitstop Availability (`backend/engine/phc_store.py`):**
-  - SQLite-backed `POST /api/pitstops/{pitstop_id}/report` blacklists closed pharmacies or empty water kiosks, invalidates the LRU cache, and reroutes immediately.
+  - SQLite-backed `POST /api/pitstops/{pitstop_id}/report` returns `404` on unknown IDs, blacklists closed pharmacies or empty water kiosks, invalidates the 512-entry LRU cache, and reroutes immediately.
 - **2G SMS & PHC Surge Telemetry (`backend/engine/sms_compiler.py`):**
-  - Strictly enforces `<= 160` GSM characters (`*99*4328#` USSD tag) + native `sms:` phone composer link.
-  - Logs `CRITICAL_THERMAL_DESERT` alerts in SQLite, ranks top unshaded 100 m blocks for municipal tree/water-kiosk ROI, and supports real HTTP webhook dispatch (`POST /api/ward-alerts/dispatch`).
+  - Transliterates/strips non-ASCII text (`_to_gsm_ascii`) so outputs stay strict `<= 160` GSM-7 ASCII characters (`*99*4328#` USSD tag) + native `sms:` phone composer link.
+  - Logs `CRITICAL_THERMAL_DESERT` alerts in SQLite, ranks top unshaded 100 m blocks for municipal tree/water-kiosk ROI, and validates `/api/ward-alerts/dispatch` webhook URLs against SSRF (blocking localhost/private/link-local targets).
 - **Mobile-Ready Frontend & Native Android `.apk` (`frontend/`):**
-  - MapLibre GL JS + OpenFreeMap vector tiles + Recharts live `T_core` comparison chart.
+  - MapLibre GL JS + OpenFreeMap vector tiles + Recharts live `T_core` comparison chart, with `AbortController` cancellation on rapid profile toggles and `Call 108` emergency banner.
   - **60fps Dual-Walker Simulation** showing the unmitigated walker breaching vs. the safe walker pausing 5 minutes at a cooling pitstop, with spoken voice (`SpeechSynthesis`) and vibration (`@capacitor/haptics`).
-  - Live GPS (`@capacitor/geolocation`), custom corridor saving, installable PWA (`manifest.webmanifest`, `sw.js`), and signed Android APK (`ThermalRoute-debug.apk`).
+  - Live GPS (`@capacitor/geolocation`), Bluetooth LE Heart-Rate strap (`@capacitor-community/bluetooth-le`, UUID `0x180D` / `0x2A37` for Android APK & Web Bluetooth with disconnect recovery), custom corridor saving, installable PWA (`manifest.webmanifest`, `sw.js`), and signed Android APK (`ThermalRoute-debug.apk`).
 
 ---
 
@@ -90,7 +91,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for sequence flows, graph schem
 | **Caching & Storage** | Custom `RouteLRUCache`, SQLite (`telemetry.db`) | Sub-2ms repeat route responses + persistent alerts, corridors & pitstop status |
 | **Frontend UI** | React 19, Vite 6, Tailwind CSS v4, Recharts, Lucide | Responsive desktop + mobile tab dashboard, `T_core` chart, 2G SMS drawer |
 | **Maps** | MapLibre GL JS, OpenFreeMap Liberty Tiles | Vector street map, dual animated walkers, breach pins, pitstop layers |
-| **Mobile / APK** | Capacitor 7/9 (`@capacitor/android`, `geolocation`, `haptics`) | Native Android `.apk` with GPS, vibration, cleartext/HTTPS API switching |
+| **Mobile / APK** | Capacitor 9 (`@capacitor/android`, `geolocation`, `haptics`, `@capacitor-community/bluetooth-le`) | Native Android `.apk` with GPS, BLE Heart Rate (`0x180D`), vibration, HTTPS/local API switching |
 | **Deployment** | Render (`render.yaml`), Docker (`backend/Dockerfile`) | Cloud API + SPA hosting (`https://thermal-battery-router.onrender.com`) |
 
 ---
@@ -105,6 +106,7 @@ HeatWave/
 ├── docs/
 │   ├── ARCHITECTURE.md                 # Deep-dive system diagrams, data schema & math
 │   ├── JUDGES_QA.md                    # Judge Q&A playbook & 3-minute stage pitch script
+│   ├── KNOWN_LIMITATIONS.md            # Open data sources (not ML datasets) & honest boundaries
 │   └── ROADMAP_AND_ALGORITHMS.md       # Implemented vs. gaps & precision algorithm upgrades
 ├── backend/
 │   ├── main.py                         # FastAPI app, middleware, REST endpoints & SPA mount
@@ -115,13 +117,13 @@ HeatWave/
 │   │   ├── cache.py                    # Thread-safe bounded LRU + TTL route cache
 │   │   ├── phc_store.py                # SQLite store (PHC alerts, corridors, pitstop status)
 │   │   ├── pitstop_router.py           # 3-tier Fastest / Coolest / 1- & 2-stop Pitstop solver
-│   │   ├── sms_compiler.py             # <=160-char 2G SMS & PHC surge alert builder
+│   │   ├── sms_compiler.py             # <=160-char GSM-7 2G SMS & PHC surge alert builder
 │   │   ├── thermal_model.py            # Meds, HR, symptoms & edge-by-edge T_core model
 │   │   └── weather.py                  # Open-Meteo client + fallback + Astral solar angle
 │   ├── scripts/
 │   │   └── build_cache.py              # Offline OSMnx downloader (--city bengaluru|ahmedabad)
 │   └── tests/
-│       └── test_api.py                 # End-to-end API, pitstop blacklist, HR & city tests
+│       └── test_api.py                 # QA suite (routing, profiles, SMS, weather, SSRF, LRU)
 └── frontend/
     ├── capacitor.config.json           # Android APK wrapper config
     ├── public/                         # PWA manifest, service worker & app icons
@@ -165,21 +167,22 @@ Both scripts automatically create `backend/.venv`, install Python & npm dependen
 
 ### 2. Run Backend Tests
 ```bash
-backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; test_api.test_multicity_health_and_metadata(); test_api.test_pitstop_rescue_blacklist_reroute_and_hr_recalibration(); test_api.test_ahmedabad_routing_and_corridors_crud(); print('ALL PASSED')"
+backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; [getattr(test_api, f)() for f in sorted(dir(test_api)) if f.startswith('test_')]; print('ALL 6 QA TEST SUITES PASSED!')"
 ```
 
 ### 3. Live Cloud Deployment & Android APK
 - **Live Render Web & API:** `https://thermal-battery-router.onrender.com` (auto-deployed from `render.yaml`).
 - **Android APK Build:**
   ```bash
-  cd frontend && npm run build && npx cap copy android
+  cd frontend && npm run build && npx cap copy android && npx cap update android
   cd android && ./gradlew assembleDebug
   ```
-  The APK automatically targets `https://thermal-battery-router.onrender.com` on mobile networks and supports custom local server overrides via the header **API** button.
+  The pre-built `ThermalRoute-debug.apk` in the repo root targets `https://thermal-battery-router.onrender.com` on mobile networks and supports custom local server overrides via the header **API** button. *(Requires Java 17 to build from source.)*
 
 ---
 
 ## Further Documentation
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Detailed system architecture, sequence diagram, data model, and routing math.
 - [docs/JUDGES_QA.md](docs/JUDGES_QA.md) — How to answer tough judge questions honestly + 3-minute live demo script.
+- [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) — Exact open data sources (OSM, Open-Meteo, Astral, CDC/NDMA proxy) & honest engineering boundaries.
 - [docs/ROADMAP_AND_ALGORITHMS.md](docs/ROADMAP_AND_ALGORITHMS.md) — Implemented features vs. prototype limitations + algorithmic upgrades for clinical & spatial precision.
