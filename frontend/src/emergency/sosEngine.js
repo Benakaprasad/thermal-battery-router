@@ -311,6 +311,7 @@ export class ThermalSosEngine {
   constructor({
     voiceManager = null,
     dispatchSosFn = null,
+    refreshLocationFn = null,
     hapticFn = null,
     onStateChange = null,
     settings = null,
@@ -320,6 +321,7 @@ export class ThermalSosEngine {
   } = {}) {
     this.voiceManager = voiceManager;
     this.dispatchSosFn = dispatchSosFn;
+    this.refreshLocationFn = refreshLocationFn;
     this.hapticFn = hapticFn;
     this.nowFn = nowFn;
     this.isOnlineFn = isOnlineFn;
@@ -504,8 +506,9 @@ export class ThermalSosEngine {
         return this._emit();
       }
       this.contactMissingError = '';
-      if (now - this.lastSafeConfirmedAt < this.confirmCooldownMs) {
-        // Respect recent I'M OKAY confirmation during cooldown unless user triggers SOS manually
+      const acuteBypass = assessment.acuteSymptoms?.length > 0 && now - this.lastSafeConfirmedAt >= 10_000;
+      if (!acuteBypass && now - this.lastSafeConfirmedAt < this.confirmCooldownMs) {
+        // Respect recent I'M OKAY confirmation during cooldown unless acute symptoms appear or user triggers manual SOS
         this._enterThermalWarning(assessment, now, { silent: true });
         return this._emit();
       }
@@ -690,6 +693,20 @@ export class ThermalSosEngine {
     const riskLevel = this.riskAssessment?.riskLevel || 'CRITICAL';
     const hrEval = this.riskAssessment?.hrEval || { status: 'UNAVAILABLE', reliable: false };
     const tsIso = new Date(now).toISOString();
+
+    if (this.settings.shareLocationAllowed && typeof this.refreshLocationFn === 'function') {
+      try {
+        const freshLoc = await Promise.race([
+          this.refreshLocationFn(),
+          new Promise((resolve) => setTimeout(() => resolve(null), 1500)),
+        ]);
+        if (freshLoc && Number.isFinite(Number(freshLoc.lat)) && Number.isFinite(Number(freshLoc.lon))) {
+          this.recordLocation({ ...freshLoc, label: freshLoc.label || 'Live SOS GPS', timestamp: now }, now);
+        }
+      } catch {
+        // Keep lastKnownLocation fallback cleanly if GPS lookup fails
+      }
+    }
 
     let locPayload = null;
     if (this.settings.shareLocationAllowed && this.lastKnownLocation) {

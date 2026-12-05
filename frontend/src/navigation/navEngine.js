@@ -240,6 +240,24 @@ export class NavigationEngine {
     this.voiceManager?.announce(text, options);
   }
 
+  _extractRouteCoords(routeData) {
+    return (
+      routeData?.geometry?.coordinates ||
+      routeData?.routes?.safe_route?.geojson?.geometry?.coordinates ||
+      routeData?.routes?.safe_route?.coords ||
+      []
+    );
+  }
+
+  _extractNavSteps(routeData) {
+    const steps =
+      (routeData?.navigation_steps?.length ? routeData.navigation_steps : null) ||
+      (routeData?.routes?.safe_route?.navigation_steps?.length
+        ? routeData.routes.safe_route.navigation_steps
+        : null);
+    return steps || this._synthesizeFallbackSteps(routeData);
+  }
+
   startNavigation(
     routeData,
     {
@@ -255,11 +273,8 @@ export class NavigationEngine {
       return this._emit();
     }
 
-    const coords = routeData.geometry?.coordinates || [];
-    const navSteps =
-      routeData.navigation_steps && routeData.navigation_steps.length > 0
-        ? routeData.navigation_steps
-        : this._synthesizeFallbackSteps(routeData);
+    const coords = this._extractRouteCoords(routeData);
+    const navSteps = this._extractNavSteps(routeData);
 
     const routeIndex = buildRouteIndex(coords, navSteps);
     if (!routeIndex.segments.length || !routeIndex.steps.length) {
@@ -322,7 +337,7 @@ export class NavigationEngine {
   }
 
   _synthesizeFallbackSteps(routeData) {
-    const coords = routeData.geometry?.coordinates || [];
+    const coords = this._extractRouteCoords(routeData);
     const fallbackSteps = [];
     const turns = routeData.turn_steps || [];
     let cum = 0;
@@ -475,11 +490,8 @@ export class NavigationEngine {
 
   setReroutedRoute(newRouteData, { fix = null, now = Date.now() } = {}) {
     if (!newRouteData) return this._emit();
-    const coords = newRouteData.geometry?.coordinates || [];
-    const navSteps =
-      newRouteData.navigation_steps && newRouteData.navigation_steps.length > 0
-        ? newRouteData.navigation_steps
-        : this._synthesizeFallbackSteps(newRouteData);
+    const coords = this._extractRouteCoords(newRouteData);
+    const navSteps = this._extractNavSteps(newRouteData);
     const routeIndex = buildRouteIndex(coords, navSteps);
     if (!routeIndex.segments.length) {
       this.status = NAV_STATUS.ERROR;

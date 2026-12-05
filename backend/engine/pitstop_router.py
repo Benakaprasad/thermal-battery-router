@@ -263,16 +263,19 @@ def _pitstop_preference_score(pitstop: dict[str, Any], profile: ClinicalProfile)
         rationale = "AC shelter protects insulin potency (<30°C) & restores thermal margin."
     elif "beta_blockers" in profile.medications or "anticholinergics_ssri" in profile.medications or profile.profile_id == "elderly_cardiac":
         if pitstop.get("has_ac"):
-            rationale = "AC shelter required: medications blunt sweating/vasodilation in >38°C air."
+            rationale = "AC shelter required: medications/elderly reserve blunt sweating in high heat."
         else:
             rationale = "Fallback shade/water stop; AC shelter unavailable on this stretch."
-    elif profile.profile_id == "pregnant_trimester":
-        rationale = "Clinic/AC shelter with seating & water keeps maternal T_core below 38.0°C."
-    elif profile.profile_id == "outdoor_worker" or "diuretics" in profile.medications or profile.pre_dehydrated:
+    elif profile.profile_id == "athlete_runner":
+        if pitstop.get("has_water"):
+            rationale = "Hydration + shade stop offsets high exertional running heat load."
+        else:
+            rationale = "Shaded cooling stop lowers exertional T_core along run corridor."
+    elif "diuretics" in profile.medications or profile.pre_dehydrated:
         if pitstop.get("has_water"):
             rationale = "Hydration + shade pitstop offsets rapid sweat & diuretic fluid loss."
         else:
-            rationale = "Cooling reset stop reduces cumulative exertional heat strain."
+            rationale = "Cooling reset stop reduces cumulative heat strain."
     else:
         rationale = "Optimal shaded cooling pitstop along corridor."
 

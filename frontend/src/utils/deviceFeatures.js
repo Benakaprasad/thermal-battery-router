@@ -136,9 +136,14 @@ function waitMs(ms) {
 }
 
 function parseHeartRateValue(dataView) {
+  if (!dataView || dataView.byteLength < 2) return null;
   const flags = dataView.getUint8(0);
   const isUint16 = (flags & 0x01) !== 0;
-  return dataView.getUint16 ? (isUint16 ? dataView.getUint16(1, true) : dataView.getUint8(1)) : 78;
+  if (isUint16) {
+    if (dataView.byteLength < 3 || !dataView.getUint16) return null;
+    return dataView.getUint16(1, true);
+  }
+  return dataView.getUint8(1);
 }
 
 async function connectWithRetry(deviceId, onDisconnect) {

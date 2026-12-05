@@ -164,13 +164,13 @@ HeatWave/
 │   │   ├── tts_service.py               # Neural MP3 TTS + road abbreviation normalizer + audio cache
 │   │   └── weather.py                   # Open-Meteo client, offline fallback & Astral solar geometry
 │   ├── scripts/build_cache.py
-│   └── tests/test_api.py                # 12 backend QA test suites
+│   └── tests/test_api.py                # 13 backend QA test suites
 └── frontend/
     ├── package.json                     # React 19, Vite 6, MapLibre 4, Capacitor BLE + TTS + Geo + Haptics
     ├── android/                         # Capacitor Android Gradle project (requires Java 17)
     ├── tests/
-    │   ├── navigation.test.mjs          # 10 turn-by-turn navigation & voice unit tests
-    │   └── sos.test.mjs                 # 12 thermal SOS state-machine unit tests
+    │   ├── navigation.test.mjs          # 11 turn-by-turn navigation & voice unit tests
+    │   └── sos.test.mjs                 # 13 thermal SOS state-machine unit tests
     └── src/
         ├── App.jsx                      # State orchestration, live nav, SOS monitoring & walk/run sim
         ├── api/client.js                # API client (native APK defaults to Render URL)
@@ -197,10 +197,10 @@ Boots FastAPI on `http://127.0.0.1:8000` and Vite on `http://127.0.0.1:5173`.
 
 ### 2. Run Automated Tests
 ```bash
-# Backend (12 QA test suites)
+# Backend (13 QA test suites)
 backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; fns = [f for f in sorted(dir(test_api)) if f.startswith('test_')]; [print('Running', f) or getattr(test_api, f)() for f in fns]; print(f'ALL {len(fns)} QA TEST SUITES PASSED!')"
 
-# Frontend (22 unit tests: Turn-by-Turn Navigation, Voice & 30s SOS Engine)
+# Frontend (24 unit tests: Turn-by-Turn Navigation, Voice & 30s SOS Engine)
 node --test frontend/tests/navigation.test.mjs frontend/tests/sos.test.mjs
 ```
 

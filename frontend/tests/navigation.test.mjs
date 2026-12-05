@@ -400,4 +400,115 @@ test('Voice preview, speech normalization, preference persistence, and single-pa
   assert.equal(vmFallback.usingFallback, true);
 });
 
+test('NavigationEngine ingests real /api/route payload shape (routes.safe_route.geojson) for start and emergency triage reroute', () => {
+  const spoken = [];
+  const vm = new VoiceAnnouncementManager({ speakFn: (text) => spoken.push(text) });
+  const nav = new NavigationEngine({ voiceManager: vm });
+
+  const realApiRoutePayload = {
+    mode_used: 'pitstop_rescue',
+    routes: {
+      safe_route: {
+        geojson: {
+          type: 'Feature',
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [77.5801, 12.9295],
+              [77.5811, 12.9295],
+              [77.5811, 12.9285],
+            ],
+          },
+        },
+        coords: [
+          [77.5801, 12.9295],
+          [77.5811, 12.9295],
+          [77.5811, 12.9285],
+        ],
+      },
+    },
+    navigation_steps: [
+      {
+        step_id: 'step-0',
+        index: 0,
+        type: 'walk',
+        maneuver_type: 'DEPART',
+        instruction: 'Head east on 11th Main Road for 110 metres.',
+        road_name: '11th Main Road',
+        distance_m: 110,
+        duration_s: 110,
+        start_location: { lat: 12.9295, lon: 77.5801 },
+        end_location: { lat: 12.9295, lon: 77.5811 },
+        geometry: [
+          [77.5801, 12.9295],
+          [77.5811, 12.9295],
+        ],
+      },
+      {
+        step_id: 'step-1',
+        index: 1,
+        type: 'pitstop',
+        maneuver_type: 'PITSTOP',
+        instruction: 'Stop at nearest AC pharmacy: MedPlus Jayanagar.',
+        road_name: 'MedPlus Jayanagar',
+        distance_m: 110,
+        duration_s: 300,
+        start_location: { lat: 12.9295, lon: 77.5811 },
+        end_location: { lat: 12.9285, lon: 77.5811 },
+        geometry: [
+          [77.5811, 12.9295],
+          [77.5811, 12.9285],
+        ],
+      },
+    ],
+  };
+
+  const snap = nav.startNavigation(realApiRoutePayload, { mode: 'live' });
+  assert.equal(snap.status, NAV_STATUS.NAVIGATING);
+  assert.equal(snap.steps.length, 2);
+  assert.ok(snap.activeStepGeometry.length >= 2);
+
+  // Emergency triage reroute replacing active route with urgent AC clinic path
+  const emergencyTriagePayload = {
+    mode_used: 'emergency_shelter_triage',
+    routes: {
+      safe_route: {
+        geojson: {
+          type: 'Feature',
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [77.5808, 12.9295],
+              [77.5820, 12.9295],
+            ],
+          },
+        },
+      },
+    },
+    navigation_steps: [
+      {
+        step_id: 'triage-0',
+        index: 0,
+        type: 'pitstop',
+        maneuver_type: 'PITSTOP',
+        instruction: 'Proceed straight 130 metres to Apollo Clinic.',
+        road_name: 'Apollo Clinic',
+        distance_m: 130,
+        duration_s: 130,
+        start_location: { lat: 12.9295, lon: 77.5808 },
+        end_location: { lat: 12.9295, lon: 77.5820 },
+        geometry: [
+          [77.5808, 12.9295],
+          [77.5820, 12.9295],
+        ],
+      },
+    ],
+  };
+
+  const rerouted = nav.setReroutedRoute(emergencyTriagePayload, { fix: { lat: 12.9295, lon: 77.5808 } });
+  assert.equal(rerouted.status, NAV_STATUS.NAVIGATING);
+  assert.equal(rerouted.steps[0].step_id, 'triage-0');
+  assert.ok(spoken.some((t) => /Route recalculated/i.test(t)));
+});
+
 

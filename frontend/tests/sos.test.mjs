@@ -306,3 +306,44 @@ test('15. Resolving an emergency incident allows a brand-new incident to be crea
   assert.equal(dispatches.length, 2);
   engine.destroy();
 });
+
+test('16. Live GPS refresh captures fresh emergency coordinates at SOS trigger and falls back cleanly on error', async () => {
+  const dispatchesOk = [];
+  const vmOk = new VoiceAnnouncementManager({ speakFn: () => {} });
+  const okEngine = new ThermalSosEngine({
+    voiceManager: vmOk,
+    settings: VALID_CONTACT,
+    refreshLocationFn: async () => ({ lat: 12.9277, lon: 77.5844, accuracy: 7 }),
+    dispatchSosFn: async (payload) => {
+      dispatchesOk.push(payload);
+      return { status: 'ALERT_SENT', delivered: true, alert_message: 'ok' };
+    },
+  });
+  okEngine.recordLocation({ lat: 12.9295, lon: 77.5801, label: 'Old Start' }, 900_000);
+  const sFresh = await okEngine.triggerManualSos('Mid-route SOS', 1_000_000);
+  assert.equal(sFresh.state, SOS_STATES.ALERT_SENT);
+  assert.equal(dispatchesOk[0].location.lat, 12.9277);
+  assert.equal(dispatchesOk[0].location.lon, 77.5844);
+  assert.equal(dispatchesOk[0].location.is_last_known, false);
+  okEngine.destroy();
+
+  const dispatchesFallback = [];
+  const vmFb = new VoiceAnnouncementManager({ speakFn: () => {} });
+  const fbEngine = new ThermalSosEngine({
+    voiceManager: vmFb,
+    settings: VALID_CONTACT,
+    refreshLocationFn: async () => {
+      throw new Error('GPS timeout');
+    },
+    dispatchSosFn: async (payload) => {
+      dispatchesFallback.push(payload);
+      return { status: 'ALERT_SENT', delivered: true, alert_message: 'ok' };
+    },
+  });
+  fbEngine.recordLocation({ lat: 12.9288, lon: 77.5812, label: 'Walk Point' }, 900_000);
+  const sFb = await fbEngine.triggerManualSos('Fallback SOS', 1_000_000);
+  assert.equal(sFb.state, SOS_STATES.ALERT_SENT);
+  assert.equal(dispatchesFallback[0].location.lat, 12.9288);
+  assert.equal(dispatchesFallback[0].location.is_last_known, true);
+  fbEngine.destroy();
+});

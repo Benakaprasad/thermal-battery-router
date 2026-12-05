@@ -837,4 +837,125 @@ def test_sos_trigger_idempotency_validation_webhook_and_facilities():
             assert r_fail.json()["delivered"] is False
 
 
+def test_elderly_mid_route_emergency_reroute_next_shelter_and_live_gps_sos():
+    import uuid
+    from unittest.mock import MagicMock
+
+    with TestClient(app) as client:
+        meta = client.get("/api/metadata?city_id=bengaluru").json()
+        p0 = meta["presets"][0]
+
+        # 1) Start safest pitstop-protected route for elderly beta-blocker/diuretic patient
+        safe_res = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": p0["origin"],
+                "destination": p0["destination"],
+                "profile_id": "elderly_cardiac",
+                "medications": ["beta_blockers", "diuretics"],
+                "hour_of_day": 14.5,
+                "heatwave_mode": True,
+                "family_name": "Kiran Rao",
+                "family_phone": "+919845011223",
+            },
+        ).json()
+        assert safe_res["mode_used"] in ("pitstop_rescue", "double_pitstop_rescue")
+        coords = safe_res["routes"]["safe_route"]["coords"]
+        assert len(coords) >= 4
+        mid_lon, mid_lat = coords[len(coords) // 2]
+
+        # 2) Mid-walk emergency on safest route (tachycardia 124 bpm on beta-blockers + dizziness)
+        triage_res = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": {"lat": mid_lat, "lon": mid_lon, "label": "Live Walker GPS"},
+                "destination": p0["destination"],
+                "profile_id": "elderly_cardiac",
+                "medications": ["beta_blockers", "diuretics"],
+                "heart_rate_bpm": 124,
+                "symptoms": ["dizziness"],
+                "hour_of_day": 14.5,
+                "heatwave_mode": True,
+                "family_name": "Kiran Rao",
+                "family_phone": "+919845011223",
+            },
+        ).json()
+        assert triage_res["mode_used"] == "emergency_shelter_triage"
+        assert triage_res["triage_override"] is True
+        assert len(triage_res["selected_pitstops"]) == 1
+        first_shelter = triage_res["selected_pitstops"][0]
+        assert triage_res["navigation_steps"][-1]["maneuver_type"] in ("ARRIVE", "PITSTOP")
+        assert triage_res["family_alert"]["severity"] == "EMERGENCY_FAMILY_TRIAGE"
+        assert triage_res["family_alert"]["patient_location"]["lat"] == round(mid_lat, 5)
+        assert triage_res["family_alert"]["nearest_safe_stop"]["name"] == first_shelter["name"]
+
+        # 3) If nearest triage shelter is full/closed ('no_seats'), emergency triage reroutes to the NEXT shelter cleanly
+        assert (
+            client.post(
+                f"/api/pitstops/{first_shelter['id']}/report",
+                json={"city_id": "bengaluru", "status": "no_seats", "reason": "Triage bay full"},
+            ).status_code
+            == 200
+        )
+        triage_next = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": {"lat": mid_lat, "lon": mid_lon, "label": "Live Walker GPS"},
+                "destination": p0["destination"],
+                "profile_id": "elderly_cardiac",
+                "medications": ["beta_blockers", "diuretics"],
+                "heart_rate_bpm": 124,
+                "symptoms": ["dizziness"],
+                "hour_of_day": 14.5,
+                "heatwave_mode": True,
+            },
+        ).json()
+        assert triage_next["mode_used"] == "emergency_shelter_triage"
+        assert triage_next["selected_pitstops"][0]["id"] != first_shelter["id"]
+        client.post(
+            f"/api/pitstops/{first_shelter['id']}/report",
+            json={"city_id": "bengaluru", "status": "available"},
+        )
+
+        # 4) Verify live mid-route coordinates reach emergency SOS dispatch & Closest Family Webhook
+        mock_cfg = {
+            "webhook_url": "https://ntfy.sh/thermal-elderly-sos",
+            "auto_dispatch_enabled": True,
+            "family_name": "Kiran Rao",
+            "family_phone": "+919845011223",
+        }
+        mock_resp = MagicMock(is_success=True, status_code=200)
+        with (
+            patch("main.get_family_alert_config", return_value=mock_cfg),
+            patch("main._validate_public_webhook_url", side_effect=lambda u: u),
+            patch("main._post_sos_webhook", return_value=mock_resp),
+        ):
+            sos_resp = client.post(
+                "/api/sos/trigger",
+                json={
+                    "incident_id": f"mid-walk-{uuid.uuid4().hex[:8]}",
+                    "city_id": "bengaluru",
+                    "user_name": "Lakshmi (Elderly)",
+                    "emergency_contact_name": "Kiran Rao",
+                    "emergency_contact_phone": "+919845011223",
+                    "share_location_allowed": True,
+                    "trigger_type": "automatic_timeout",
+                    "alert_reason": "Safest-route emergency reroute triggered",
+                    "thermal_risk_level": "CRITICAL",
+                    "estimated_proxy_temp_c": 38.3,
+                    "location": {"lat": mid_lat, "lon": mid_lon, "label": "Live Walker GPS", "is_last_known": False},
+                    "heart_rate": {"bpm": 124, "source": "ble_sensor", "reliable": True, "sensor_name": "Pixel Watch"},
+                },
+            )
+            assert sos_resp.status_code == 200
+            body = sos_resp.json()
+            assert body["status"] == "ALERT_SENT"
+            assert body["delivered"] is True
+            assert f"{mid_lat:.5f},{mid_lon:.5f}" in body["maps_url"]
+
+
+
 

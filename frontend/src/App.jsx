@@ -201,6 +201,14 @@ export default function App() {
     sosEngineRef.current = new ThermalSosEngine({
       voiceManager: voiceManagerRef.current,
       dispatchSosFn: (payload) => triggerEmergencySos(payload),
+      refreshLocationFn: () =>
+        getCurrentGpsPosition().then((pos) => ({
+          lat: pos.lat,
+          lon: pos.lon,
+          accuracy: pos.accuracy,
+          label: 'Live GPS',
+          timestamp: Date.now(),
+        })),
       hapticFn: (heavy) => triggerHapticAlert(heavy),
       onStateChange: (snap) => setSosSnapshot(snap),
     });
@@ -380,6 +388,19 @@ export default function App() {
         setSimPlaying(false);
         setSimTimeMin(0);
         alertedEventsRef.current = { breach: false, cooling: false };
+        const navSnap = navEngineRef.current?.getSnapshot();
+        if (navSnap?.isActive) {
+          const fix = navSnap.gpsLocation || {
+            lat: res.origin_snapped?.lat ?? origin.lat,
+            lon: res.origin_snapped?.lon ?? origin.lon,
+          };
+          navEngineRef.current.setReroutedRoute(res, { fix });
+          if (res.triage_override) {
+            navEngineRef.current.triggerThermalEmergencyAlert(
+              res.emergency_warning || 'Emergency reroute active. Proceeding to nearest AC medical shelter.',
+            );
+          }
+        }
         if (res.family_alert) {
           fetchFamilyAlerts(res.city_id || cityId).then((w) => active && setFamilyAlerts(w)).catch(() => { });
         }
@@ -470,9 +491,10 @@ export default function App() {
     if (simState.safe?.isCoolingStop && !alertedEventsRef.current.cooling) {
       alertedEventsRef.current.cooling = true;
       triggerHapticAlert(false);
-      if (voiceEnabled) {
+      if (voiceEnabled && !navSnapshot?.isActive) {
+        const stayMins = routeData?.stop_duration_min || 5;
         speakAlert(
-          `Cooling pitstop reached: ${simState.safe.pitstopName || 'AC shelter'}. Stop 5 minutes for hydration and cooling.`
+          `Cooling pitstop reached: ${simState.safe.pitstopName || 'AC shelter'}. Stop ${stayMins} minutes for hydration and cooling.`
         );
       }
     }
@@ -628,6 +650,14 @@ export default function App() {
     sosSnapshot?.lastKnownLocation,
   ]);
 
+  // Refresh Family Alert log immediately after any SOS escalation resolves
+  useEffect(() => {
+    const st = sosSnapshot?.state;
+    if (st === SOS_STATES.ALERT_SENT || st === SOS_STATES.ALERT_FAILED) {
+      fetchFamilyAlerts(routeData?.city_id || cityId).then(setFamilyAlerts).catch(() => { });
+    }
+  }, [sosSnapshot?.state, routeData?.city_id, cityId]);
+
   // Listen for voice confirmation ("I'm okay" / "Send SOS") while awaiting 30s response if Web Speech Recognition is supported
   useEffect(() => {
     if (sosSnapshot?.state !== SOS_STATES.AWAITING_CONFIRMATION) {
@@ -656,35 +686,58 @@ export default function App() {
     };
   }, [sosSnapshot?.state, voiceStatus?.lang]);
 
-  // Mid-walk / mid-run watch HR & stress spike emergency auto-reroute from current GPS
+  // Mid-walk / mid-run emergency emergency auto-reroute from current live/simulated GPS along safest route
   useEffect(() => {
-    if (!heartRateBpm || !simState?.safe?.lngLat || simTimeMin <= 0.25 || routeData?.triage_override) return;
+    const activeInRoute = simTimeMin > 0.25 || Boolean(navSnapshot?.isActive);
+    if (!activeInRoute || routeData?.triage_override) return;
+
+    const liveGps = navSnapshot?.gpsLocation;
+    const simLngLat = simState?.safe?.lngLat;
+    const curLat = liveGps?.lat ?? (simLngLat ? simLngLat[1] : null);
+    const curLon = liveGps?.lon ?? (simLngLat ? simLngLat[0] : null);
+    if (!Number.isFinite(curLat) || !Number.isFinite(curLon)) return;
+
     const breachedStress = Boolean(routeData?.routes?.fastest_direct?.breached);
+    const safeCeiling = routeData?.clinical_profile?.safe_tcore_c ?? 38.2;
     const hrSevere = routeData?.clinical_profile?.hr_severe_bpm ?? (profileId === 'athlete_runner' ? 175 : 130);
     const hrStress = routeData?.clinical_profile?.hr_stress_bpm ?? (profileId === 'athlete_runner' ? 158 : 115);
-    if (heartRateBpm >= hrSevere || (heartRateBpm >= hrStress && breachedStress)) {
-      const [lon, lat] = simState.safe.lngLat;
+
+    const hasAcuteSymptoms = symptoms.includes('dizziness') || symptoms.includes('stopped_sweating');
+    const hrTriggered = Boolean(heartRateBpm && (heartRateBpm >= hrSevere || (heartRateBpm >= hrStress && breachedStress)));
+    const safeTcoreBreached = Boolean(simState?.safe?.tcoreC != null && simState.safe.tcoreC >= safeCeiling);
+
+    if (hrTriggered || hasAcuteSymptoms || safeTcoreBreached) {
       setSimPlaying(false);
       setOrigin({
-        lat: Number(lat.toFixed(6)),
-        lon: Number(lon.toFixed(6)),
+        lat: Number(curLat.toFixed(6)),
+        lon: Number(curLon.toFixed(6)),
         label: profileId === 'athlete_runner' ? 'Live Runner GPS' : 'Live Walker GPS',
       });
       setSelectedPresetId('custom');
       triggerHapticAlert(true);
-      if (voiceEnabled) {
-        const contactName = familyName.trim() || 'your family member';
-        speakAlert(
-          `Emergency heart rate ${heartRateBpm} beats per minute detected. Rerouting to nearest cooling shelter and notifying ${contactName}.`
-        );
+      const contactName = familyName.trim() || 'your family member';
+      const emergencySpeech = hrTriggered
+        ? `Emergency heart rate ${heartRateBpm} beats per minute detected. Rerouting to nearest cooling shelter and notifying ${contactName}.`
+        : hasAcuteSymptoms
+          ? `Acute heat symptoms reported. Rerouting to nearest air-conditioned shelter and notifying ${contactName}.`
+          : `Core temperature reached safe ceiling. Rerouting immediately to nearest cooling shelter.`;
+      if (navSnapshot?.isActive) {
+        navEngineRef.current?.triggerThermalEmergencyAlert(emergencySpeech);
+      } else if (voiceEnabled) {
+        speakAlert(emergencySpeech);
       }
     }
   }, [
     heartRateBpm,
+    symptoms,
     simTimeMin,
-    simState,
+    simState?.safe?.lngLat,
+    simState?.safe?.tcoreC,
+    navSnapshot?.isActive,
+    navSnapshot?.gpsLocation,
     profileId,
     familyName,
+    routeData?.clinical_profile?.safe_tcore_c,
     routeData?.clinical_profile?.hr_severe_bpm,
     routeData?.clinical_profile?.hr_stress_bpm,
     routeData?.triage_override,
