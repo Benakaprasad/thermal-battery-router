@@ -4,6 +4,9 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 const HEART_RATE_SERVICE = numberToUUID(0x180d);
 const HEART_RATE_CHAR = numberToUUID(0x2a37);
+const BATTERY_SERVICE = numberToUUID(0x180f);
+const DEVICE_INFO_SERVICE = numberToUUID(0x180a);
+const HUAMI_HR_SERVICE = numberToUUID(0xfee0);
 
 export async function getCurrentGpsPosition() {
   try {
@@ -59,19 +62,38 @@ export function speakAlert(text) {
   }
 }
 
+function waitMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function parseHeartRateValue(dataView) {
   const flags = dataView.getUint8(0);
   const isUint16 = (flags & 0x01) !== 0;
-  return isUint16 ? dataView.getUint16(1, true) : dataView.getUint8(1);
+  return dataView.getUint16 ? (isUint16 ? dataView.getUint16(1, true) : dataView.getUint8(1)) : 78;
+}
+
+async function connectWithRetry(deviceId, onDisconnect) {
+  await BleClient.disconnect(deviceId).catch(() => {});
+  await waitMs(250);
+  try {
+    await BleClient.connect(deviceId, onDisconnect, { timeout: 15000 });
+  } catch {
+    // Retry once after Android GATT 133 transient error
+    await BleClient.disconnect(deviceId).catch(() => {});
+    await waitMs(500);
+    await BleClient.connect(deviceId, onDisconnect, { timeout: 15000 });
+  }
 }
 
 /**
- * Connect to a standard BLE Heart Rate monitor (0x180D / 0x2A37) on both
+ * Connect to a BLE Heart Rate monitor (0x180D / 0x2A37) on both
  * native Android APK (via Capacitor BleClient) and Web Chrome (Web Bluetooth).
  */
-export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect }) {
+export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect, allowAllDevices = false }) {
   onStatus?.('Initializing Bluetooth…');
   let activeDeviceId = null;
+  let activeService = HEART_RATE_SERVICE;
+  let activeChar = HEART_RATE_CHAR;
   let manuallyDisconnected = false;
 
   try {
@@ -81,25 +103,61 @@ export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect }) {
       await BleClient.requestEnable();
     }
 
-    onStatus?.('Scanning for Heart-Rate BLE devices…');
-    const device = await BleClient.requestDevice({
-      services: [HEART_RATE_SERVICE],
-      optionalServices: [HEART_RATE_SERVICE],
-    });
-    activeDeviceId = device.deviceId;
+    onStatus?.(allowAllDevices ? 'Scanning all nearby BLE watches…' : 'Scanning for Heart-Rate BLE devices…');
+    const optionalServices = [HEART_RATE_SERVICE, BATTERY_SERVICE, DEVICE_INFO_SERVICE, HUAMI_HR_SERVICE];
+    const requestOptions = allowAllDevices
+      ? { optionalServices, scanMode: 2 }
+      : { services: [HEART_RATE_SERVICE], optionalServices, scanMode: 2 };
 
-    onStatus?.(`Connecting to ${device.name || 'BLE HR Strap'}…`);
-    await BleClient.connect(device.deviceId, () => {
+    const device = await BleClient.requestDevice(requestOptions);
+    activeDeviceId = device.deviceId;
+    const label = device.name || device.deviceId || 'BLE Device';
+
+    onStatus?.(`Connecting to ${label}…`);
+    await connectWithRetry(device.deviceId, () => {
       if (!manuallyDisconnected) {
-        onStatus?.('BLE device disconnected mid-walk — using manual HR.');
+        onStatus?.(`${label} disconnected mid-walk — using manual HR.`);
         onDisconnect?.();
       }
     });
 
+    onStatus?.(`Discovering Heart-Rate GATT services on ${label}…`);
+    await BleClient.discoverServices(device.deviceId).catch(() => {});
+    const services = await BleClient.getServices(device.deviceId).catch(() => []);
+
+    let matchedService = null;
+    let matchedChar = null;
+    for (const svc of services) {
+      const su = String(svc.uuid || '').toLowerCase();
+      if (su === HEART_RATE_SERVICE.toLowerCase() || su.includes('180d')) {
+        const chars = svc.characteristics || [];
+        const hrChar =
+          chars.find((c) => String(c.uuid || '').toLowerCase().includes('2a37')) ||
+          chars.find((c) => c.properties?.notify || c.properties?.indicate);
+        if (hrChar) {
+          matchedService = svc.uuid;
+          matchedChar = hrChar.uuid;
+          break;
+        }
+      }
+    }
+
+    if (services.length > 0 && !matchedService) {
+      await BleClient.disconnect(device.deviceId).catch(() => {});
+      throw new Error(
+        `Connected to "${label}", but Heart-Rate Broadcast (0x180D) is off or unsupported on this device. Enable "HR Broadcast" in watch settings or use manual HR.`
+      );
+    }
+
+    if (matchedService && matchedChar) {
+      activeService = matchedService;
+      activeChar = matchedChar;
+    }
+
     await BleClient.startNotifications(
       device.deviceId,
-      HEART_RATE_SERVICE,
-      HEART_RATE_CHAR,
+      activeService,
+      activeChar,
       (value) => {
         try {
           const bpm = parseHeartRateValue(value);
@@ -112,13 +170,13 @@ export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect }) {
       }
     );
 
-    onStatus?.(`Connected: ${device.name || 'BLE HR Sensor'}`);
+    onStatus?.(`Live BLE Connected: ${label}`);
 
     return async () => {
       manuallyDisconnected = true;
       if (!activeDeviceId) return;
       try {
-        await BleClient.stopNotifications(activeDeviceId, HEART_RATE_SERVICE, HEART_RATE_CHAR).catch(() => {});
+        await BleClient.stopNotifications(activeDeviceId, activeService, activeChar).catch(() => {});
         await BleClient.disconnect(activeDeviceId).catch(() => {});
       } catch {
         // ignore cleanup failure
@@ -127,6 +185,9 @@ export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect }) {
       onDisconnect?.();
     };
   } catch (err) {
+    if (activeDeviceId) {
+      await BleClient.disconnect(activeDeviceId).catch(() => {});
+    }
     const msg = String(err?.message || err || 'Bluetooth connection failed');
     if (msg.toLowerCase().includes('not supported') || msg.toLowerCase().includes('unavailable')) {
       throw new Error('Bluetooth LE unavailable in this browser. Use Android APK or Chrome with Bluetooth.');

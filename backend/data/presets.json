@@ -22,7 +22,7 @@
       "id": "banashankari_surge",
       "city_id": "bengaluru",
       "name": "South End Circle -> BTM Thermal Corridor",
-      "subtitle": "3.4 km high-exposure stretch triggering Thermal Desert PHC Surge Alert",
+      "subtitle": "3.4 km high-exposure stretch triggering Automated Closest Family Alert",
       "origin": { "lat": 12.9380, "lon": 77.5796, "label": "South End Cir" },
       "destination": { "lat": 12.9155, "lon": 77.6005, "label": "BTM 1st Stage" },
       "recommended_hour": 14.5

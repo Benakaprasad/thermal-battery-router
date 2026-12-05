@@ -221,9 +221,38 @@ export default function ThermalMap({
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
             'line-color': '#ef4444',
+            'line-width': 2.5,
+            'line-dasharray': [2, 1.5],
+            'line-opacity': 0.35,
+          },
+        });
+      }
+
+      if (!map.getSource('fastest-heat-segments')) {
+        map.addSource('fastest-heat-segments', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        map.addLayer({
+          id: 'fastest-heat-segments-line',
+          type: 'line',
+          source: 'fastest-heat-segments',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': [
+              'interpolate',
+              ['linear'],
+              ['coalesce', ['get', 'est_tmrt_c'], 45],
+              36, '#fecaca',
+              40, '#fca5a5',
+              44, '#f87171',
+              48, '#ef4444',
+              52, '#dc2626',
+              56, '#7f1d1d',
+            ],
             'line-width': 4,
             'line-dasharray': [2, 1.5],
-            'line-opacity': 0.9,
+            'line-opacity': 0.92,
           },
         });
       }
@@ -239,10 +268,10 @@ export default function ThermalMap({
           source: 'coolest-route',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
-            'line-color': '#f59e0b',
-            'line-width': 3.5,
+            'line-color': '#fb7185',
+            'line-width': 3,
             'line-dasharray': [1.5, 1.5],
-            'line-opacity': 0.75,
+            'line-opacity': 0.7,
           },
         });
       }
@@ -259,8 +288,8 @@ export default function ThermalMap({
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
             'line-color': '#10b981',
-            'line-width': 9,
-            'line-opacity': 0.25,
+            'line-width': 10,
+            'line-opacity': 0.42,
           },
         });
         map.addLayer({
@@ -269,9 +298,37 @@ export default function ThermalMap({
           source: 'safe-route',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
-            'line-color': '#10b981',
-            'line-width': 5,
-            'line-opacity': 0.95,
+            'line-color': '#fca5a5',
+            'line-width': 4,
+            'line-opacity': 0.5,
+          },
+        });
+      }
+
+      if (!map.getSource('safe-heat-segments')) {
+        map.addSource('safe-heat-segments', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        map.addLayer({
+          id: 'safe-heat-segments-line',
+          type: 'line',
+          source: 'safe-heat-segments',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': [
+              'interpolate',
+              ['linear'],
+              ['coalesce', ['get', 'est_tmrt_c'], 42],
+              36, '#fecaca',
+              40, '#fca5a5',
+              44, '#f87171',
+              48, '#ef4444',
+              52, '#dc2626',
+              56, '#7f1d1d',
+            ],
+            'line-width': 5.5,
+            'line-opacity': 0.98,
           },
         });
       }
@@ -285,14 +342,18 @@ export default function ThermalMap({
       const p = feat.properties;
       const closedNote =
         p.status === 'unavailable'
-          ? `<div class="mt-1 font-bold text-rose-400">CLOSED / UNAVAILABLE (${p.unavailable_reason || 'Reported'})</div>`
-          : `<div class="font-mono text-emerald-300 mt-1">5-min drop: -${Number(p.cooling_drop_c).toFixed(2)}°C</div>`;
+          ? `<div class="mt-1 font-bold text-rose-400">UNAVAILABLE (${p.unavailable_reason || 'Reported'})</div>`
+          : `<div class="font-mono text-emerald-300 mt-1">Cooling drop: -${Number(p.cooling_drop_c).toFixed(2)}°C</div>`;
+      const seatNote = p.seating_label
+        ? `<div class="text-[10px] text-cyan-200 mt-0.5">${p.seating_label}</div>`
+        : '';
       new maplibregl.Popup({ offset: 12 })
         .setLngLat(feat.geometry.coordinates)
         .setHTML(
           `<div class="text-xs">
             <div class="font-bold text-cyan-300">${p.name}</div>
             <div class="text-slate-300 mt-0.5">${p.category_label}</div>
+            ${seatNote}
             ${closedNote}
           </div>`
         )
@@ -304,6 +365,46 @@ export default function ThermalMap({
     });
     map.on('mouseleave', 'pitstops-circle', () => {
       map.getCanvas().style.cursor = pickModeRef.current ? 'crosshair' : '';
+    });
+
+    const handleLaneClick = (e) => {
+      if (pickModeRef.current) return;
+      try {
+        if (map.getLayer('pitstops-circle') && map.queryRenderedFeatures(e.point, { layers: ['pitstops-circle'] }).length) {
+          return;
+        }
+      } catch {
+        // Ignore if layer is not yet initialized
+      }
+      const feat = e.features?.[0];
+      if (!feat) return;
+      const p = feat.properties || {};
+      const tmrt = Number(p.est_tmrt_c ?? 0).toFixed(1);
+      const shade = Number(p.shade_pct ?? 0);
+      const laneTitle = p.role === 'fastest_direct' ? 'Fastest Direct Lane' : 'Safe Route Lane';
+      const heatTone = Number(p.est_tmrt_c ?? 0) >= 50 ? 'text-rose-400' : 'text-amber-300';
+      new maplibregl.Popup({ offset: 10 })
+        .setLngLat(e.lngLat)
+        .setHTML(
+          `<div class="text-xs">
+            <div class="font-bold text-slate-100">${p.street_name || 'Street segment'}</div>
+            <div class="text-[10px] text-slate-400">${laneTitle}</div>
+            <div class="mt-1 font-mono ${heatTone}">Est. T_mrt: ${tmrt}°C</div>
+            <div class="text-[10px] text-emerald-300">Tree/Canopy Shade: ${shade}%</div>
+          </div>`
+        )
+        .addTo(map);
+    };
+
+    map.on('click', 'safe-heat-segments-line', handleLaneClick);
+    map.on('click', 'fastest-heat-segments-line', handleLaneClick);
+    ['safe-heat-segments-line', 'fastest-heat-segments-line'].forEach((layerId) => {
+      map.on('mouseenter', layerId, () => {
+        if (!pickModeRef.current) map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', layerId, () => {
+        map.getCanvas().style.cursor = pickModeRef.current ? 'crosshair' : '';
+      });
     });
 
     map.on('click', (e) => {
@@ -359,16 +460,20 @@ export default function ThermalMap({
 
     const applyRoutes = () => {
       const fastestFeat = routeData?.routes?.fastest_direct?.geojson;
+      const fastestHeat = routeData?.routes?.fastest_direct?.thermal_segments_geojson;
       const coolestFeat = routeData?.routes?.coolest_direct?.geojson;
       const safeFeat = routeData?.routes?.safe_route?.geojson;
+      const safeHeat = routeData?.routes?.safe_route?.thermal_segments_geojson;
 
       map.getSource('fastest-route')?.setData(fastestFeat || { type: 'FeatureCollection', features: [] });
+      map.getSource('fastest-heat-segments')?.setData(fastestHeat || { type: 'FeatureCollection', features: [] });
       map.getSource('coolest-route')?.setData(
         routeData?.selected_pitstops?.length && !routeData?.triage_override
           ? coolestFeat
           : { type: 'FeatureCollection', features: [] }
       );
       map.getSource('safe-route')?.setData(safeFeat || { type: 'FeatureCollection', features: [] });
+      map.getSource('safe-heat-segments')?.setData(safeHeat || { type: 'FeatureCollection', features: [] });
 
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
@@ -454,10 +559,13 @@ export default function ThermalMap({
             new maplibregl.Popup({ offset: 16 }).setHTML(
               `<div class="text-xs max-w-[220px]">
                 <div class="font-bold ${isTriage ? 'text-rose-300' : 'text-cyan-300'}">${
-                  isTriage ? 'Emergency Nearest AC / Medical Shelter' : `Mandatory 5-Min Cooling Stop #${idx + 1}`
+                  isTriage
+                    ? 'Emergency Nearest AC / Medical Shelter'
+                    : `Mandatory ${routeData?.stop_duration_min || 5}-Min Cooling Stop #${idx + 1}`
                 }</div>
                 <div class="font-semibold text-white mt-0.5">${p.name}</div>
                 <div class="text-slate-300">${p.category_label}</div>
+                ${p.seating_label ? `<div class="text-[10px] text-amber-200 mt-0.5">${p.seating_label}</div>` : ''}
                 <div class="font-mono text-emerald-300 mt-1">Core Temp Recovery: -${Number(p.cooling_drop_c).toFixed(2)}°C</div>
                 ${p.pitstop_rationale ? `<div class="mt-1 text-[10px] text-cyan-100/90 leading-snug">${p.pitstop_rationale}</div>` : ''}
               </div>`
@@ -503,10 +611,20 @@ export default function ThermalMap({
         walkerSafeRef.current = { marker, ...els };
       }
 
-      if (simState.fast?.lngLat) {
+      const fPos = simState.fast?.lngLat;
+      const sPos = simState.safe?.lngLat;
+      const walkersClose =
+        fPos &&
+        sPos &&
+        Math.hypot((fPos[0] - sPos[0]) * 111000, (fPos[1] - sPos[1]) * 111000) < 75;
+
+      if (fPos) {
         const f = simState.fast;
         const wf = walkerFastRef.current;
-        wf.marker.setLngLat(f.lngLat);
+        wf.marker.setLngLat(fPos);
+        wf.marker.setOffset([0, 0]);
+        wf.marker.getElement().style.zIndex = walkersClose ? '18' : '20';
+        wf.pill.style.transform = walkersClose ? 'translateY(-24px)' : '';
         wf.pill.textContent = f.breached
           ? `Direct: ${f.tcoreC.toFixed(1)}°C BREACH!`
           : `Direct: ${f.tcoreC.toFixed(1)}°C`;
@@ -515,12 +633,16 @@ export default function ThermalMap({
           : 'mb-1 whitespace-nowrap rounded-full border border-rose-400/80 bg-slate-950/95 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300 shadow-lg';
       }
 
-      if (simState.safe?.lngLat) {
+      if (sPos) {
         const s = simState.safe;
         const ws = walkerSafeRef.current;
-        ws.marker.setLngLat(s.lngLat);
+        ws.marker.setLngLat(sPos);
+        ws.marker.setOffset([0, 0]);
+        ws.marker.getElement().style.zIndex = '22';
         if (s.isCoolingStop) {
-          ws.pill.textContent = `❄ Cooling 5m: ${s.tcoreC.toFixed(1)}°C`;
+          const remSec = Math.max(0, Math.round((s.coolingRemainingMin || 0) * 60));
+          const remMinStr = `${Math.floor(remSec / 60)}:${String(remSec % 60).padStart(2, '0')}`;
+          ws.pill.textContent = `❄ Cool ${remMinStr} · ${s.tcoreC.toFixed(1)}°C`;
           ws.pill.className =
             'mb-1 whitespace-nowrap rounded-full border border-cyan-300 bg-cyan-950/95 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-200 shadow-lg animate-pulse';
           ws.dot.textContent = '❄';
@@ -677,19 +799,27 @@ export default function ThermalMap({
       </div>
 
       {/* Floating Legend (bottom-left above dock on sm+ so top picker and walk bar stay clear) */}
-      <div className="pointer-events-none absolute bottom-[68px] left-3 hidden max-w-[230px] flex-col gap-1 rounded-xl border border-slate-700/80 bg-slate-950/88 px-3 py-2 text-[11px] backdrop-blur-md sm:flex">
+      <div className="pointer-events-none absolute bottom-[68px] left-3 hidden max-w-[250px] flex-col gap-1 rounded-xl border border-slate-700/80 bg-slate-950/88 px-3 py-2 text-[11px] backdrop-blur-md sm:flex">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-1 w-5 rounded bg-emerald-400" />
-          <span className="font-medium text-emerald-200">Safe Pitstop Route</span>
+          <span className="inline-block h-2 w-5 rounded-full bg-gradient-to-r from-red-200 via-red-500 to-red-900 ring-2 ring-emerald-500/70" />
+          <span className="font-medium text-rose-100">Safe Route (Est. T_mrt)</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-rose-500" />
-          <span className="text-rose-200">Fastest (Unmitigated)</span>
+          <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-red-500" />
+          <span className="text-rose-200">Fastest Direct (Est. T_mrt)</span>
+        </div>
+        <div className="mt-0.5 flex flex-col gap-0.5 border-t border-slate-800 pt-1">
+          <div className="h-1.5 w-full rounded-full bg-gradient-to-r from-red-200 via-red-500 to-red-900" />
+          <div className="flex justify-between text-[9px] font-mono text-slate-300">
+            <span>36°C Shaded</span>
+            <span>46°C</span>
+            <span>56°C+ Hot</span>
+          </div>
         </div>
         {routeData?.selected_pitstops?.length > 0 && !routeData?.triage_override && (
           <div className="flex items-center gap-2">
-            <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-amber-400" />
-            <span className="text-amber-200">Shade-Only Direct (Breaches)</span>
+            <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-rose-400" />
+            <span className="text-rose-200">Shade-Only Direct (Breaches)</span>
           </div>
         )}
         <div className="mt-0.5 flex items-center gap-2.5 border-t border-slate-800 pt-1 text-[10px] text-slate-300">
@@ -761,7 +891,7 @@ export default function ThermalMap({
           </div>
 
           <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 p-0.5 font-mono text-[10px]">
-            {[2, 5, 10].map((spd) => (
+            {[1, 2, 5, 10].map((spd) => (
               <button
                 key={spd}
                 type="button"

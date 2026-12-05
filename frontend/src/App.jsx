@@ -16,9 +16,9 @@ import {
 import {
   calculateThermalRoute,
   deleteBackendCorridor,
+  fetchFamilyAlerts,
   fetchMetadata,
   fetchPitstops,
-  fetchWardAlerts,
   getApiBase,
   locateAndPredict,
   reportPitstopStatus,
@@ -27,7 +27,7 @@ import {
 } from './api/client';
 import ControlPanel from './components/ControlPanel';
 import CoreTempChart from './components/CoreTempChart';
-import SmsAlertDrawer from './components/SmsAlertDrawer';
+import FamilyAlertDrawer from './components/FamilyAlertDrawer';
 import ThermalMap from './components/ThermalMap';
 import { getCurrentGpsPosition, speakAlert, triggerHapticAlert } from './utils/deviceFeatures';
 import { buildCumulativeCoords, stateAtTime } from './utils/simulation';
@@ -56,12 +56,12 @@ const MODE_BADGE = {
     icon: Snowflake,
   },
   thermal_desert_alert: {
-    label: 'THERMAL DESERT — PHC Surge',
+    label: 'CRITICAL HEAT — Family Alert',
     classes: 'border-rose-500/60 bg-rose-500/20 text-rose-200',
     icon: AlertOctagon,
   },
   emergency_shelter_triage: {
-    label: 'EMERGENCY TRIAGE — Nearest AC Shelter',
+    label: 'EMERGENCY TRIAGE — Shelter & Family Alert',
     classes: 'border-rose-500/80 bg-rose-500/25 text-rose-100',
     icon: AlertOctagon,
   },
@@ -80,32 +80,40 @@ export default function App() {
   const [cityId, setCityId] = useState('bengaluru');
   const [metadata, setMetadata] = useState(null);
   const [pitstops, setPitstops] = useState(null);
-  const [wardAlerts, setWardAlerts] = useState(null);
+  const [familyAlerts, setFamilyAlerts] = useState(null);
   const [customPresets, setCustomPresets] = useState(loadSavedPresets);
 
   const [selectedPresetId, setSelectedPresetId] = useState('jayanagar_hospital');
   const [origin, setOrigin] = useState({ lat: 12.9295, lon: 77.5801, label: 'Jayanagar Metro' });
   const [destination, setDestination] = useState({ lat: 12.9232, lon: 77.5926, label: 'BMTC Hospital' });
 
-  const [profileId, setProfileId] = useState('healthy_adult');
-  const [selectedMeds, setSelectedMeds] = useState([]);
+  const [profileId, setProfileId] = useState('elderly_cardiac');
+  const [selectedMeds, setSelectedMeds] = useState(['beta_blockers', 'diuretics']);
   const [preDehydrated, setPreDehydrated] = useState(false);
   const [heartRateBpm, setHeartRateBpm] = useState(null);
   const [symptoms, setSymptoms] = useState([]);
   const [hourOfDay, setHourOfDay] = useState(14.5);
   const [heatwaveMode, setHeatwaveMode] = useState(true);
+  const [pitstopMinutes, setPitstopMinutes] = useState(5);
   const [pickMode, setPickMode] = useState(null);
   const [gpsStatus, setGpsStatus] = useState('');
-  const [patientPhone, setPatientPhone] = useState(() => {
+  const [familyName, setFamilyName] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('thermal_emergency_contacts_v1') || '{}').patientPhone || '';
+      return JSON.parse(localStorage.getItem('thermal_family_contact_v2') || '{}').familyName || '';
     } catch {
       return '';
     }
   });
-  const [emergencyContact, setEmergencyContact] = useState(() => {
+  const [familyPhone, setFamilyPhone] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('thermal_emergency_contacts_v1') || '{}').emergencyContact || '';
+      return JSON.parse(localStorage.getItem('thermal_family_contact_v2') || '{}').familyPhone || '';
+    } catch {
+      return '';
+    }
+  });
+  const [patientPhone, setPatientPhone] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('thermal_family_contact_v2') || '{}').patientPhone || '';
     } catch {
       return '';
     }
@@ -114,13 +122,13 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem(
-        'thermal_emergency_contacts_v1',
-        JSON.stringify({ patientPhone, emergencyContact })
+        'thermal_family_contact_v2',
+        JSON.stringify({ familyName, familyPhone, patientPhone })
       );
     } catch {
       // ignore
     }
-  }, [patientPhone, emergencyContact]);
+  }, [familyName, familyPhone, patientPhone]);
 
   const [reportedClosedIds, setReportedClosedIds] = useState([]);
   const [routeRefreshNonce, setRouteRefreshNonce] = useState(0);
@@ -160,15 +168,15 @@ export default function App() {
     setInstallPromptEvent(null);
   }, [installPromptEvent]);
 
-  // Load city metadata, pitstops & ward alerts whenever cityId or server changes
+  // Load city metadata, pitstops & family alerts whenever cityId or server changes
   useEffect(() => {
     let active = true;
-    Promise.all([fetchMetadata(cityId, 14.5, true), fetchPitstops(cityId), fetchWardAlerts(cityId)])
+    Promise.all([fetchMetadata(cityId, 14.5, true), fetchPitstops(cityId), fetchFamilyAlerts(cityId)])
       .then(([meta, stops, alerts]) => {
         if (!active) return;
         setMetadata(meta);
         setPitstops(stops);
-        setWardAlerts(alerts);
+        setFamilyAlerts(alerts);
         setErrorMsg('');
         if (Array.isArray(meta.custom_corridors)) {
           setCustomPresets(meta.custom_corridors);
@@ -209,9 +217,11 @@ export default function App() {
         symptoms,
         hour_of_day: hourOfDay,
         heatwave_mode: heatwaveMode,
+        pitstop_minutes: pitstopMinutes,
         allow_live_fetch: true,
+        family_name: familyName,
+        family_phone: familyPhone,
         patient_phone: patientPhone,
-        emergency_contact: emergencyContact,
       },
       controller.signal
     )
@@ -224,8 +234,8 @@ export default function App() {
         setSimPlaying(false);
         setSimTimeMin(0);
         alertedEventsRef.current = { breach: false, cooling: false };
-        if (res.phc_alert) {
-          fetchWardAlerts(res.city_id || cityId).then((w) => active && setWardAlerts(w)).catch(() => {});
+        if (res.family_alert) {
+          fetchFamilyAlerts(res.city_id || cityId).then((w) => active && setFamilyAlerts(w)).catch(() => {});
         }
       })
       .catch((err) => {
@@ -250,8 +260,10 @@ export default function App() {
     symptoms,
     hourOfDay,
     heatwaveMode,
+    pitstopMinutes,
+    familyName,
+    familyPhone,
     patientPhone,
-    emergencyContact,
     routeRefreshNonce,
   ]);
 
@@ -327,6 +339,42 @@ export default function App() {
     }
   }, [simPlaying, simState, voiceEnabled]);
 
+  // Mid-walk / mid-run watch HR & stress spike emergency auto-reroute from current GPS
+  useEffect(() => {
+    if (!heartRateBpm || !simState?.safe?.lngLat || simTimeMin <= 0.25 || routeData?.triage_override) return;
+    const breachedStress = Boolean(routeData?.routes?.fastest_direct?.breached);
+    const hrSevere = routeData?.clinical_profile?.hr_severe_bpm ?? (profileId === 'athlete_runner' ? 175 : 130);
+    const hrStress = routeData?.clinical_profile?.hr_stress_bpm ?? (profileId === 'athlete_runner' ? 158 : 115);
+    if (heartRateBpm >= hrSevere || (heartRateBpm >= hrStress && breachedStress)) {
+      const [lon, lat] = simState.safe.lngLat;
+      setSimPlaying(false);
+      setOrigin({
+        lat: Number(lat.toFixed(6)),
+        lon: Number(lon.toFixed(6)),
+        label: profileId === 'athlete_runner' ? 'Live Runner GPS' : 'Live Walker GPS',
+      });
+      setSelectedPresetId('custom');
+      triggerHapticAlert(true);
+      if (voiceEnabled) {
+        const contactName = familyName.trim() || 'your family member';
+        speakAlert(
+          `Emergency heart rate ${heartRateBpm} beats per minute detected. Rerouting to nearest cooling shelter and notifying ${contactName}.`
+        );
+      }
+    }
+  }, [
+    heartRateBpm,
+    simTimeMin,
+    simState,
+    profileId,
+    familyName,
+    routeData?.clinical_profile?.hr_severe_bpm,
+    routeData?.clinical_profile?.hr_stress_bpm,
+    routeData?.triage_override,
+    routeData?.routes?.fastest_direct?.breached,
+    voiceEnabled,
+  ]);
+
   const handleTogglePlay = useCallback(() => {
     setSimPlaying((prev) => {
       if (!prev && simTimeMin >= simMaxMin - 0.05) {
@@ -385,14 +433,14 @@ export default function App() {
   }, [hourOfDay, heatwaveMode]);
 
   const handleReportPitstop = useCallback(
-    async (pitstop) => {
+    async (pitstop, status = 'unavailable', reason = 'Reported closed / water empty') => {
       if (!pitstop?.id) return;
       const targetCid = routeData?.city_id || cityId;
       try {
         await reportPitstopStatus(pitstop.id, {
           city_id: targetCid,
-          status: 'unavailable',
-          reason: 'Reported closed / water empty',
+          status,
+          reason,
         });
         setReportedClosedIds((prev) => [...new Set([...prev, pitstop.id])]);
         const updatedStops = await fetchPitstops(targetCid);
@@ -490,7 +538,7 @@ export default function App() {
   }, []);
 
   const handleToggleMed = useCallback((medId) => {
-    setProfileId((prev) => (prev === 'healthy_adult' ? 'custom' : prev));
+    setProfileId('elderly_cardiac');
     setSelectedMeds((prev) =>
       prev.includes(medId) ? prev.filter((id) => id !== medId) : [...prev, medId]
     );
@@ -532,7 +580,7 @@ export default function App() {
               Thermal-Battery & Pitstop Router
             </h1>
             <p className="hidden text-[11px] text-slate-400 sm:block">
-              Medication & HR-Aware Core Temp Routing · Verified Pitstops · 2G SMS & PHC Surge
+              Elderly Meds & Smartwatch Athlete Routing · Verified Pitstops · Closest Family Escalation
             </p>
           </div>
         </div>
@@ -656,20 +704,6 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              const p = metadata?.profiles?.find((x) => x.id === 'healthy_adult');
-              if (p) handleSelectProfile(p);
-            }}
-            className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-              profileId === 'healthy_adult'
-                ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-500/50'
-                : 'bg-slate-800 text-slate-300'
-            }`}
-          >
-            Healthy 25yo
-          </button>
-          <button
-            type="button"
-            onClick={() => {
               const p = metadata?.profiles?.find((x) => x.id === 'elderly_cardiac');
               if (p) handleSelectProfile(p);
             }}
@@ -680,6 +714,20 @@ export default function App() {
             }`}
           >
             Elderly + Meds
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const p = metadata?.profiles?.find((x) => x.id === 'athlete_runner');
+              if (p) handleSelectProfile(p);
+            }}
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+              profileId === 'athlete_runner'
+                ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/50'
+                : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            Athlete (Watch HR)
           </button>
         </div>
         {safeRoute && (
@@ -722,10 +770,14 @@ export default function App() {
             onChangeHour={setHourOfDay}
             heatwaveMode={heatwaveMode}
             onToggleHeatwave={setHeatwaveMode}
+            pitstopMinutes={pitstopMinutes}
+            onChangePitstopMinutes={setPitstopMinutes}
+            familyName={familyName}
+            onChangeFamilyName={setFamilyName}
+            familyPhone={familyPhone}
+            onChangeFamilyPhone={setFamilyPhone}
             patientPhone={patientPhone}
             onChangePatientPhone={setPatientPhone}
-            emergencyContact={emergencyContact}
-            onChangeEmergencyContact={setEmergencyContact}
             pickMode={pickMode}
             onChangePickMode={(m) => {
               setPickMode(m);
@@ -741,12 +793,12 @@ export default function App() {
             <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500 bg-rose-600/20 px-3 py-2 text-xs font-semibold text-rose-100">
               <span className="min-w-[200px] flex-1">{routeData.emergency_warning}</span>
               <div className="flex shrink-0 items-center gap-1.5">
-                {routeData?.emergency_sos_sms && (
+                {routeData?.family_alert?.family_phone && (
                   <a
-                    href={routeData.emergency_sos_sms.sms_href}
+                    href={`tel:${routeData.family_alert.family_phone}`}
                     className="rounded-md border border-amber-400/70 bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400"
                   >
-                    SOS 2G SMS ({routeData.emergency_sos_sms.char_count}c)
+                    Call {routeData.family_alert.family_member_name || 'Family'}
                   </a>
                 )}
                 <a
@@ -800,15 +852,17 @@ export default function App() {
             />
           </div>
 
-          {/* Bottom Telemetry & 2G SMS Dock */}
+          {/* Bottom Telemetry & Closest Family Alert Dock */}
           <div className={`${mobileTab === 'telemetry' ? 'grid' : 'hidden'} min-h-[245px] grid-cols-1 gap-3 lg:grid xl:grid-cols-[1.25fr_1fr]`}>
             <CoreTempChart routeData={routeData} simState={simState} />
-            <SmsAlertDrawer
+            <FamilyAlertDrawer
               routeData={routeData}
-              wardAlerts={wardAlerts}
+              familyAlerts={familyAlerts}
               cityId={routeData?.city_id || cityId}
-              onRefreshWardAlerts={() =>
-                fetchWardAlerts(routeData?.city_id || cityId).then(setWardAlerts).catch(() => {})
+              familyName={familyName}
+              familyPhone={familyPhone}
+              onRefreshFamilyAlerts={() =>
+                fetchFamilyAlerts(routeData?.city_id || cityId).then(setFamilyAlerts).catch(() => {})
               }
               onReportPitstop={handleReportPitstop}
               reportedClosedIds={reportedClosedIds}
@@ -854,7 +908,7 @@ export default function App() {
           }`}
         >
           <BarChart3 className="h-4 w-4" aria-hidden="true" />
-          <span>T_core & SMS</span>
+          <span>T_core & Family</span>
         </button>
       </nav>
     </div>

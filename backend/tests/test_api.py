@@ -1,4 +1,4 @@
-"""Comprehensive QA test suite covering routing, clinical monotonicity, SMS GSM-7, weather fallback, caching, and SSRF."""
+"""Comprehensive QA test suite covering Elderly+Meds & Athlete Watch profiles, Family Alerts, Est. T_mrt, weather fallback, caching, and SSRF."""
 
 from __future__ import annotations
 
@@ -17,7 +17,6 @@ from main import app  # noqa: E402
 
 def test_out_of_area_invalid_and_unknown_ids():
     with TestClient(app) as client:
-        # Out-of-area coordinates -> 400
         r_out = client.post(
             "/api/route",
             json={
@@ -28,7 +27,6 @@ def test_out_of_area_invalid_and_unknown_ids():
         )
         assert r_out.status_code == 400
 
-        # Invalid latitude -> 422
         r_422 = client.post(
             "/api/route",
             json={
@@ -39,11 +37,9 @@ def test_out_of_area_invalid_and_unknown_ids():
         )
         assert r_422.status_code == 422
 
-        # Unknown city_id -> 404
         assert client.get("/api/health?city_id=atlantis").status_code == 404
         assert client.get("/api/metadata?city_id=atlantis").status_code == 404
 
-        # Unknown pitstop_id -> 404
         assert (
             client.post(
                 "/api/pitstops/nonexistent_stop_999/report",
@@ -52,7 +48,6 @@ def test_out_of_area_invalid_and_unknown_ids():
             == 404
         )
 
-        # Start == destination -> 400 (no crash)
         same = client.post(
             "/api/route",
             json={
@@ -64,11 +59,14 @@ def test_out_of_area_invalid_and_unknown_ids():
         assert same.status_code == 400
 
 
-def test_same_route_different_profiles_and_monotonic_risk():
+def test_elderly_meds_vs_athlete_watch_profiles():
     with TestClient(app) as client:
-        p0 = client.get("/api/metadata?city_id=bengaluru").json()["presets"][0]
+        meta = client.get("/api/metadata?city_id=bengaluru").json()
+        profile_ids = [p["id"] for p in meta["profiles"]]
+        assert profile_ids == ["elderly_cardiac", "athlete_runner"]
+        p0 = meta["presets"][0]
 
-        def run_prof(profile_id: str, meds: list[str], pre_dehyd: bool = False):
+        def run_prof(profile_id: str, meds: list[str], pre_dehyd: bool = False, hr: int | None = None):
             return client.post(
                 "/api/route",
                 json={
@@ -78,64 +76,76 @@ def test_same_route_different_profiles_and_monotonic_risk():
                     "profile_id": profile_id,
                     "medications": meds,
                     "pre_dehydrated": pre_dehyd,
+                    "heart_rate_bpm": hr,
                     "hour_of_day": 14.5,
                     "heatwave_mode": True,
                 },
             ).json()
 
-        r_healthy = run_prof("healthy_adult", [])
-        r_bb = run_prof("custom", ["beta_blockers"])
+        r_athlete_normal = run_prof("athlete_runner", [], hr=145)
+        r_elderly_nomed = run_prof("elderly_cardiac", [])
         r_bb_diu = run_prof("elderly_cardiac", ["beta_blockers", "diuretics"])
         r_bb_diu_dehyd = run_prof("elderly_cardiac", ["beta_blockers", "diuretics"], pre_dehyd=True)
 
-        assert r_healthy["mode_used"] == "direct_safe"
-        assert r_bb_diu["mode_used"] in ("pitstop_rescue", "double_pitstop_rescue")
+        # Normal aerobic run at 145 bpm must NOT falsely abort to emergency triage
+        assert r_athlete_normal["triage_override"] is False
+        assert r_athlete_normal["clinical_profile"]["hr_severe_bpm"] == 175
+        assert r_athlete_normal["clinical_profile"]["preferred_pitstops"][0] == "water_kiosk"
 
-        # Monotonic unmitigated thermal strain
+        # Elderly + meds needs pitstop rescue & escalates thermal load monotonically
+        assert r_bb_diu["mode_used"] in ("pitstop_rescue", "double_pitstop_rescue")
         assert (
-            r_healthy["routes"]["fastest_direct"]["peak_tcore_c"]
-            <= r_bb["routes"]["fastest_direct"]["peak_tcore_c"]
+            r_elderly_nomed["routes"]["fastest_direct"]["peak_tcore_c"]
             <= r_bb_diu["routes"]["fastest_direct"]["peak_tcore_c"]
             <= r_bb_diu_dehyd["routes"]["fastest_direct"]["peak_tcore_c"]
         )
         assert r_bb_diu["travel_advisory"] is not None
-        assert r_healthy["travel_advisory"] is None
+
+        # Athlete critical HR >= 175 triggers emergency shelter triage + family alert
+        r_athlete_crit = run_prof("athlete_runner", [], hr=178)
+        assert r_athlete_crit["mode_used"] == "emergency_shelter_triage"
+        assert r_athlete_crit["triage_override"] is True
+        assert r_athlete_crit["emergency_reason"] == "severe_heart_rate"
+        assert r_athlete_crit["family_alert"]["severity"] == "EMERGENCY_FAMILY_TRIAGE"
 
 
-def test_sms_non_ascii_gsm7_and_emergency_symptoms():
+def test_emergency_symptoms_and_family_triage():
     with TestClient(app) as client:
         p0 = client.get("/api/metadata?city_id=bengaluru").json()["presets"][0]
         r = client.post(
             "/api/route",
             json={
                 "city_id": "bengaluru",
-                "origin": {**p0["origin"], "label": "ಜಯನಗರ Metro 🚇"},
-                "destination": {**p0["destination"], "label": "जयदेव Hospital 🏥"},
+                "origin": {**p0["origin"], "label": "Jayanagar Metro"},
+                "destination": {**p0["destination"], "label": "BMTC Hospital"},
                 "profile_id": "elderly_cardiac",
                 "medications": ["beta_blockers", "diuretics"],
                 "symptoms": ["stopped_sweating", "dizziness"],
-                "heart_rate_bpm": 126,
+                "heart_rate_bpm": 124,
                 "hour_of_day": 14.5,
                 "heatwave_mode": True,
+                "family_name": "Meera (Daughter)",
+                "family_phone": "+91 99001-12233",
+                "patient_phone": "+91 98450-12345",
             },
         )
         assert r.status_code == 200
         d = r.json()
-        sms = d["sms"]
-        assert sms["char_count"] <= 160
-        assert sms["encoding"] == "GSM-7"
-        assert sms["sms_text"].isascii()
-        assert "SOS HEAT TRIAGE" in sms["sms_text"]
-        assert "108" in sms["sms_text"]
         assert d["clinical_profile"]["safe_tcore_c"] == 37.9
         assert d["mode_used"] == "emergency_shelter_triage"
         assert d["triage_override"] is True
         assert len(d["selected_pitstops"]) == 1
         assert d["destination_snapped"]["node_id"] == int(d["selected_pitstops"][0]["node_id"])
-        assert d["phc_alert"] is not None
-        assert d["phc_alert"]["severity"] == "ACUTE_HEATSTROKE_TRIAGE"
-        assert d["emergency_warning"] is not None
-        assert "108" in d["emergency_warning"]
+
+        fam = d["family_alert"]
+        assert fam is not None
+        assert fam["severity"] == "EMERGENCY_FAMILY_TRIAGE"
+        assert fam["family_member_name"] == "Meera (Daughter)"
+        assert fam["family_phone"] == "+919900112233"
+        assert fam["tel_href"] == "tel:+919900112233"
+        assert "maps.google.com/?q=" in fam["patient_location"]["maps_url"]
+        assert fam["nearest_safe_stop"]["name"] == d["selected_pitstops"][0]["name"]
+        assert "Meera (Daughter)" in d["emergency_warning"]
 
 
 def test_night_zero_solar_and_open_meteo_fallback():
@@ -168,7 +178,7 @@ def test_night_zero_solar_and_open_meteo_fallback():
         assert r_night["routes"]["fastest_direct"]["breached"] is False
 
 
-def test_pitstop_blacklist_all_closed_thermal_desert_and_cache_invalidation():
+def test_pitstop_blacklist_and_cache_invalidation():
     with TestClient(app) as client:
         p0 = client.get("/api/metadata?city_id=ahmedabad").json()["presets"][0]
         r1 = client.post(
@@ -186,7 +196,6 @@ def test_pitstop_blacklist_all_closed_thermal_desert_and_cache_invalidation():
         assert r1["selected_pitstops"]
         stop_id = r1["selected_pitstops"][0]["id"]
 
-        # Blacklist selected pitstop (idempotent repeat + cache invalidation)
         assert (
             client.post(
                 f"/api/pitstops/{stop_id}/report",
@@ -210,7 +219,6 @@ def test_pitstop_blacklist_all_closed_thermal_desert_and_cache_invalidation():
         if r2["selected_pitstops"]:
             assert r2["selected_pitstops"][0]["id"] != stop_id
 
-        # Restore pitstop cleanly
         assert (
             client.post(
                 f"/api/pitstops/{stop_id}/report",
@@ -230,12 +238,11 @@ def test_webhook_ssrf_blocked_and_lru_eviction_concurrency():
             "ftp://example.com/file",
         ]:
             resp = client.post(
-                "/api/ward-alerts/dispatch",
+                "/api/family-alerts/dispatch",
                 json={"webhook_url": bad_url, "city_id": "bengaluru", "alert_payload": {"severity": "WATCH"}},
             )
             assert resp.status_code == 400, f"SSRF not blocked for {bad_url}"
 
-        # Concurrent route calls under TestClient
         p0 = client.get("/api/metadata?city_id=bengaluru").json()["presets"][0]
         payload = {
             "city_id": "bengaluru",
@@ -248,7 +255,6 @@ def test_webhook_ssrf_blocked_and_lru_eviction_concurrency():
             results = list(pool.map(lambda _: client.post("/api/route", json=payload).status_code, range(6)))
         assert all(code == 200 for code in results)
 
-    # Verify bounded LRU eviction at max_size=512
     lru = RouteLRUCache(max_size=512, ttl_seconds=900)
     for i in range(520):
         lru.set(f"k_{i}", {"i": i})
@@ -263,7 +269,6 @@ def test_locate_predict_live_area_and_cross_city_auto_switch():
     from shapely.geometry import Point
 
     with TestClient(app) as client:
-        # 1) Cross-city auto-switch: Ahmedabad coords passed with city_id='bengaluru'
         ahm_p0 = client.get("/api/metadata?city_id=ahmedabad").json()["presets"][0]
         r_switch = client.post(
             "/api/route",
@@ -271,13 +276,13 @@ def test_locate_predict_live_area_and_cross_city_auto_switch():
                 "city_id": "bengaluru",
                 "origin": ahm_p0["origin"],
                 "destination": ahm_p0["destination"],
-                "profile_id": "healthy_adult",
+                "profile_id": "elderly_cardiac",
+                "medications": [],
             },
         )
         assert r_switch.status_code == 200
         assert r_switch.json()["city_id"] == "ahmedabad"
 
-        # 2) >6 km span with allow_live_fetch=True rejected cleanly (400)
         r_far = client.post(
             "/api/route",
             json={
@@ -290,7 +295,6 @@ def test_locate_predict_live_area_and_cross_city_auto_switch():
         assert r_far.status_code == 400
         assert "6 km" in r_far.json()["detail"]
 
-        # 3) Locate-and-predict inside pre-cached Bengaluru
         loc_in = client.post(
             "/api/locate-and-predict",
             json={"lat": 12.9295, "lon": 77.5801, "label": "My GPS"},
@@ -301,7 +305,6 @@ def test_locate_predict_live_area_and_cross_city_auto_switch():
         assert loc_data["live_area"] is False
         assert loc_data["destination"]["lat"] != loc_data["origin"]["lat"]
 
-        # 4) Locate-and-predict + live routing outside cached zones (mocked Overpass -> real graph pipeline)
         G_live = nx.MultiDiGraph(crs="EPSG:4326")
         base_lat, base_lon = 12.9009, 77.5193
         for idx in range(12):
@@ -345,7 +348,6 @@ def test_locate_predict_live_area_and_cross_city_auto_switch():
             live_cid = lo["city_id"]
             assert live_cid.startswith("live_")
 
-            # Route on the live area, fetch municipal bottlenecks, and report a pitstop closed
             r_live = client.post(
                 "/api/route",
                 json={
@@ -361,7 +363,7 @@ def test_locate_predict_live_area_and_cross_city_auto_switch():
             rd = r_live.json()
             assert rd["live_area"] is True
             assert rd["pitstops_geojson"] is not None
-            assert client.get(f"/api/ward-alerts?city_id={live_cid}").status_code == 200
+            assert client.get(f"/api/family-alerts?city_id={live_cid}").status_code == 200
 
             if lo["pitstops"]["features"]:
                 pid = lo["pitstops"]["features"][0]["properties"]["id"]
@@ -373,7 +375,6 @@ def test_locate_predict_live_area_and_cross_city_auto_switch():
                     == 200
                 )
 
-        # 5) Offline geocode fallback returns empty list cleanly without 500
         with patch("main.httpx.Client") as mock_geo:
             mock_geo.return_value.__enter__.return_value.get.side_effect = TimeoutError("Offline")
             geo = client.get("/api/geocode?q=Jayanagar")
@@ -381,20 +382,18 @@ def test_locate_predict_live_area_and_cross_city_auto_switch():
             assert geo.json()["offline"] is True
 
 
-def test_phc_auto_trigger_dedup_background_webhook_and_failures():
+def test_family_auto_trigger_dedup_background_webhook_and_failures():
     import sqlite3
-    from engine.phc_store import DB_PATH
+    from engine.family_store import DB_PATH
 
     with TestClient(app) as client:
-        # Clear recent bengaluru alerts so cooldown starts fresh
         with sqlite3.connect(DB_PATH) as conn:
-            conn.execute("DELETE FROM phc_alerts WHERE city_id = 'bengaluru'")
+            conn.execute("DELETE FROM family_alerts WHERE city_id = 'bengaluru'")
             conn.commit()
 
-        # SSRF guard also blocks private URLs in /api/ward-alerts/config
         assert (
             client.post(
-                "/api/ward-alerts/config",
+                "/api/family-alerts/config",
                 json={"webhook_url": "http://127.0.0.1:8080/hook", "auto_dispatch_enabled": True},
             ).status_code
             == 400
@@ -402,20 +401,19 @@ def test_phc_auto_trigger_dedup_background_webhook_and_failures():
 
         p0 = client.get("/api/metadata?city_id=bengaluru").json()["presets"][0]
 
-        # 1) Safe route triggers ZERO PHC alerts (no false alarm)
         safe_res = client.post(
             "/api/route",
             json={
                 "city_id": "bengaluru",
                 "origin": p0["origin"],
                 "destination": p0["destination"],
-                "profile_id": "healthy_adult",
+                "profile_id": "elderly_cardiac",
+                "medications": [],
                 "hour_of_day": 14.5,
             },
         ).json()
-        assert safe_res["phc_alert"] is None
+        assert safe_res["family_alert"] is None
 
-        # 2) Arm public auto-webhook & verify automated self-trigger on elderly cardiac breach
         fake_dns = [(2, 1, 6, "", ("93.184.216.34", 443))]
         with (
             patch("main.socket.getaddrinfo", return_value=fake_dns),
@@ -425,8 +423,13 @@ def test_phc_auto_trigger_dedup_background_webhook_and_failures():
             mock_http.return_value.__enter__.return_value.post.return_value.status_code = 200
 
             cfg_resp = client.post(
-                "/api/ward-alerts/config",
-                json={"webhook_url": "https://ntfy.sh/thermalroute_qa_test", "auto_dispatch_enabled": True},
+                "/api/family-alerts/config",
+                json={
+                    "family_name": "Arjun (Son)",
+                    "family_phone": "+919845099887",
+                    "webhook_url": "https://ntfy.sh/thermalroute_family_qa",
+                    "auto_dispatch_enabled": True,
+                },
             )
             assert cfg_resp.status_code == 200
 
@@ -442,13 +445,12 @@ def test_phc_auto_trigger_dedup_background_webhook_and_failures():
                     "heatwave_mode": True,
                 },
             ).json()
-            assert r1["phc_alert"] is not None
-            assert r1["phc_alert"]["auto_triggered"] is True
-            assert r1["phc_alert"]["dispatch_mode"] == "auto_webhook_queued"
-            assert r1["phc_alert"]["deduplicated"] is False
+            assert r1["family_alert"] is not None
+            assert r1["family_alert"]["family_member_name"] == "Arjun (Son)"
+            assert r1["family_alert"]["dispatch_mode"] == "auto_family_webhook_queued"
+            assert r1["family_alert"]["deduplicated"] is False
             assert mock_http.return_value.__enter__.return_value.post.called
 
-            # 3) Immediate repeat on same corridor (bypassing route cache via 5m origin jitter) is deduplicated
             r2 = client.post(
                 "/api/route",
                 json={
@@ -461,11 +463,10 @@ def test_phc_auto_trigger_dedup_background_webhook_and_failures():
                     "heatwave_mode": True,
                 },
             ).json()
-            assert r2["phc_alert"] is not None
-            assert r2["phc_alert"]["deduplicated"] is True
-            assert r2["phc_alert"]["dispatch_mode"] == "deduplicated_cooldown"
+            assert r2["family_alert"] is not None
+            assert r2["family_alert"]["deduplicated"] is True
+            assert r2["family_alert"]["dispatch_mode"] == "deduplicated_cooldown"
 
-        # 4) Webhook failure during acute emergency triage never crashes /api/route
         with (
             patch("main.socket.getaddrinfo", return_value=fake_dns),
             patch("main.httpx.Client") as mock_fail,
@@ -483,98 +484,26 @@ def test_phc_auto_trigger_dedup_background_webhook_and_failures():
                 },
             )
             assert r_triage.status_code == 200
-            assert r_triage.json()["phc_alert"]["severity"] == "ACUTE_HEATSTROKE_TRIAGE"
-            assert "failed safely" in client.get("/api/ward-alerts/config").json()["last_dispatch_status"].lower()
+            assert r_triage.json()["family_alert"]["severity"] == "EMERGENCY_FAMILY_TRIAGE"
+            assert "failed" in client.get("/api/family-alerts/config").json()["last_dispatch_status"].lower()
 
-        # Reset test webhook config cleanly
-        client.post("/api/ward-alerts/config", json={"webhook_url": "", "auto_dispatch_enabled": True})
-
-
-def test_two_way_inbound_sms_help_disambig_and_rate_limit():
-    import os
-
-    with TestClient(app) as client:
-        # 1) HELP command
-        h = client.post("/api/sms/inbound", json={"sender": "+919900112233", "body": "HELP"}).json()
-        assert h["status"] == "help"
-        assert h["char_count"] <= 160
-        assert h["encoding"] == "GSM-7"
-
-        # 2) Direct elderly route via 2-way SMS
-        r_direct = client.post(
-            "/api/sms/inbound",
-            json={"sender": "+919900112233", "body": "ROUTE JAYANAGAR METRO, BMTC HOSP, E"},
-        ).json()
-        assert r_direct["status"] == "routed"
-        assert r_direct["mode_used"] in ("pitstop_rescue", "double_pitstop_rescue")
-        assert r_direct["char_count"] <= 160
-        assert r_direct["reply_text"].isascii()
-        assert "108" in r_direct["reply_text"]
-
-        # 3) Ambiguous start token triggers 1/2 disambiguation, then '1' completes route
-        r_ambig = client.post(
-            "/api/sms/inbound",
-            json={"sender": "+919900445566", "body": "ROUTE JAYANAGAR, BMTC HOSP, E"},
-        ).json()
-        if r_ambig["status"] == "disambiguate":
-            assert "1 " in r_ambig["reply_text"] and "2 " in r_ambig["reply_text"]
-            r_pick = client.post(
-                "/api/sms/inbound",
-                json={"sender": "+919900445566", "body": "1"},
-            ).json()
-            assert r_pick["status"] == "routed"
-            assert r_pick["char_count"] <= 160
-
-        # 4) Gateway signature check when SMS_WEBHOOK_SECRET is configured
-        with patch.dict(os.environ, {"SMS_WEBHOOK_SECRET": "topsecret123"}):
-            bad_sig = client.post(
-                "/api/sms/inbound",
-                json={"sender": "+919900778899", "body": "HELP"},
-                headers={"X-SMS-Webhook-Secret": "wrong"},
-            )
-            assert bad_sig.status_code == 403
-            ok_sig = client.post(
-                "/api/sms/inbound",
-                json={"sender": "+919900778899", "body": "HELP"},
-                headers={"X-SMS-Webhook-Secret": "topsecret123"},
-            )
-            assert ok_sig.status_code == 200
-
-        # 5) Rate limit enforced (>12 per 60s -> 429)
-        codes = [
-            client.post("/api/sms/inbound", json={"sender": "spam_number", "body": "HELP"}).status_code
-            for _ in range(14)
-        ]
-        assert codes[-1] == 429
+        client.post(
+            "/api/family-alerts/config",
+            json={"family_name": "", "family_phone": "", "webhook_url": "", "auto_dispatch_enabled": True},
+        )
 
 
-def test_phc_patient_location_contact_masking_and_sos_sms():
+def test_hr_stress_emergency_reroute_seating_tmrt_and_sqlite_resilience():
     import sqlite3
-    from engine.phc_store import DB_PATH
 
     with TestClient(app) as client:
-        with sqlite3.connect(DB_PATH) as conn:
-            conn.execute("DELETE FROM phc_alerts WHERE city_id = 'bengaluru'")
-            conn.commit()
-
         p0 = client.get("/api/metadata?city_id=bengaluru").json()["presets"][0]
 
-        # 1) Safe route produces NO emergency SOS SMS
-        safe = client.post(
-            "/api/route",
-            json={
-                "city_id": "bengaluru",
-                "origin": p0["origin"],
-                "destination": p0["destination"],
-                "profile_id": "healthy_adult",
-                "patient_phone": "+919845012345",
-                "emergency_contact": "+919900112233",
-            },
-        ).json()
-        assert safe["emergency_sos_sms"] is None
+        stops = client.get("/api/pitstops?city_id=bengaluru").json()["features"]
+        assert "has_seating" in stops[0]["properties"]
+        assert "seating_label" in stops[0]["properties"]
 
-        # 2) Danger route populates patient GPS, clinical snapshot, ICE contact & 160-char SOS SMS
-        danger = client.post(
+        r3 = client.post(
             "/api/route",
             json={
                 "city_id": "bengaluru",
@@ -582,35 +511,84 @@ def test_phc_patient_location_contact_masking_and_sos_sms():
                 "destination": p0["destination"],
                 "profile_id": "elderly_cardiac",
                 "medications": ["beta_blockers", "diuretics"],
-                "symptoms": ["stopped_sweating"],
-                "heart_rate_bpm": 128,
-                "hour_of_day": 14.5,
-                "patient_phone": "+91 98450-12345",
-                "emergency_contact": "+91 99001-12233",
+                "pitstop_minutes": 3.0,
             },
         ).json()
+        r8 = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": p0["origin"],
+                "destination": p0["destination"],
+                "profile_id": "elderly_cardiac",
+                "medications": ["beta_blockers", "diuretics"],
+                "pitstop_minutes": 8.0,
+            },
+        ).json()
+        assert r3["stop_duration_min"] == 3.0
+        assert r8["stop_duration_min"] == 8.0
+        assert r8["selected_pitstops"][0]["cooling_drop_c"] > r3["selected_pitstops"][0]["cooling_drop_c"]
 
-        sos = danger["emergency_sos_sms"]
-        assert sos is not None
-        assert sos["char_count"] <= 160
-        assert sos["encoding"] == "GSM-7"
-        assert sos["sms_text"].isascii()
-        assert sos["recipient_phone"] == "+919900112233"
-        assert sos["sms_href"].startswith("sms:+919900112233?body=")
-        assert "108" in sos["sms_text"] or "9845012345" in sos["sms_text"]
-        assert "12.9" in sos["sms_text"]
+        fast_segs = r8["routes"]["fastest_direct"]["thermal_segments_geojson"]["features"]
+        safe_segs = r8["routes"]["safe_route"]["thermal_segments_geojson"]["features"]
+        assert len(fast_segs) > 0 and len(safe_segs) > 0
+        env_temp = r8["environment"]["temperature_c"]
+        assert all(f["properties"]["est_tmrt_c"] >= env_temp for f in fast_segs)
+        assert r8["routes"]["safe_route"]["avg_tmrt_c"] <= r8["routes"]["fastest_direct"]["avg_tmrt_c"]
 
-        phc = danger["phc_alert"]
-        assert phc["patient_location"]["lat"] == round(p0["origin"]["lat"], 5)
-        assert "maps.google.com/?q=" in phc["patient_location"]["maps_url"]
-        assert phc["patient_snapshot"]["heart_rate_bpm"] == 128
-        assert "stopped_sweating" in phc["patient_snapshot"]["symptoms"]
-        assert phc["emergency_contact"] == "+919900112233"
+        s0_id = r3["selected_pitstops"][0]["id"]
+        assert (
+            client.post(
+                f"/api/pitstops/{s0_id}/report",
+                json={"city_id": "bengaluru", "status": "no_seats", "reason": "Full"},
+            ).status_code
+            == 200
+        )
+        r_seat = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": p0["origin"],
+                "destination": p0["destination"],
+                "profile_id": "elderly_cardiac",
+                "medications": ["beta_blockers", "diuretics"],
+            },
+        ).json()
+        if r_seat["selected_pitstops"]:
+            assert r_seat["selected_pitstops"][0]["id"] != s0_id
+        client.post(f"/api/pitstops/{s0_id}/report", json={"city_id": "bengaluru", "status": "available"})
 
-        # 3) Public /api/ward-alerts masks raw phone numbers in stored list
-        ward = client.get("/api/ward-alerts?city_id=bengaluru").json()
-        assert ward["alerts"]
-        stored_alert = ward["alerts"][0]
-        assert stored_alert["emergency_contact"] != "+919900112233"
-        assert stored_alert["emergency_contact"].endswith("2233")
-        assert "*" in stored_alert["emergency_contact"]
+        # Elderly on Beta-Blockers triggers strict 120 bpm severe cardiac triage
+        r_hr = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": p0["origin"],
+                "destination": p0["destination"],
+                "profile_id": "elderly_cardiac",
+                "medications": ["beta_blockers"],
+                "heart_rate_bpm": 124,
+                "hour_of_day": 14.5,
+            },
+        ).json()
+        assert r_hr["mode_used"] == "emergency_shelter_triage"
+        assert r_hr["triage_override"] is True
+        assert r_hr["emergency_reason"] == "severe_heart_rate"
+        assert "124 bpm" in r_hr["emergency_warning"]
+        assert r_hr["family_alert"]["severity"] == "EMERGENCY_FAMILY_TRIAGE"
+
+        # SQLite write failure falls back to in-memory cleanly without HTTP 500
+        with patch("engine.family_store.sqlite3.connect", side_effect=sqlite3.OperationalError("unable to open database file")):
+            r_resilient = client.post(
+                "/api/route",
+                json={
+                    "city_id": "bengaluru",
+                    "origin": p0["origin"],
+                    "destination": p0["destination"],
+                    "profile_id": "elderly_cardiac",
+                    "medications": ["beta_blockers", "diuretics", "anticholinergics_ssri", "insulin_carrier"],
+                    "hour_of_day": 14.5,
+                },
+            )
+            assert r_resilient.status_code == 200
+            assert r_resilient.json()["family_alert"] is not None

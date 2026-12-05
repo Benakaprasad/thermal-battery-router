@@ -114,6 +114,37 @@ def enrich_graph_edges(G: nx.MultiDiGraph, shade_tree: STRtree | None) -> None:
         data["shade_score"] = round(min(0.90, max(0.05, base_shade + canopy_bonus)), 3)
 
 
+def enrich_pitstop_seating(props: dict[str, Any], osm_row: Any | None = None) -> dict[str, Any]:
+    """Attach inferred or OSM-tagged seating availability metadata cleanly without mutating original dict."""
+    if "has_seating" in props and "seating_label" in props:
+        return props
+
+    cat = str(props.get("category", ""))
+    bench_tag = _clean_str(osm_row.get("bench") if osm_row is not None else "").lower()
+    seating_tag = _clean_str(osm_row.get("seating") if osm_row is not None else "").lower()
+
+    if bench_tag == "yes" or seating_tag in ("yes", "both", "indoor", "outdoor"):
+        has_seating = True
+        seating_label = "Seats tagged in OSM"
+    elif cat == "clinic":
+        has_seating = True
+        seating_label = "Seated clinic waiting bay likely"
+    elif cat == "shaded_park":
+        has_seating = True
+        seating_label = "Park benches likely"
+    elif cat == "metro_ac":
+        has_seating = True
+        seating_label = "Concourse benches likely"
+    elif cat == "ac_pharmacy":
+        has_seating = False
+        seating_label = "AC shelter · 1-2 chairs / standing"
+    else:
+        has_seating = False
+        seating_label = "Standing water refill point"
+
+    return {**props, "has_seating": has_seating, "seating_label": seating_label}
+
+
 def extract_pitstops(G: nx.MultiDiGraph, gdf: Any, city_id: str) -> dict[str, Any]:
     features: list[dict[str, Any]] = []
     if gdf is None or gdf.empty:
@@ -159,22 +190,23 @@ def extract_pitstops(G: nx.MultiDiGraph, gdf: Any, city_id: str) -> dict[str, An
 
         label = raw_name if raw_name else f"{default_label} #{pitstop_idx}"
         node_data = G.nodes[node_int]
+        base_props = {
+            "id": f"{city_id}_pitstop_{pitstop_idx}",
+            "name": label,
+            "category": category,
+            "category_label": default_label,
+            "cooling_drop_c": drop_c,
+            "has_ac": has_ac,
+            "has_water": has_water,
+            "node_id": node_int,
+            "lat": round(float(node_data["y"]), 6),
+            "lon": round(float(node_data["x"]), 6),
+        }
         features.append(
             {
                 "type": "Feature",
                 "geometry": mapping(Point(float(node_data["x"]), float(node_data["y"]))),
-                "properties": {
-                    "id": f"{city_id}_pitstop_{pitstop_idx}",
-                    "name": label,
-                    "category": category,
-                    "category_label": default_label,
-                    "cooling_drop_c": drop_c,
-                    "has_ac": has_ac,
-                    "has_water": has_water,
-                    "node_id": node_int,
-                    "lat": round(float(node_data["y"]), 6),
-                    "lon": round(float(node_data["x"]), 6),
-                },
+                "properties": enrich_pitstop_seating(base_props),
             }
         )
         pitstop_idx += 1

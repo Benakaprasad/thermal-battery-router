@@ -85,7 +85,7 @@ export default function CoreTempChart({ routeData, simState }) {
 
           {pitstops.length > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 font-medium text-cyan-200">
-              5m Stop: {pitstops[0].name} → {safe?.peak_tcore_c.toFixed(1)}°C
+              {routeData?.stop_duration_min || 5}m Stop: {pitstops[0].name} → {safe?.peak_tcore_c.toFixed(1)}°C
             </span>
           )}
         </div>

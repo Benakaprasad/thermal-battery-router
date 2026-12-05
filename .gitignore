@@ -9,6 +9,7 @@ frontend/node_modules/
 
 # Android Build Artifacts (keep source/config, skip heavy Gradle build outputs)
 frontend/android/.gradle/
+frontend/android/.kotlin/
 frontend/android/build/
 frontend/android/app/build/
 frontend/android/capacitor-cordova-android-plugins/

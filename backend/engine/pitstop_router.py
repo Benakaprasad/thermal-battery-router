@@ -9,6 +9,7 @@ from typing import Any
 import networkx as nx
 import osmnx as ox
 
+from engine.live_area import enrich_pitstop_seating
 from engine.thermal_model import (
     BASELINE_TCORE_C,
     ClinicalProfile,
@@ -61,6 +62,7 @@ def _build_turn_steps(
     street_segments: list[dict[str, Any]],
     pitstops: list[dict[str, Any]],
     terminal_stop: bool = False,
+    stop_duration_min: float = 5.0,
 ) -> list[dict[str, Any]]:
     """Build full turn-by-turn walk steps from origin -> cooling pitstop(s) -> destination."""
     walk_steps = _collapse_walk_segments(street_segments) if street_segments else []
@@ -76,7 +78,7 @@ def _build_turn_steps(
                 "direction": f"EMERGENCY SHELTER ({p['category_label']})",
                 "distance_m": 0,
                 "cooling_drop_c": p["cooling_drop_c"],
-                "duration_min": 5,
+                "duration_min": round(stop_duration_min, 1),
             }
         ]
 
@@ -96,7 +98,7 @@ def _build_turn_steps(
                 "direction": p["category_label"],
                 "distance_m": 0,
                 "cooling_drop_c": p["cooling_drop_c"],
-                "duration_min": 5,
+                "duration_min": round(stop_duration_min, 1),
             },
         )
     return out
@@ -157,6 +159,26 @@ def _merge_two_legs(
     ):
         hottest = leg2["hottest_segment"]
 
+    all_segs = list(leg1["street_segments"]) + list(leg2["street_segments"])
+    tmrt_len = sum(max(1.0, float(s.get("length_m", 1.0))) for s in all_segs)
+    if all_segs and any("est_tmrt_c" in s for s in all_segs):
+        avg_tmrt = round(
+            sum(float(s.get("est_tmrt_c", 0.0)) * max(1.0, float(s.get("length_m", 1.0))) for s in all_segs)
+            / max(1.0, tmrt_len),
+            1,
+        )
+        peak_tmrt = round(max(float(s.get("est_tmrt_c", 0.0)) for s in all_segs), 1)
+    else:
+        avg_tmrt = round(leg1.get("avg_tmrt_c", 0.0) * w1 + leg2.get("avg_tmrt_c", 0.0) * w2, 1)
+        peak_tmrt = round(max(leg1.get("peak_tmrt_c", 0.0), leg2.get("peak_tmrt_c", 0.0)), 1)
+    peak_stress_rate = round(
+        max(
+            float(leg1.get("peak_stress_rate_c_per_min", 0.0)),
+            float(leg2.get("peak_stress_rate_c_per_min", 0.0)),
+        ),
+        4,
+    )
+
     return {
         "distance_m": leg2["distance_m"],
         "duration_min": leg2["duration_min"],
@@ -168,13 +190,20 @@ def _merge_two_legs(
         "series": series,
         "coords": coords,
         "avg_shade": avg_shade,
+        "avg_tmrt_c": avg_tmrt,
+        "peak_tmrt_c": peak_tmrt,
+        "peak_stress_rate_c_per_min": peak_stress_rate,
         "hottest_segment": hottest,
-        "street_segments": list(leg1["street_segments"]) + list(leg2["street_segments"]),
+        "street_segments": all_segs,
     }
 
 
-def _evaluate_pitstop_drop(pitstop: dict[str, Any], profile: ClinicalProfile) -> tuple[float, float]:
-    """Return (tcore_drop_c, dehydration_recovery_pct) tailored to pitstop type and clinical profile."""
+def _evaluate_pitstop_drop(
+    pitstop: dict[str, Any],
+    profile: ClinicalProfile,
+    stop_duration_min: float = 5.0,
+) -> tuple[float, float]:
+    """Return (tcore_drop_c, dehydration_recovery_pct) tailored to pitstop type, stay duration & profile."""
     drop_c = float(pitstop.get("cooling_drop_c", 0.45))
     has_ac = bool(pitstop.get("has_ac"))
     has_water = bool(pitstop.get("has_water"))
@@ -189,7 +218,9 @@ def _evaluate_pitstop_drop(pitstop: dict[str, Any], profile: ClinicalProfile) ->
         # Outdoor worker / diuretics benefit strongly from rapid cold hydration
         drop_c = max(drop_c, 0.48)
 
-    dehyd_drop = 0.40 if has_water else 0.05
+    time_scale = min(1.35, max(0.65, stop_duration_min / 5.0))
+    drop_c = round(drop_c * time_scale, 2)
+    dehyd_drop = (0.40 if has_water else 0.05) * time_scale
     return drop_c, dehyd_drop
 
 
@@ -215,6 +246,9 @@ def _pitstop_preference_score(pitstop: dict[str, Any], profile: ClinicalProfile)
             rationale = "Cooling reset stop reduces cumulative exertional heat strain."
     else:
         rationale = "Optimal shaded cooling pitstop along corridor."
+
+    if pitstop.get("seating_label"):
+        rationale = f"{rationale} ({pitstop['seating_label']})."
     return pref_idx, rationale
 
 
@@ -225,6 +259,7 @@ def _select_emergency_triage_shelter(
     active_pitstops: list[dict[str, Any]],
     env: dict[str, Any],
     profile: ClinicalProfile,
+    stop_duration_min: float = 5.0,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], int, bool] | None:
     """Override user destination during acute heatstroke symptoms and find nearest reachable AC/medical shelter."""
     if not active_pitstops:
@@ -258,13 +293,13 @@ def _select_emergency_triage_shelter(
 
     _, target_node, target_props, triage_nodes = best
     triage_tel = simulate_path_telemetry(G, triage_nodes, env, profile, start_tcore_c=profile.start_tcore_c)
-    drop_c, _ = _evaluate_pitstop_drop(target_props, profile)
+    drop_c, _ = _evaluate_pitstop_drop(target_props, profile, stop_duration_min=stop_duration_min)
     enriched = {
         **target_props,
         "cooling_drop_c": drop_c,
         "pitstop_rationale": (
-            "EMERGENCY TRIAGE OVERRIDE: Original journey cancelled due to acute symptoms. "
-            "Shortest path to nearest medical/AC shelter—stop walking & call 108."
+            "EMERGENCY SHELTER OVERRIDE: Original journey cancelled due to acute cardiac/heat strain. "
+            "Shortest path to nearest AC/medical shelter—stop moving, cool down & alert family."
         ),
     }
     return triage_tel, [enriched], target_node, bool(triage_tel["breached"])
@@ -280,10 +315,12 @@ def route_thermal_battery(
     coverage_center: tuple[float, float] = COVERAGE_CENTER,
     coverage_radius_m: float = MAX_COVERAGE_RADIUS_M,
     unavailable_pitstop_ids: set[str] | None = None,
+    stop_duration_min: float = 5.0,
 ) -> dict[str, Any]:
     """Compute Fastest, Coolest Direct, and Pitstop-Rescue routes with Thermal Desert detection."""
     orig_lat, orig_lon = origin
     dest_lat, dest_lon = destination
+    stay_min = max(2.0, min(10.0, float(stop_duration_min)))
 
     if (
         _haversine_m(orig_lat, orig_lon, *coverage_center) > coverage_radius_m
@@ -294,7 +331,11 @@ def route_thermal_battery(
         )
 
     blocked = unavailable_pitstop_ids or set()
-    active_pitstops = [feat for feat in pitstops if feat["properties"]["id"] not in blocked]
+    active_pitstops = [
+        {**feat, "properties": enrich_pitstop_seating(feat["properties"])}
+        for feat in pitstops
+        if feat["properties"]["id"] not in blocked
+    ]
 
     orig_node = int(ox.distance.nearest_nodes(G, orig_lon, orig_lat))
     dest_node = int(ox.distance.nearest_nodes(G, dest_lon, dest_lat))
@@ -327,10 +368,31 @@ def route_thermal_battery(
     mode_used = "coolest_direct_safe"
     thermal_desert = False
     effective_dest_node = dest_node
+    emergency_reason: str | None = None
 
     acute_symptoms = ("stopped_sweating" in profile.symptoms) or ("dizziness" in profile.symptoms)
-    if acute_symptoms:
-        triage = _select_emergency_triage_shelter(G, DG, orig_node, active_pitstops, env, profile)
+    hr_severe_limit = int(getattr(profile, "hr_severe_bpm", 130))
+    hr_stress_limit = int(getattr(profile, "hr_stress_bpm", 115))
+    stress_rate_limit = 0.032 if profile.profile_id == "athlete_runner" else 0.025
+    hr_emergency = profile.heart_rate_bpm is not None and profile.heart_rate_bpm >= hr_severe_limit
+    stress_hr_emergency = (
+        profile.heart_rate_bpm is not None
+        and profile.heart_rate_bpm >= hr_stress_limit
+        and fastest_tel["breached"]
+        and fastest_tel.get("peak_stress_rate_c_per_min", 0.0) >= stress_rate_limit
+    )
+
+    if acute_symptoms or hr_emergency or stress_hr_emergency:
+        if acute_symptoms:
+            emergency_reason = "symptoms"
+        elif hr_emergency:
+            emergency_reason = "severe_heart_rate"
+        else:
+            emergency_reason = "hr_and_thermal_stress"
+
+        triage = _select_emergency_triage_shelter(
+            G, DG, orig_node, active_pitstops, env, profile, stop_duration_min=stay_min
+        )
         if triage is not None:
             pitstop_tel, selected_pitstops, effective_dest_node, thermal_desert = triage
             mode_used = "emergency_shelter_triage"
@@ -381,7 +443,7 @@ def route_thermal_battery(
             if leg1["breached"]:
                 continue  # Would breach BEFORE reaching this pitstop
 
-            drop_c, dehyd_drop = _evaluate_pitstop_drop(props, profile)
+            drop_c, dehyd_drop = _evaluate_pitstop_drop(props, profile, stop_duration_min=stay_min)
             post_tcore = max(36.9, leg1["end_tcore_c"] - drop_c)
             post_dehyd = max(0.0, leg1["end_dehydration_pct"] - dehyd_drop)
 
@@ -393,13 +455,13 @@ def route_thermal_battery(
                 profile,
                 start_tcore_c=post_tcore,
                 start_distance_m=leg1["distance_m"],
-                start_elapsed_min=leg1["duration_min"] + 5.0,
+                start_elapsed_min=leg1["duration_min"] + stay_min,
                 start_dehydration_pct=post_dehyd,
             )
 
             pref_idx, rationale = _pitstop_preference_score(props, profile)
             enriched_props = {**props, "cooling_drop_c": drop_c, "pitstop_rationale": rationale}
-            merged = _merge_two_legs(leg1, leg2, enriched_props, stop_duration_min=5.0)
+            merged = _merge_two_legs(leg1, leg2, enriched_props, stop_duration_min=stay_min)
             ac_priority = 0 if (profile.requires_ac and props.get("has_ac")) else 1
 
             if not merged["breached"]:
@@ -442,12 +504,12 @@ def route_thermal_battery(
                         profile,
                         start_tcore_c=post1_tcore,
                         start_distance_m=leg1["distance_m"],
-                        start_elapsed_min=leg1["duration_min"] + 5.0,
+                        start_elapsed_min=leg1["duration_min"] + stay_min,
                         start_dehydration_pct=post1_dehyd,
                     )
                     if leg_mid["breached"]:
                         continue
-                    drop2_c, dehyd2_drop = _evaluate_pitstop_drop(p2_props, profile)
+                    drop2_c, dehyd2_drop = _evaluate_pitstop_drop(p2_props, profile, stop_duration_min=stay_min)
                     post2_tcore = max(36.9, leg_mid["end_tcore_c"] - drop2_c)
                     post2_dehyd = max(0.0, leg_mid["end_dehydration_pct"] - dehyd2_drop)
                     leg_end = simulate_path_telemetry(
@@ -457,13 +519,13 @@ def route_thermal_battery(
                         profile,
                         start_tcore_c=post2_tcore,
                         start_distance_m=leg_mid["distance_m"],
-                        start_elapsed_min=leg_mid["duration_min"] + 5.0,
+                        start_elapsed_min=leg_mid["duration_min"] + stay_min,
                         start_dehydration_pct=post2_dehyd,
                     )
                     pref2_idx, rat2 = _pitstop_preference_score(p2_props, profile)
                     enriched_p2 = {**p2_props, "cooling_drop_c": drop2_c, "pitstop_rationale": rat2}
-                    merged_12 = _merge_two_legs(leg1, leg_mid, p1_props, stop_duration_min=5.0)
-                    merged_all = _merge_two_legs(merged_12, leg_end, enriched_p2, stop_duration_min=5.0)
+                    merged_12 = _merge_two_legs(leg1, leg_mid, p1_props, stop_duration_min=stay_min)
+                    merged_all = _merge_two_legs(merged_12, leg_end, enriched_p2, stop_duration_min=stay_min)
                     if not merged_all["breached"]:
                         pref1_idx, _ = _pitstop_preference_score(p1_props, profile)
                         ac_fails = (
@@ -502,12 +564,15 @@ def route_thermal_battery(
         },
         "mode_used": mode_used,
         "triage_override": mode_used == "emergency_shelter_triage",
+        "emergency_reason": emergency_reason,
+        "stop_duration_min": round(stay_min, 1),
         "thermal_desert": thermal_desert,
         "selected_pitstops": selected_pitstops,
         "turn_steps": _build_turn_steps(
             pitstop_tel.get("street_segments", []),
             selected_pitstops,
             terminal_stop=(mode_used == "emergency_shelter_triage"),
+            stop_duration_min=stay_min,
         ),
         "fastest_direct": fastest_tel,
         "coolest_direct": coolest_tel,

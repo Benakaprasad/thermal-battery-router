@@ -56,8 +56,8 @@ export function fetchPitstops(cityId = 'bengaluru') {
   return request(`/api/pitstops?city_id=${encodeURIComponent(cityId)}`);
 }
 
-export function fetchWardAlerts(cityId = 'bengaluru') {
-  return request(`/api/ward-alerts?city_id=${encodeURIComponent(cityId)}`);
+export function fetchFamilyAlerts(cityId = 'bengaluru') {
+  return request(`/api/family-alerts?city_id=${encodeURIComponent(cityId)}`);
 }
 
 export function calculateThermalRoute(payload, signal) {
@@ -104,22 +104,15 @@ export function reportPitstopStatus(pitstopId, payload) {
   });
 }
 
-export function dispatchPhcWebhook(payload) {
-  return request('/api/ward-alerts/dispatch', {
+export function dispatchFamilyWebhook(payload) {
+  return request('/api/family-alerts/dispatch', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
-export function updatePhcWebhookConfig(payload) {
-  return request('/api/ward-alerts/config', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
-
-export function sendInboundSms(payload) {
-  return request('/api/sms/inbound', {
+export function updateFamilyAlertConfig(payload) {
+  return request('/api/family-alerts/config', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

@@ -1,8 +1,7 @@
-"""FastAPI backend for Medication-Aware Human Thermal-Battery & Pitstop Routing."""
+"""FastAPI backend for Medication & Smartwatch-Aware Human Thermal-Battery & Pitstop Routing."""
 
 from __future__ import annotations
 
-import hmac
 import ipaddress
 import json
 import os
@@ -15,39 +14,34 @@ from urllib.parse import urlparse
 
 import httpx
 import osmnx as ox
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from engine.cache import RouteLRUCache
-from engine.live_area import get_live_area_by_id, get_or_build_live_area, predict_destination_near
-from engine.phc_store import (
+from engine.family_alerts import build_family_alert, hash_contact, sanitize_phone
+from engine.family_store import (
     delete_corridor,
-    get_phc_webhook_config,
+    get_family_alert_config,
     get_unavailable_pitstops,
     init_db,
     list_corridors,
-    list_phc_alerts,
-    record_phc_alert,
+    list_family_alerts,
+    record_family_alert,
     save_corridor,
+    set_family_alert_config,
     set_last_dispatch_status,
-    set_phc_webhook_config,
     set_pitstop_status,
 )
-from engine.pitstop_router import MAX_COVERAGE_RADIUS_M, _haversine_m, route_thermal_battery
-from engine.sms_compiler import build_phc_surge_alert, compile_2g_sms, compile_emergency_sos_sms, sanitize_phone
-from engine.sms_inbound import (
-    build_landmark_index,
-    check_sender_rate_limit,
-    format_sms_reply,
-    hash_sender,
-    parse_inbound_command,
-    pop_pending_disambiguation,
-    resolve_place_candidates,
-    save_pending_disambiguation,
+from engine.live_area import (
+    enrich_pitstop_seating,
+    get_live_area_by_id,
+    get_or_build_live_area,
+    predict_destination_near,
 )
+from engine.pitstop_router import MAX_COVERAGE_RADIUS_M, _haversine_m, route_thermal_battery
 from engine.thermal_model import load_clinical_catalog, resolve_clinical_profile
 from engine.weather import get_environmental_state
 
@@ -215,25 +209,7 @@ async def lifespan(_: FastAPI):
     if not STATE["cities"]:
         raise RuntimeError(f"No cached city graphs found in {DATA_DIR}. Run scripts/build_cache.py first.")
 
-    STATE["landmarks"] = build_landmark_index(STATE["presets_by_city"], STATE["cities"])
-
-    bn_city = _get_city("bengaluru")
-    seed_alert = {
-        "city_id": "bengaluru",
-        "severity": "WATCH",
-        "ward": "Ward 168 - Jayanagar East / Siddapura",
-        "nearest_phc": "Jayanagar Urban PHC & Jayadeva Heat Desk",
-        "ambient_c": 40.2,
-        "profile": "Elderly Cardiac (Beta-Blockers + Diuretics)",
-        "unmitigated_peak_c": 38.7,
-        "mitigated_peak_c": 38.0,
-        "bottleneck_street": bn_city["bottlenecks"][0]["street_name"] if bn_city["bottlenecks"] else "Outer Ring Road",
-        "bottleneck_shade_pct": bn_city["bottlenecks"][0]["shade_pct"] if bn_city["bottlenecks"] else 10,
-        "recommended_phc_prep": "ORS stock verified; 2G SMS gateway active",
-        "wire_bytes": 114,
-        "timestamp_ist": "Pre-seeded Watch",
-    }
-    init_db(seed_alert=seed_alert)
+    init_db()
     yield
 
 
@@ -271,7 +247,7 @@ class RouteRequest(BaseModel):
     city_id: str = Field(default="bengaluru")
     origin: LatLon
     destination: LatLon
-    profile_id: str = Field(default="healthy_adult")
+    profile_id: str = Field(default="elderly_cardiac")
     medications: list[str] | None = Field(default=None)
     pre_dehydrated: bool = Field(default=False)
     heart_rate_bpm: int | None = Field(default=None, ge=40, le=220)
@@ -279,8 +255,10 @@ class RouteRequest(BaseModel):
     hour_of_day: float = Field(default=14.5, ge=0.0, le=23.75)
     heatwave_mode: bool = Field(default=True)
     allow_live_fetch: bool = Field(default=False)
+    pitstop_minutes: float = Field(default=5.0, ge=2.0, le=10.0)
+    family_name: str = Field(default="", max_length=48)
+    family_phone: str = Field(default="", max_length=24)
     patient_phone: str = Field(default="", max_length=24)
-    emergency_contact: str = Field(default="", max_length=24)
 
 
 class LocateRequest(BaseModel):
@@ -312,17 +290,11 @@ class WebhookDispatchRequest(BaseModel):
     alert_payload: dict[str, Any]
 
 
-class PhcWebhookConfigRequest(BaseModel):
+class FamilyWebhookConfigRequest(BaseModel):
+    family_name: str = Field(default="", max_length=48)
+    family_phone: str = Field(default="", max_length=24)
     webhook_url: str = Field(default="", max_length=300)
     auto_dispatch_enabled: bool = Field(default=True)
-
-
-class InboundSmsRequest(BaseModel):
-    sender: str = Field(default="demo_2g_phone", max_length=64)
-    body: str = Field(..., min_length=1, max_length=240)
-    city_id: str | None = Field(default=None)
-    hour_of_day: float = Field(default=14.5, ge=0.0, le=23.75)
-    heatwave_mode: bool = Field(default=True)
 
 
 @app.get("/api/health")
@@ -372,11 +344,11 @@ def get_pitstops(city_id: str = "bengaluru") -> dict[str, Any]:
     for feat in city["pitstops_fc"]["features"]:
         pid = feat["properties"]["id"]
         status_info = unavailable.get(pid)
-        props = {
+        props = enrich_pitstop_seating({
             **feat["properties"],
             "status": status_info["status"] if status_info else "available",
             "unavailable_reason": status_info["reason"] if status_info else "",
-        }
+        })
         features.append({**feat, "properties": props})
     return {"type": "FeatureCollection", "features": features}
 
@@ -538,13 +510,13 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
     )
 
     sym_key = ",".join(sorted(profile.symptoms))
-    contact_hash = hash_sender(f"{sanitize_phone(req.patient_phone)}|{sanitize_phone(req.emergency_contact)}")
+    contact_hash = hash_contact(f"{req.family_name}|{sanitize_phone(req.family_phone)}|{sanitize_phone(req.patient_phone)}")
     cache_key = cache.make_key(
         req.origin.lat,
         req.origin.lon,
         req.destination.lat,
         req.destination.lon,
-        f"{cid}:{profile.profile_id}:d{int(req.pre_dehydrated)}:hr{req.heart_rate_bpm or 0}:{sym_key}:u{len(unavailable)}:c{contact_hash[:6]}",
+        f"{cid}:{profile.profile_id}:d{int(req.pre_dehydrated)}:hr{req.heart_rate_bpm or 0}:{sym_key}:u{len(unavailable)}:pm{req.pitstop_minutes}:c{contact_hash[:6]}",
         list(profile.medications),
         req.hour_of_day,
         req.heatwave_mode,
@@ -564,62 +536,48 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
             coverage_center=area["center"],
             coverage_radius_m=float(area.get("radius_m", MAX_COVERAGE_RADIUS_M)),
             unavailable_pitstop_ids=unavailable,
+            stop_duration_min=req.pitstop_minutes,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    sms = compile_2g_sms(routed, origin_label=req.origin.label, dest_label=req.destination.label)
+    cfg = get_family_alert_config()
+    eff_family_name = req.family_name.strip() or cfg.get("family_name", "")
+    eff_family_phone = sanitize_phone(req.family_phone) or sanitize_phone(cfg.get("family_phone", ""))
     patient_orig_dict = {"lat": req.origin.lat, "lon": req.origin.lon, "label": req.origin.label}
-    is_danger = bool(
-        routed["fastest_direct"]["breached"]
-        or routed["thermal_desert"]
-        or routed.get("triage_override")
-    )
-    emergency_sos_sms = (
-        compile_emergency_sos_sms(
-            routed,
-            origin_label=req.origin.label,
-            clinical_profile=profile,
-            patient_origin=patient_orig_dict,
-            patient_phone=req.patient_phone,
-            emergency_contact=req.emergency_contact,
-        )
-        if is_danger
-        else None
-    )
-    phc_alert = build_phc_surge_alert(
+
+    family_alert = build_family_alert(
         routed,
         env,
         profile.profile_label,
         profile_id=profile.profile_id,
         city_id=cid,
-        pitstops=pitstops,
         patient_origin=patient_orig_dict,
         clinical_profile=profile,
+        family_name=eff_family_name,
+        family_phone=eff_family_phone,
         patient_phone=req.patient_phone,
-        emergency_contact=req.emergency_contact,
     )
 
-    if phc_alert is not None:
-        is_new_alert, saved_alert = record_phc_alert(phc_alert)
-        phc_alert["deduplicated"] = not is_new_alert
+    if family_alert is not None:
+        is_new_alert, saved_alert = record_family_alert(family_alert)
+        family_alert["deduplicated"] = not is_new_alert
 
-        cfg = get_phc_webhook_config()
-        target_hook = cfg["webhook_url"] or os.environ.get("PHC_WEBHOOK_URL", "").strip()
+        target_hook = cfg["webhook_url"] or os.environ.get("FAMILY_WEBHOOK_URL", "").strip()
         should_send = bool(
             cfg["auto_dispatch_enabled"]
             and target_hook
-            and (is_new_alert or phc_alert["severity"] == "ACUTE_HEATSTROKE_TRIAGE")
+            and (is_new_alert or family_alert["severity"] == "EMERGENCY_FAMILY_TRIAGE")
         )
         if should_send:
             try:
                 valid_hook = _validate_public_webhook_url(target_hook)
                 background_tasks.add_task(_run_auto_webhook_dispatch, valid_hook, cid, saved_alert)
-                phc_alert["dispatch_mode"] = "auto_webhook_queued"
+                family_alert["dispatch_mode"] = "auto_family_webhook_queued"
             except HTTPException:
-                phc_alert["dispatch_mode"] = "auto_ward_queue"
+                family_alert["dispatch_mode"] = "auto_family_alert"
         else:
-            phc_alert["dispatch_mode"] = "auto_ward_queue" if is_new_alert else "deduplicated_cooldown"
+            family_alert["dispatch_mode"] = "auto_family_alert" if is_new_alert else "deduplicated_cooldown"
 
     def _to_geojson_line(tel: dict[str, Any], role: str) -> dict[str, Any]:
         return {
@@ -634,32 +592,64 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
             },
         }
 
+    def _to_thermal_segments_geojson(tel: dict[str, Any], role: str) -> dict[str, Any]:
+        features = []
+        for seg in tel.get("street_segments", []):
+            ec = seg.get("edge_coords")
+            if not ec or len(ec) < 2:
+                continue
+            features.append(
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "LineString", "coordinates": ec},
+                    "properties": {
+                        "role": role,
+                        "street_name": seg.get("street_name", "Street"),
+                        "est_tmrt_c": float(seg.get("est_tmrt_c", env["temperature_c"])),
+                        "shade_pct": int(round(float(seg.get("eff_shade", 0.3)) * 100)),
+                    },
+                }
+            )
+        return {"type": "FeatureCollection", "features": features}
+
     emergency_warning: str | None = None
-    if "stopped_sweating" in profile.symptoms or "dizziness" in profile.symptoms:
+    e_reason = routed.get("emergency_reason")
+    family_label = (family_alert or {}).get("family_member_name") or "Closest Family Member"
+    if e_reason in ("symptoms", "severe_heart_rate", "hr_and_thermal_stress") or "stopped_sweating" in profile.symptoms or "dizziness" in profile.symptoms:
         shelter_name = routed["selected_pitstops"][0]["name"] if routed["selected_pitstops"] else "nearest AC shelter"
-        if routed.get("triage_override"):
+        if e_reason in ("severe_heart_rate", "hr_and_thermal_stress"):
+            trigger_desc = (
+                f"Critical watch/pulse alert ({profile.heart_rate_bpm} bpm)"
+                if e_reason == "severe_heart_rate"
+                else f"High pulse ({profile.heart_rate_bpm} bpm) + rapid thermal stress rate"
+            )
+            emergency_warning = (
+                f"URGENT CARDIAC/HEAT TRIAGE: {trigger_desc}. Original destination cancelled — "
+                f"rerouted straight to nearest AC/medical shelter ({shelter_name}). Stop, cool down & alert {family_label}."
+            )
+        elif routed.get("triage_override"):
             emergency_warning = (
                 f"URGENT HEATSTROKE TRIAGE: Acute symptoms reported. Original destination cancelled — "
-                f"routed directly to nearest AC/medical shelter ({shelter_name}). Stop walking if dizzy & call 108."
+                f"routed straight to nearest AC shelter ({shelter_name}). Rest immediately & alert {family_label}."
             )
         else:
             emergency_warning = (
                 "URGENT: Acute heat-exhaustion symptoms reported (dizziness / stopped sweating). "
-                "Stop walking immediately, move into AC shade, hydrate if alert, and call 108 or visit the nearest PHC."
+                f"Stop moving immediately, move into AC shade, and alert {family_label} or call 108."
             )
     elif routed["thermal_desert"]:
         emergency_warning = (
-            "THERMAL DESERT: Even with cooling stops, predicted T_core exceeds your clinical ceiling. "
-            "Delay travel until cooler hours or arrange shaded/AC transport."
+            f"NO SAFE COOLING ROUTE: Even with pitstops, predicted T_core exceeds safe threshold. "
+            f"Delay outdoor trip or alert {family_label} for pickup."
         )
 
     travel_advisory: str | None = None
     if emergency_warning is None and env["temperature_c"] >= 40.0 and (
-        profile.requires_ac or profile.cooling_efficiency < 0.85
+        profile.requires_ac or profile.cooling_efficiency < 0.85 or profile.profile_id == "athlete_runner"
     ):
         travel_advisory = (
-            "PREVENTIVE ADVISORY: High midday heat for a vulnerable clinical profile. "
-            "Postpone non-essential outdoor trips between 12:00-16:00 IST; if clinic/transit/work travel is unavoidable, strictly take the 5-min AC pitstop."
+            "PREVENTIVE HEAT ADVISORY: High midday solar load. Stay hydrated, strictly take scheduled cooling stops, "
+            "and keep Smartwatch HR + Closest Family Alert active."
         )
 
     payload = {
@@ -674,6 +664,8 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
         "emergency_warning": emergency_warning,
         "travel_advisory": travel_advisory,
         "triage_override": routed.get("triage_override", False),
+        "emergency_reason": routed.get("emergency_reason"),
+        "stop_duration_min": routed.get("stop_duration_min", 5.0),
         "environment": env,
         "clinical_profile": {
             "profile_id": profile.profile_id,
@@ -691,6 +683,9 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
             "start_tcore_c": profile.start_tcore_c,
             "preferred_pitstops": list(profile.preferred_pitstops),
             "requires_ac": profile.requires_ac,
+            "metabolic_load": profile.metabolic_load,
+            "hr_severe_bpm": profile.hr_severe_bpm,
+            "hr_stress_bpm": profile.hr_stress_bpm,
             "mechanisms": list(profile.mechanisms),
         },
         "mode_used": routed["mode_used"],
@@ -703,6 +698,7 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
             "fastest_direct": {
                 **routed["fastest_direct"],
                 "geojson": _to_geojson_line(routed["fastest_direct"], "fastest_direct"),
+                "thermal_segments_geojson": _to_thermal_segments_geojson(routed["fastest_direct"], "fastest_direct"),
             },
             "coolest_direct": {
                 **routed["coolest_direct"],
@@ -711,39 +707,37 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
             "safe_route": {
                 **routed["safe_route"],
                 "geojson": _to_geojson_line(routed["safe_route"], "safe_route"),
+                "thermal_segments_geojson": _to_thermal_segments_geojson(routed["safe_route"], "safe_route"),
             },
         },
-        "sms": sms,
-        "emergency_sos_sms": emergency_sos_sms,
-        "phc_alert": phc_alert,
+        "family_alert": family_alert,
     }
     cache.set(cache_key, payload)
     return payload
 
 
-def _post_phc_webhook(url: str, city_id: str, alert_payload: dict[str, Any]) -> dict[str, Any]:
+def _post_family_webhook(url: str, city_id: str, alert_payload: dict[str, Any]) -> dict[str, Any]:
     loc = alert_payload.get("patient_location") or {}
     snap = alert_payload.get("patient_snapshot") or {}
     meds_str = ", ".join(snap.get("medications") or []) or "None"
     sym_str = ", ".join(snap.get("symptoms") or []) or "None"
     hr_str = f"{snap['heart_rate_bpm']} bpm" if snap.get("heart_rate_bpm") else "N/A"
-    callback = alert_payload.get("emergency_contact") or alert_payload.get("patient_phone") or "Not provided"
+    fam_name = alert_payload.get("family_member_name") or "Family"
+    fam_tel = alert_payload.get("family_phone") or alert_payload.get("patient_phone") or "N/A"
     loc_line = (
         f"Loc: {loc.get('label', 'GPS')} ({loc.get('lat', '?')}, {loc.get('lon', '?')}) {loc.get('maps_url', '')}"
         if loc
         else "Loc: N/A"
     )
-
     summary = (
-        f"[PHC HEAT SURGE - {city_id.upper()}] "
+        f"[ThermalRoute FAMILY ALERT for {fam_name} ({fam_tel}) - {city_id.upper()}] "
         f"{alert_payload.get('severity', 'ALERT')}: "
-        f"{alert_payload.get('profile', 'Vulnerable Walker')} | "
-        f"{loc_line} | Meds: {meds_str} | HR: {hr_str} | Symptoms: {sym_str} | "
-        f"Callback/ICE: {callback} | "
+        f"{alert_payload.get('profile', 'Walker/Runner')} | "
+        f"{loc_line} | Meds: {meds_str} | Watch HR: {hr_str} | Symptoms: {sym_str} | "
         f"T_core {alert_payload.get('unmitigated_peak_c', '?')}C->{alert_payload.get('mitigated_peak_c', '?')}C | "
-        f"Prep: {alert_payload.get('recommended_phc_prep', 'ORS + cooling bay')}"
+        f"Action: {alert_payload.get('recommended_action', 'Check in immediately')}"
     )
-    body = {"content": summary, "text": summary, "phc_telemetry": alert_payload}
+    body = {"content": summary, "text": summary, "family_alert": alert_payload}
     with httpx.Client(timeout=4.0) as client:
         resp = client.post(url, json=body)
         return {"dispatched": resp.is_success, "status_code": resp.status_code, "message": summary}
@@ -751,238 +745,53 @@ def _post_phc_webhook(url: str, city_id: str, alert_payload: dict[str, Any]) -> 
 
 def _run_auto_webhook_dispatch(url: str, city_id: str, alert_payload: dict[str, Any]) -> None:
     try:
-        res = _post_phc_webhook(url, city_id, alert_payload)
+        res = _post_family_webhook(url, city_id, alert_payload)
         set_last_dispatch_status(
-            f"Auto-sent {alert_payload.get('severity', 'ALERT')} (HTTP {res['status_code']})"
+            f"Auto-notified family ({alert_payload.get('severity', 'ALERT')}, HTTP {res['status_code']})"
         )
     except Exception as exc:
-        set_last_dispatch_status(f"Auto-dispatch failed safely: {exc}")
+        set_last_dispatch_status(f"Family push dispatch failed: {exc}")
 
 
-@app.post("/api/sms/inbound")
-def sms_inbound_webhook(
-    req: InboundSmsRequest,
-    background_tasks: BackgroundTasks,
-    request: Request,
-) -> dict[str, Any]:
-    """Two-way inbound 2G SMS gateway webhook supporting HELP, fuzzy disambiguation, and route replies."""
-    expected_secret = os.environ.get("SMS_WEBHOOK_SECRET", "").strip()
-    if expected_secret:
-        provided = request.headers.get("X-SMS-Webhook-Secret", "")
-        if not hmac.compare_digest(provided, expected_secret):
-            raise HTTPException(status_code=403, detail="Invalid SMS gateway signature.")
-
-    sender_hash = hash_sender(req.sender)
-    if not check_sender_rate_limit(sender_hash):
-        raise HTTPException(
-            status_code=429,
-            detail="Rate limit exceeded for this sender. Please wait 60s before sending another SMS request.",
-        )
-
-    cmd = parse_inbound_command(req.body)
-    if cmd["kind"] == "help":
-        return {
-            "status": "help",
-            "sender_hash": sender_hash,
-            **format_sms_reply(
-                "ThermalRoute SMS: Text ROUTE <from>, <to>, <H|E|P|W>. H=Healthy E=Elderly/Meds P=Pregnant W=Worker. "
-                "Ex: ROUTE JAYANAGAR METRO, BMTC HOSP, E"
-            ),
-        }
-
-    if cmd["kind"] == "invalid":
-        return {
-            "status": "invalid_format",
-            "sender_hash": sender_hash,
-            **format_sms_reply(
-                "Format: ROUTE <from>, <to>, <H|E|P|W>. Send HELP for codes. Ex: ROUTE JAYANAGAR METRO, BMTC HOSP, E"
-            ),
-        }
-
-    landmarks: list[dict[str, Any]] = STATE.get("landmarks", [])
-    from_entry: dict[str, Any] | None = None
-    to_entry: dict[str, Any] | None = None
-
-    if cmd["kind"] == "choice":
-        sess = pop_pending_disambiguation(sender_hash)
-        if not sess or cmd["index"] >= len(sess.get("options", [])):
-            return {
-                "status": "no_pending_session",
-                "sender_hash": sender_hash,
-                **format_sms_reply("No pending choice. Send: ROUTE <from>, <to>, <H|E|P|W> or HELP."),
-            }
-        chosen = sess["options"][cmd["index"]]
-        hour_val = float(sess.get("hour_of_day", req.hour_of_day))
-        hw_val = bool(sess.get("heatwave_mode", req.heatwave_mode))
-        prof_id = str(sess["profile_id"])
-        meds = list(sess["medications"])
-        prof_code = str(sess["profile_code"])
-
-        if sess["stage"] == "from":
-            from_entry = chosen
-            to_query = str(sess["to_query"])
-            to_match, to_ambig = resolve_place_candidates(to_query, landmarks, city_filter=from_entry["city_id"])
-            if to_ambig:
-                save_pending_disambiguation(
-                    sender_hash,
-                    {
-                        "stage": "to",
-                        "from_entry": from_entry,
-                        "options": to_ambig[:2],
-                        "profile_id": prof_id,
-                        "medications": meds,
-                        "profile_code": prof_code,
-                        "hour_of_day": hour_val,
-                        "heatwave_mode": hw_val,
-                    },
-                )
-                o1, o2 = to_ambig[0]["label"][:24], to_ambig[1]["label"][:24]
-                return {
-                    "status": "disambiguate",
-                    "sender_hash": sender_hash,
-                    **format_sms_reply(f"Did you mean Dest: 1 {o1}, 2 {o2}? Reply 1 or 2."),
-                }
-            if to_match is None:
-                return {
-                    "status": "not_found",
-                    "sender_hash": sender_hash,
-                    **format_sms_reply(f"Destination '{to_query[:22]}' not found. Send HELP for landmark format."),
-                }
-            to_entry = to_match
-        else:
-            from_entry = sess["from_entry"]
-            to_entry = chosen
-    else:
-        prof_id = cmd["profile_id"]
-        meds = cmd["medications"]
-        prof_code = cmd["profile_code"]
-        hour_val = req.hour_of_day
-        hw_val = req.heatwave_mode
-
-        from_match, from_ambig = resolve_place_candidates(cmd["from_query"], landmarks, city_filter=req.city_id)
-        if from_ambig:
-            save_pending_disambiguation(
-                sender_hash,
-                {
-                    "stage": "from",
-                    "to_query": cmd["to_query"],
-                    "options": from_ambig[:2],
-                    "profile_id": prof_id,
-                    "medications": meds,
-                    "profile_code": prof_code,
-                    "hour_of_day": hour_val,
-                    "heatwave_mode": hw_val,
-                },
-            )
-            o1, o2 = from_ambig[0]["label"][:24], from_ambig[1]["label"][:24]
-            return {
-                "status": "disambiguate",
-                "sender_hash": sender_hash,
-                **format_sms_reply(f"Did you mean Start: 1 {o1}, 2 {o2}? Reply 1 or 2."),
-            }
-        if from_match is None:
-            return {
-                "status": "not_found",
-                "sender_hash": sender_hash,
-                **format_sms_reply(f"Start '{cmd['from_query'][:24]}' not found. Send HELP for example."),
-            }
-        from_entry = from_match
-
-        to_match, to_ambig = resolve_place_candidates(cmd["to_query"], landmarks, city_filter=from_entry["city_id"])
-        if to_ambig:
-            save_pending_disambiguation(
-                sender_hash,
-                {
-                    "stage": "to",
-                    "from_entry": from_entry,
-                    "options": to_ambig[:2],
-                    "profile_id": prof_id,
-                    "medications": meds,
-                    "profile_code": prof_code,
-                    "hour_of_day": hour_val,
-                    "heatwave_mode": hw_val,
-                },
-            )
-            o1, o2 = to_ambig[0]["label"][:24], to_ambig[1]["label"][:24]
-            return {
-                "status": "disambiguate",
-                "sender_hash": sender_hash,
-                **format_sms_reply(f"Did you mean Dest: 1 {o1}, 2 {o2}? Reply 1 or 2."),
-            }
-        if to_match is None:
-            return {
-                "status": "not_found",
-                "sender_hash": sender_hash,
-                **format_sms_reply(f"Dest '{cmd['to_query'][:24]}' not found in {from_entry['city_id']}."),
-            }
-        to_entry = to_match
-
-    routed_resp = calculate_route(
-        RouteRequest(
-            city_id=from_entry["city_id"],
-            origin=LatLon(lat=from_entry["lat"], lon=from_entry["lon"], label=from_entry["label"]),
-            destination=LatLon(lat=to_entry["lat"], lon=to_entry["lon"], label=to_entry["label"]),
-            profile_id=prof_id,
-            medications=meds,
-            hour_of_day=hour_val,
-            heatwave_mode=hw_val,
-        ),
-        background_tasks=background_tasks,
-    )
-    sms_text = routed_resp["sms"]["sms_text"]
-    if "108" not in sms_text and len(sms_text) + 19 <= 160:
-        sms_text = f"{sms_text} Dizzy? Call 108."
-
-    return {
-        "status": "routed",
-        "sender_hash": sender_hash,
-        "city_id": routed_resp["city_id"],
-        "profile_code": prof_code,
-        "origin": from_entry["label"],
-        "destination": to_entry["label"],
-        "mode_used": routed_resp["mode_used"],
-        "phc_triggered": routed_resp["phc_alert"] is not None,
-        **format_sms_reply(sms_text),
-    }
-
-
-@app.get("/api/ward-alerts")
-def ward_alerts(city_id: str = "bengaluru") -> dict[str, Any]:
+@app.get("/api/family-alerts")
+def family_alerts(city_id: str = "bengaluru") -> dict[str, Any]:
     city = _get_city(city_id)
-    bottlenecks = city.get("bottlenecks")
-    if bottlenecks is None:
-        bottlenecks = _compute_static_bottlenecks(city["graph"])
-        city["bottlenecks"] = bottlenecks
     return {
         "city_id": city["id"],
-        "alerts": list_phc_alerts(limit=10, city_id=city["id"]),
-        "municipal_roi_blocks": bottlenecks,
-        "auto_config": get_phc_webhook_config(),
+        "alerts": list_family_alerts(limit=10, city_id=city["id"]),
+        "auto_config": get_family_alert_config(),
     }
 
 
-@app.get("/api/ward-alerts/config")
-def get_ward_alert_config() -> dict[str, Any]:
-    return get_phc_webhook_config()
+@app.get("/api/family-alerts/config")
+def get_family_config_route() -> dict[str, Any]:
+    return get_family_alert_config()
 
 
-@app.post("/api/ward-alerts/config")
-def update_ward_alert_config(req: PhcWebhookConfigRequest) -> dict[str, Any]:
+@app.post("/api/family-alerts/config")
+def update_family_config_route(req: FamilyWebhookConfigRequest) -> dict[str, Any]:
     cleaned = req.webhook_url.strip()
     if cleaned:
         cleaned = _validate_public_webhook_url(cleaned)
-    return set_phc_webhook_config(cleaned, req.auto_dispatch_enabled)
+    res = set_family_alert_config(
+        cleaned,
+        req.auto_dispatch_enabled,
+        family_name=req.family_name,
+        family_phone=sanitize_phone(req.family_phone) or req.family_phone,
+    )
+    STATE["route_cache"].clear()
+    return res
 
 
-@app.post("/api/ward-alerts/dispatch")
-def dispatch_phc_webhook(req: WebhookDispatchRequest) -> dict[str, Any]:
-    """Send a real low-bandwidth HTTP POST alert to a validated public PHC / ntfy / Slack / Discord webhook."""
+@app.post("/api/family-alerts/dispatch")
+def dispatch_family_webhook(req: WebhookDispatchRequest) -> dict[str, Any]:
+    """Send an instant HTTP POST notification to the Closest Family Member's configured webhook URL."""
     url = _validate_public_webhook_url(req.webhook_url)
     _get_city(req.city_id)
     try:
-        return _post_phc_webhook(url, req.city_id, req.alert_payload)
+        return _post_family_webhook(url, req.city_id, req.alert_payload)
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Webhook dispatch failed: {exc}") from exc
+        raise HTTPException(status_code=502, detail=f"Family webhook dispatch failed: {exc}") from exc
 
 
 if FRONTEND_DIST.exists():

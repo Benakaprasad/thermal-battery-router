@@ -57,10 +57,14 @@ export default function ControlPanel({
   onChangeHour,
   heatwaveMode,
   onToggleHeatwave,
+  pitstopMinutes,
+  onChangePitstopMinutes,
+  familyName,
+  onChangeFamilyName,
+  familyPhone,
+  onChangeFamilyPhone,
   patientPhone,
   onChangePatientPhone,
-  emergencyContact,
-  onChangeEmergencyContact,
   pickMode,
   onChangePickMode,
   routeData,
@@ -95,7 +99,7 @@ export default function ControlPanel({
     setShowSaveBox(false);
   };
 
-  const handleBleConnect = async () => {
+  const handleBleConnect = async (allowAllDevices = false) => {
     if (bleConnected && bleDisconnectRef.current) {
       await bleDisconnectRef.current();
       bleDisconnectRef.current = null;
@@ -104,6 +108,7 @@ export default function ControlPanel({
     }
     try {
       const disconnect = await connectBleHeartRate({
+        allowAllDevices,
         onBpm: (bpm) => onChangeHeartRate(bpm),
         onStatus: (msg) => setBleStatus(msg),
         onDisconnect: () => {
@@ -288,7 +293,7 @@ export default function ControlPanel({
         <fieldset className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
           <legend className="flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wider text-slate-300 uppercase">
             <Activity className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-            Patient Clinical Profile
+            Candidate Profile
           </legend>
           <div className="mt-1.5 grid gap-1.5">
             {profiles.map((prof) => {
@@ -323,124 +328,190 @@ export default function ControlPanel({
           </div>
         </fieldset>
 
-        <fieldset className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-          <legend className="flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wider text-slate-300 uppercase">
-            <Pill className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-            Heat-Intolerant Medications
-          </legend>
-          <div className="mt-1.5 grid gap-2">
-            {medications.map((med) => {
-              const id = `med-${med.id}`;
-              const checked = selectedMeds.includes(med.id);
-              return (
-                <label
-                  key={med.id}
-                  htmlFor={id}
-                  className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-2.5 py-2 transition ${
-                    checked
-                      ? 'border-rose-500/70 bg-rose-500/12 text-slate-100'
-                      : 'border-slate-800/80 bg-slate-900/40 text-slate-300 hover:border-slate-700'
-                  }`}
-                >
-                  <input
-                    id={id}
-                    type="checkbox"
-                    name="medications"
-                    value={med.id}
-                    checked={checked}
-                    onChange={() => onToggleMed(med.id)}
-                    className="mt-0.5 h-4 w-4 accent-rose-500"
-                  />
-                  <span className="flex-1">
-                    <span className="flex items-center justify-between gap-2 text-xs font-semibold">
-                      <span>{med.name}</span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-rose-300">
-                        {Math.round(med.cooling_factor * 100)}% cool
+        {profileId === 'elderly_cardiac' ? (
+          <fieldset className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+            <legend className="flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wider text-slate-300 uppercase">
+              <Pill className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+              Heat-Intolerant Medications
+            </legend>
+            <div className="mt-1.5 grid gap-2">
+              {medications.map((med) => {
+                const id = `med-${med.id}`;
+                const checked = selectedMeds.includes(med.id);
+                return (
+                  <label
+                    key={med.id}
+                    htmlFor={id}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-2.5 py-2 transition ${
+                      checked
+                        ? 'border-rose-500/70 bg-rose-500/12 text-slate-100'
+                        : 'border-slate-800/80 bg-slate-900/40 text-slate-300 hover:border-slate-700'
+                    }`}
+                  >
+                    <input
+                      id={id}
+                      type="checkbox"
+                      name="medications"
+                      value={med.id}
+                      checked={checked}
+                      onChange={() => onToggleMed(med.id)}
+                      className="mt-0.5 h-4 w-4 accent-rose-500"
+                    />
+                    <span className="flex-1">
+                      <span className="flex items-center justify-between gap-2 text-xs font-semibold">
+                        <span>{med.name}</span>
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-rose-300">
+                          {Math.round(med.cooling_factor * 100)}% cool
+                        </span>
                       </span>
+                      <span className="mt-0.5 block text-[11px] text-slate-400">{med.examples}</span>
+                      {checked && (
+                        <span className="mt-1 block text-[10px] leading-tight text-rose-300/90">
+                          {med.cdc_mechanism}
+                        </span>
+                      )}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-slate-400">{med.examples}</span>
-                    {checked && (
-                      <span className="mt-1 block text-[10px] leading-tight text-rose-300/90">
-                        {med.cdc_mechanism}
-                      </span>
-                    )}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-
-          {clinical && (
-            <div className="mt-2.5 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px]">
-              <span className="flex items-center gap-1 text-slate-400">
-                <ShieldAlert className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                Effective Cooling / Ceiling:
-              </span>
-              <span className="font-mono font-semibold text-amber-300">
-                {Math.round(clinical.cooling_efficiency * 100)}% · {clinical.safe_tcore_c.toFixed(1)}°C
-              </span>
+                  </label>
+                );
+              })}
             </div>
-          )}
 
-          <label
-            htmlFor="pre-dehydrated-toggle"
-            className="mt-2.5 flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-2"
-          >
-            <span className="text-xs font-medium text-slate-200">
-              Already Dehydrated / Fasting
-              <span className="block text-[10px] font-normal text-slate-400">
-                +0.25°C starting T_core · -10% sweat reserve
+            {clinical && (
+              <div className="mt-2.5 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px]">
+                <span className="flex items-center gap-1 text-slate-400">
+                  <ShieldAlert className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                  Effective Cooling / Ceiling:
+                </span>
+                <span className="font-mono font-semibold text-amber-300">
+                  {Math.round(clinical.cooling_efficiency * 100)}% · {clinical.safe_tcore_c.toFixed(1)}°C
+                </span>
+              </div>
+            )}
+
+            <label
+              htmlFor="pre-dehydrated-toggle"
+              className="mt-2.5 flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-2"
+            >
+              <span className="text-xs font-medium text-slate-200">
+                Already Dehydrated / Fasting
+                <span className="block text-[10px] font-normal text-slate-400">
+                  +0.25°C starting T_core · -10% sweat reserve
+                </span>
               </span>
-            </span>
-            <input
-              id="pre-dehydrated-toggle"
-              type="checkbox"
-              checked={preDehydrated}
-              onChange={(e) => onTogglePreDehydrated(e.target.checked)}
-              className="h-4 w-4 accent-amber-500"
-            />
-          </label>
-        </fieldset>
+              <input
+                id="pre-dehydrated-toggle"
+                type="checkbox"
+                checked={preDehydrated}
+                onChange={(e) => onTogglePreDehydrated(e.target.checked)}
+                className="h-4 w-4 accent-amber-500"
+              />
+            </label>
+          </fieldset>
+        ) : (
+          <fieldset className="rounded-xl border border-cyan-500/35 bg-cyan-950/15 p-3">
+            <legend className="flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wider text-cyan-200 uppercase">
+              <Activity className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+              Runner / Morning Walk Mode
+            </legend>
+            <p className="text-[11px] leading-snug text-slate-300">
+              Models higher running metabolic heat (~8.5 km/h pace), shaded/water stop hydration priority, and athletic
+              watch HR zones (normal run &lt;158 bpm · danger ≥175 bpm).
+            </p>
+            {clinical && (
+              <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px]">
+                <span className="text-slate-400">Exertion Ceiling:</span>
+                <span className="font-mono font-semibold text-cyan-300">
+                  {clinical.metabolic_load?.toFixed(2) || '1.38'}x heat · {clinical.safe_tcore_c.toFixed(1)}°C max
+                </span>
+              </div>
+            )}
+            <label
+              htmlFor="pre-dehydrated-toggle"
+              className="mt-2.5 flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-2"
+            >
+              <span className="text-xs font-medium text-slate-200">
+                Pre-Run Dehydrated / Fasted
+                <span className="block text-[10px] font-normal text-slate-400">
+                  +0.25°C starting T_core · faster electrolyte debt
+                </span>
+              </span>
+              <input
+                id="pre-dehydrated-toggle"
+                type="checkbox"
+                checked={preDehydrated}
+                onChange={(e) => onTogglePreDehydrated(e.target.checked)}
+                className="h-4 w-4 accent-amber-500"
+              />
+            </label>
+          </fieldset>
+        )}
 
-        {/* Live Pulse / Wearable HR & Heat Symptoms */}
+        {/* Smartwatch BLE HR & Acute Symptoms */}
         <fieldset className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
           <legend className="flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wider text-slate-300 uppercase">
             <HeartPulse className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-            Pulse & Symptom Recalibration
+            Smartwatch Heart Rate & Symptoms
           </legend>
 
           <div className="mt-1.5">
             <div className="mb-1 flex items-center justify-between text-xs">
               <label htmlFor="hr-slider" className="text-slate-300">
-                Current Heart Rate
+                Watch / Pulse HR
               </label>
-              <span className={`font-mono font-semibold ${heartRateBpm >= 105 ? 'text-rose-300' : 'text-emerald-300'}`}>
+              <span
+                className={`font-mono font-semibold ${
+                  heartRateBpm && heartRateBpm >= (clinical?.hr_stress_bpm || 115)
+                    ? 'text-rose-300'
+                    : 'text-emerald-300'
+                }`}
+              >
                 {heartRateBpm ? `${heartRateBpm} bpm` : 'Baseline'}
               </span>
             </div>
             <input
               id="hr-slider"
               type="range"
-              min="65"
-              max="145"
+              min="60"
+              max="195"
               step="1"
-              value={heartRateBpm || 78}
+              value={heartRateBpm || (profileId === 'athlete_runner' ? 128 : 78)}
               onChange={(e) => onChangeHeartRate(parseInt(e.target.value, 10))}
               className="w-full cursor-pointer accent-rose-400"
             />
-            <div className="mt-1.5 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={handleBleConnect}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
-                  bleConnected
-                    ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200 hover:bg-rose-500/20 hover:text-rose-200'
-                    : 'border-sky-500/40 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20'
-                }`}
-              >
-                <Bluetooth className="h-3 w-3" aria-hidden="true" />
-                {bleConnected ? 'Disconnect BLE HR' : 'Pair BLE HR Strap'}
-              </button>
+            <div className="mt-0.5 flex justify-between font-mono text-[9px] text-slate-500">
+              <span>60</span>
+              <span>
+                Strain ≥{clinical?.hr_stress_bpm || (profileId === 'athlete_runner' ? 158 : 108)}
+              </span>
+              <span>
+                Triage ≥{clinical?.hr_severe_bpm || (profileId === 'athlete_runner' ? 175 : 120)} bpm
+              </span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleBleConnect(false)}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
+                    bleConnected
+                      ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200 hover:bg-rose-500/20 hover:text-rose-200'
+                      : 'border-sky-500/40 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20'
+                  }`}
+                >
+                  <Bluetooth className="h-3 w-3" aria-hidden="true" />
+                  {bleConnected ? 'Disconnect Watch' : 'Pair Watch HR'}
+                </button>
+                {!bleConnected && (
+                  <button
+                    type="button"
+                    onClick={() => handleBleConnect(true)}
+                    title="Show all nearby BLE watches/bands"
+                    className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-medium text-slate-300 hover:border-sky-500/50 hover:text-sky-200"
+                  >
+                    All Watches
+                  </button>
+                )}
+              </div>
               {heartRateBpm && (
                 <button
                   type="button"
@@ -453,7 +524,7 @@ export default function ControlPanel({
             </div>
             {bleStatus && <p className="mt-1 text-[10px] text-sky-300">{bleStatus}</p>}
             <p className="mt-2 text-[10px] leading-snug text-slate-500">
-              Proxy model grounded in CDC/NDMA heat guidance; does not replace medical advice or model unlisted drugs.
+              Physiological proxy calibrated to CDC/NDMA heat guidance; not a certified medical device.
             </p>
           </div>
 
@@ -480,31 +551,39 @@ export default function ControlPanel({
             })}
           </div>
 
-          {/* Emergency Contact & Patient Callback (PHC Dispatch + 160-Char SOS SMS) */}
-          <div className="mt-2.5 space-y-1.5 rounded-lg border border-slate-800/90 bg-slate-900/60 p-2.5">
+          {/* Closest Family Member Emergency Escalation */}
+          <div className="mt-2.5 space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-950/15 p-2.5">
             <div className="text-[11px] font-semibold text-amber-200">
-              Emergency Plan Contact (PHC & 2G SOS SMS)
+              Closest Family Member (Auto-Alert & Pickup)
             </div>
+            <input
+              type="text"
+              value={familyName || ''}
+              onChange={(e) => onChangeFamilyName?.(e.target.value)}
+              placeholder="Family Name (e.g., Spouse / Son / Daughter)"
+              aria-label="Closest family member name"
+              className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
+            />
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               <input
                 type="tel"
-                value={emergencyContact || ''}
-                onChange={(e) => onChangeEmergencyContact?.(e.target.value)}
-                placeholder="ICE Contact (+9198...)"
-                aria-label="Emergency contact phone number"
+                value={familyPhone || ''}
+                onChange={(e) => onChangeFamilyPhone?.(e.target.value)}
+                placeholder="Family Phone (+9198...)"
+                aria-label="Closest family member phone number"
                 className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
               />
               <input
                 type="tel"
                 value={patientPhone || ''}
                 onChange={(e) => onChangePatientPhone?.(e.target.value)}
-                placeholder="Patient Phone (+91...)"
-                aria-label="Patient callback phone number"
+                placeholder="Your Phone (optional)"
+                aria-label="Walker or runner callback phone number"
                 className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
               />
             </div>
-            <p className="text-[10px] leading-snug text-slate-500">
-              Masked in public ward logs; shared only in PHC surge triggers & pre-filled 160-char danger SOS texts.
+            <p className="text-[10px] leading-snug text-slate-400">
+              Automatically alerted with live GPS, pickup shelter, medications & Watch HR on critical triggers.
             </p>
           </div>
         </fieldset>
@@ -539,6 +618,26 @@ export default function ControlPanel({
               <span>13:00</span>
               <span>14:30</span>
               <span>18:00</span>
+            </div>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-xs">
+            <span className="text-slate-300">Pitstop Rest Stay</span>
+            <div className="flex items-center gap-1 font-mono text-[11px]">
+              {[3, 5, 8].map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => onChangePitstopMinutes?.(mins)}
+                  className={`rounded px-2 py-0.5 font-semibold transition ${
+                    (pitstopMinutes || 5) === mins
+                      ? 'bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-500/50'
+                      : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                  }`}
+                >
+                  {mins}m
+                </button>
+              ))}
             </div>
           </div>
 

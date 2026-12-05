@@ -67,6 +67,8 @@ export function stateAtTime(route, cumCoords, simTimeMin, safeLimitC) {
   const distanceM = s0.distance_m + frac * (s1.distance_m - s0.distance_m);
   const tcoreC = s0.tcore_c + frac * (s1.tcore_c - s0.tcore_c);
   const isCoolingStop = Boolean(s1.is_pitstop && Math.abs(s1.distance_m - s0.distance_m) < 1.0 && clampedTime < s1.elapsed_min);
+  const coolingTotalMin = isCoolingStop ? Math.max(1, s1.elapsed_min - s0.elapsed_min) : 0;
+  const coolingRemainingMin = isCoolingStop ? Math.max(0, s1.elapsed_min - clampedTime) : 0;
 
   const totalGeomDist = cumCoords[cumCoords.length - 1].cumDist;
   const totalRouteDist = Math.max(1, route.distance_m || totalGeomDist);
@@ -81,6 +83,8 @@ export function stateAtTime(route, cumCoords, simTimeMin, safeLimitC) {
     finished: simTimeMin >= maxTime,
     breached: tcoreC > safeLimitC,
     isCoolingStop,
+    coolingTotalMin,
+    coolingRemainingMin,
     pitstopName: isCoolingStop ? s1.pitstop_name : null,
   };
 }

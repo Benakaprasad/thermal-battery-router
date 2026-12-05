@@ -38,6 +38,9 @@ class ClinicalProfile:
     preferred_pitstops: tuple[str, ...]
     requires_ac: bool
     mechanisms: tuple[str, ...]
+    metabolic_load: float = 1.0
+    hr_severe_bpm: int = 130
+    hr_stress_bpm: int = 115
 
 
 def resolve_clinical_profile(
@@ -47,12 +50,12 @@ def resolve_clinical_profile(
     heart_rate_bpm: int | None = None,
     symptoms: list[str] | None = None,
 ) -> ClinicalProfile:
-    """Resolve user profile + medications + hydration + pulse/symptoms into thermal coefficients."""
+    """Resolve Elderly+Meds or Watch-Connected Athlete profile into thermal physiology coefficients."""
     catalog = load_clinical_catalog()
     profiles_by_id = {p["id"]: p for p in catalog["profiles"]}
     meds_by_id = {m["id"]: m for m in catalog["medications"]}
 
-    prof = profiles_by_id.get(profile_id, profiles_by_id["healthy_adult"])
+    prof = profiles_by_id.get(profile_id, profiles_by_id["elderly_cardiac"])
     selected_med_ids = list(dict.fromkeys(medication_ids if medication_ids is not None else prof["default_medications"]))
     selected_symptoms = list(dict.fromkeys(symptoms or []))
 
@@ -60,6 +63,9 @@ def resolve_clinical_profile(
     safe_cap = float(prof["base_safe_tcore_c"])
     dehyd_mult = float(prof["dehydration_multiplier"])
     walk_speed = float(prof["walk_speed_mps"])
+    metabolic_load = float(prof.get("metabolic_load", 1.0))
+    hr_severe = int(prof.get("hr_severe_bpm", 130))
+    hr_stress = int(prof.get("hr_stress_bpm", 115))
     med_names: list[str] = []
     mechanisms: list[str] = []
     insulin_carrier = False
@@ -76,17 +82,37 @@ def resolve_clinical_profile(
         if mid == "insulin_carrier":
             insulin_carrier = True
 
+    if prof["id"] == "elderly_cardiac" and "beta_blockers" in selected_med_ids:
+        # Beta-blockers blunt compensatory tachycardia, so even 108-120 bpm signals critical strain
+        hr_severe = 120
+        hr_stress = 108
+
     start_tcore = BASELINE_TCORE_C
     if pre_dehydrated:
         start_tcore += 0.25
         cooling_eff *= 0.90
         dehyd_mult *= 1.25
-        mechanisms.append("Pre-Walk Dehydration / Fasting: +0.25C baseline T_core & reduced sweat reserve.")
+        mechanisms.append("Pre-Activity Dehydration / Fasting: +0.25C baseline T_core & reduced sweat reserve.")
 
-    if heart_rate_bpm is not None and heart_rate_bpm >= 105:
-        hr_penalty = max(0.80, 1.0 - (heart_rate_bpm - 100) * 0.004)
+    if prof["id"] == "athlete_runner":
+        mechanisms.append(
+            f"Exertional Metabolic Load ({metabolic_load:.2f}x at ~{walk_speed * 3.6:.1f} km/h): "
+            f"Watch HR zones calibrated for runners (Strain >= {hr_stress} bpm, Emergency >= {hr_severe} bpm)."
+        )
+        if heart_rate_bpm is not None and heart_rate_bpm >= hr_stress:
+            hr_penalty = max(0.76, 1.0 - (heart_rate_bpm - hr_stress) * 0.007)
+            cooling_eff *= hr_penalty
+            safe_cap = min(safe_cap, 38.2 if heart_rate_bpm >= hr_severe else 38.4)
+            mechanisms.append(
+                f"Watch Exertional Strain ({heart_rate_bpm} bpm): Thermal ceiling tightened to {safe_cap:.1f}C."
+            )
+    elif heart_rate_bpm is not None and heart_rate_bpm >= 105:
+        hr_penalty = max(0.76, 1.0 - (heart_rate_bpm - 100) * 0.004)
         cooling_eff *= hr_penalty
-        safe_cap = min(safe_cap, 38.0 if heart_rate_bpm >= 115 else 38.1)
+        if heart_rate_bpm >= hr_severe:
+            safe_cap = min(safe_cap, 37.9)
+        else:
+            safe_cap = min(safe_cap, 38.0 if heart_rate_bpm >= hr_stress else 38.1)
         mechanisms.append(
             f"Elevated Pulse ({heart_rate_bpm} bpm): Cardiovascular thermal strain narrows safe T_core ceiling to {safe_cap:.1f}C."
         )
@@ -102,13 +128,13 @@ def resolve_clinical_profile(
         mechanisms.append("Symptom (Anhidrosis / Stopped Sweating): Evaporative cooling failure; urgent AC pitstop required.")
 
     # Determine profile-specific ideal cooling point categories
-    if insulin_carrier or "beta_blockers" in selected_med_ids or "anticholinergics_ssri" in selected_med_ids or prof["id"] == "elderly_cardiac":
+    if prof["id"] == "athlete_runner" and not insulin_carrier and not selected_symptoms:
+        preferred_pitstops = ("water_kiosk", "shaded_park", "ac_pharmacy", "metro_ac", "clinic")
+        requires_ac = False
+    elif insulin_carrier or "beta_blockers" in selected_med_ids or "anticholinergics_ssri" in selected_med_ids or prof["id"] == "elderly_cardiac":
         preferred_pitstops = ("ac_pharmacy", "clinic", "metro_ac", "water_kiosk", "shaded_park")
         requires_ac = True
-    elif prof["id"] == "pregnant_trimester":
-        preferred_pitstops = ("clinic", "ac_pharmacy", "metro_ac", "shaded_park", "water_kiosk")
-        requires_ac = True
-    elif prof["id"] == "outdoor_worker" or "diuretics" in selected_med_ids or pre_dehydrated:
+    elif "diuretics" in selected_med_ids or pre_dehydrated:
         preferred_pitstops = ("water_kiosk", "shaded_park", "ac_pharmacy", "metro_ac", "clinic")
         requires_ac = False
     else:
@@ -133,6 +159,9 @@ def resolve_clinical_profile(
         preferred_pitstops=preferred_pitstops,
         requires_ac=requires_ac,
         mechanisms=tuple(mechanisms),
+        metabolic_load=metabolic_load,
+        hr_severe_bpm=hr_severe,
+        hr_stress_bpm=hr_stress,
     )
 
 
@@ -168,7 +197,7 @@ def compute_edge_thermal_rate_per_min(
     # Direct solar radiation creates sharp thermal divergence between exposed asphalt and shaded avenues
     solar_drive = sun_exposure * (shortwave / 900.0) * 0.140
 
-    gain_rate = 0.032 + heat_drive + solar_drive
+    gain_rate = (0.032 * profile.metabolic_load) + heat_drive + solar_drive
 
     # Evaporative + vasodilatory cooling capacity attenuated by medication cooling_efficiency & high humidity
     humidity_attenuation = max(0.42, 1.0 - max(0.0, rh_pct - 40.0) * 0.005)
@@ -252,9 +281,16 @@ def simulate_path_telemetry(
     ]
 
     weighted_shade_sum = 0.0
+    weighted_tmrt_sum = 0.0
+    peak_tmrt = float(env["temperature_c"])
     segment_length_sum = 0.0
+    peak_stress_rate = 0.0
     hottest_segment: dict[str, Any] | None = None
     street_segments: list[dict[str, Any]] = []
+
+    temp_c = float(env["temperature_c"])
+    sun_intensity = float(env["sun_intensity"])
+    shortwave = float(env["shortwave_radiation_wm2"])
 
     for u, v in zip(node_path[:-1], node_path[1:]):
         edge_dict = G.get_edge_data(u, v)
@@ -265,7 +301,11 @@ def simulate_path_telemetry(
 
         length_m = float(best_edge.get("length", 25.0))
         delta_t, _, eff_shade = compute_edge_metrics(best_edge, env, profile)
+        est_tmrt = round(temp_c + (1.0 - eff_shade) * sun_intensity * (shortwave / 900.0) * 18.0, 1)
         walk_min = (length_m / profile.walk_speed_mps) / 60.0
+        stress_rate = delta_t / max(0.05, walk_min)
+        peak_stress_rate = max(peak_stress_rate, stress_rate)
+        peak_tmrt = max(peak_tmrt, est_tmrt)
 
         # Dehydration rises ~0.045% per minute in heat, scaled by diuretics/outdoor load
         sun_bonus = 1.0 + (1.0 - eff_shade) * 0.45
@@ -279,8 +319,11 @@ def simulate_path_telemetry(
         peak_tcore = max(peak_tcore, tcore)
 
         weighted_shade_sum += eff_shade * length_m
+        weighted_tmrt_sum += est_tmrt * length_m
         segment_length_sum += length_m
 
+        u_node_pos = G.nodes[u]
+        ux, uy = round(float(u_node_pos["x"]), 6), round(float(u_node_pos["y"]), 6)
         v_node = G.nodes[v]
         vx, vy = round(float(v_node["x"]), 6), round(float(v_node["y"]), 6)
 
@@ -288,10 +331,13 @@ def simulate_path_telemetry(
         if geom is not None:
             geom_coords = [[round(float(x), 6), round(float(y), 6)] for x, y in geom.coords]
             if len(geom_coords) > 1:
+                edge_coords = geom_coords
                 coords.extend(geom_coords[1:])
             else:
+                edge_coords = [[ux, uy], [vx, vy]]
                 coords.append([vx, vy])
         else:
+            edge_coords = [[ux, uy], [vx, vy]]
             coords.append([vx, vy])
 
         street_name = str(best_edge.get("street_name", "Street"))
@@ -304,9 +350,11 @@ def simulate_path_telemetry(
                 "length_m": round(length_m, 1),
                 "bearing": round(bearing, 1),
                 "eff_shade": round(eff_shade, 2),
+                "est_tmrt_c": est_tmrt,
                 "delta_tcore_c": round(delta_t, 4),
                 "lat": vy,
                 "lon": vx,
+                "edge_coords": edge_coords,
             }
         )
 
@@ -349,6 +397,7 @@ def simulate_path_telemetry(
         )
 
     avg_shade = (weighted_shade_sum / segment_length_sum) if segment_length_sum > 0 else 0.5
+    avg_tmrt = (weighted_tmrt_sum / segment_length_sum) if segment_length_sum > 0 else temp_c
     return {
         "distance_m": round(dist_m, 1),
         "duration_min": round(elapsed_min, 1),
@@ -360,6 +409,9 @@ def simulate_path_telemetry(
         "series": series,
         "coords": coords,
         "avg_shade": round(avg_shade, 3),
+        "avg_tmrt_c": round(avg_tmrt, 1),
+        "peak_tmrt_c": round(peak_tmrt, 1),
+        "peak_stress_rate_c_per_min": round(peak_stress_rate, 4),
         "hottest_segment": hottest_segment,
         "street_segments": street_segments,
     }
