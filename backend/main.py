@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import socket
 import time
 from contextlib import asynccontextmanager
@@ -13,7 +14,7 @@ from urllib.parse import urlparse
 
 import httpx
 import osmnx as ox
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -23,12 +24,15 @@ from engine.cache import RouteLRUCache
 from engine.live_area import get_live_area_by_id, get_or_build_live_area, predict_destination_near
 from engine.phc_store import (
     delete_corridor,
+    get_phc_webhook_config,
     get_unavailable_pitstops,
     init_db,
     list_corridors,
     list_phc_alerts,
     record_phc_alert,
     save_corridor,
+    set_last_dispatch_status,
+    set_phc_webhook_config,
     set_pitstop_status,
 )
 from engine.pitstop_router import MAX_COVERAGE_RADIUS_M, _haversine_m, route_thermal_battery
@@ -293,6 +297,11 @@ class WebhookDispatchRequest(BaseModel):
     alert_payload: dict[str, Any]
 
 
+class PhcWebhookConfigRequest(BaseModel):
+    webhook_url: str = Field(default="", max_length=300)
+    auto_dispatch_enabled: bool = Field(default=True)
+
+
 @app.get("/api/health")
 def health(city_id: str = "bengaluru") -> dict[str, Any]:
     city = _get_city(city_id)
@@ -477,7 +486,7 @@ def locate_and_predict(req: LocateRequest) -> dict[str, Any]:
 
 
 @app.post("/api/route")
-def calculate_route(req: RouteRequest) -> dict[str, Any]:
+def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dict[str, Any]:
     area, is_live_area = _resolve_area_for_points(
         req.city_id,
         (req.origin.lat, req.origin.lon),
@@ -542,10 +551,29 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
         profile.profile_label,
         profile_id=profile.profile_id,
         city_id=cid,
+        pitstops=pitstops,
     )
 
     if phc_alert is not None:
-        record_phc_alert(phc_alert)
+        is_new_alert, saved_alert = record_phc_alert(phc_alert)
+        phc_alert["deduplicated"] = not is_new_alert
+
+        cfg = get_phc_webhook_config()
+        target_hook = cfg["webhook_url"] or os.environ.get("PHC_WEBHOOK_URL", "").strip()
+        should_send = bool(
+            cfg["auto_dispatch_enabled"]
+            and target_hook
+            and (is_new_alert or phc_alert["severity"] == "ACUTE_HEATSTROKE_TRIAGE")
+        )
+        if should_send:
+            try:
+                valid_hook = _validate_public_webhook_url(target_hook)
+                background_tasks.add_task(_run_auto_webhook_dispatch, valid_hook, cid, saved_alert)
+                phc_alert["dispatch_mode"] = "auto_webhook_queued"
+            except HTTPException:
+                phc_alert["dispatch_mode"] = "auto_ward_queue"
+        else:
+            phc_alert["dispatch_mode"] = "auto_ward_queue" if is_new_alert else "deduplicated_cooldown"
 
     def _to_geojson_line(tel: dict[str, Any], role: str) -> dict[str, Any]:
         return {
@@ -646,6 +674,31 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
     return payload
 
 
+def _post_phc_webhook(url: str, city_id: str, alert_payload: dict[str, Any]) -> dict[str, Any]:
+    summary = (
+        f"[PHC HEAT SURGE - {city_id.upper()}] "
+        f"{alert_payload.get('severity', 'ALERT')}: "
+        f"{alert_payload.get('profile', 'Vulnerable Walker')} "
+        f"(Unmitigated {alert_payload.get('unmitigated_peak_c', '?')}C -> "
+        f"Mitigated {alert_payload.get('mitigated_peak_c', '?')}C). "
+        f"Prep: {alert_payload.get('recommended_phc_prep', 'ORS + cooling bay')}"
+    )
+    body = {"content": summary, "text": summary, "phc_telemetry": alert_payload}
+    with httpx.Client(timeout=4.0) as client:
+        resp = client.post(url, json=body)
+        return {"dispatched": resp.is_success, "status_code": resp.status_code, "message": summary}
+
+
+def _run_auto_webhook_dispatch(url: str, city_id: str, alert_payload: dict[str, Any]) -> None:
+    try:
+        res = _post_phc_webhook(url, city_id, alert_payload)
+        set_last_dispatch_status(
+            f"Auto-sent {alert_payload.get('severity', 'ALERT')} (HTTP {res['status_code']})"
+        )
+    except Exception as exc:
+        set_last_dispatch_status(f"Auto-dispatch failed safely: {exc}")
+
+
 @app.get("/api/ward-alerts")
 def ward_alerts(city_id: str = "bengaluru") -> dict[str, Any]:
     city = _get_city(city_id)
@@ -657,7 +710,21 @@ def ward_alerts(city_id: str = "bengaluru") -> dict[str, Any]:
         "city_id": city["id"],
         "alerts": list_phc_alerts(limit=10, city_id=city["id"]),
         "municipal_roi_blocks": bottlenecks,
+        "auto_config": get_phc_webhook_config(),
     }
+
+
+@app.get("/api/ward-alerts/config")
+def get_ward_alert_config() -> dict[str, Any]:
+    return get_phc_webhook_config()
+
+
+@app.post("/api/ward-alerts/config")
+def update_ward_alert_config(req: PhcWebhookConfigRequest) -> dict[str, Any]:
+    cleaned = req.webhook_url.strip()
+    if cleaned:
+        cleaned = _validate_public_webhook_url(cleaned)
+    return set_phc_webhook_config(cleaned, req.auto_dispatch_enabled)
 
 
 @app.post("/api/ward-alerts/dispatch")
@@ -665,20 +732,8 @@ def dispatch_phc_webhook(req: WebhookDispatchRequest) -> dict[str, Any]:
     """Send a real low-bandwidth HTTP POST alert to a validated public PHC / ntfy / Slack / Discord webhook."""
     url = _validate_public_webhook_url(req.webhook_url)
     _get_city(req.city_id)
-
-    summary = (
-        f"[PHC HEAT SURGE - {req.city_id.upper()}] "
-        f"{req.alert_payload.get('severity', 'ALERT')}: "
-        f"{req.alert_payload.get('profile', 'Vulnerable Walker')} "
-        f"(Unmitigated {req.alert_payload.get('unmitigated_peak_c', '?')}C -> "
-        f"Mitigated {req.alert_payload.get('mitigated_peak_c', '?')}C). "
-        f"Prep: {req.alert_payload.get('recommended_phc_prep', 'ORS + cooling bay')}"
-    )
-    body = {"content": summary, "text": summary, "phc_telemetry": req.alert_payload}
     try:
-        with httpx.Client(timeout=4.0) as client:
-            resp = client.post(url, json=body)
-            return {"dispatched": resp.is_success, "status_code": resp.status_code, "message": summary}
+        return _post_phc_webhook(url, req.city_id, req.alert_payload)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Webhook dispatch failed: {exc}") from exc
 

@@ -159,22 +159,41 @@ def build_phc_surge_alert(
     profile_label: str,
     profile_id: str = "healthy_adult",
     city_id: str = "bengaluru",
+    pitstops: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
-    """Create a compact low-bandwidth PHC heatstroke surge alert if route breached or thermal desert."""
+    """Create a compact low-bandwidth PHC heatstroke surge alert if route breached, triage, or thermal desert."""
     fastest = route_result["fastest_direct"]
     safe = route_result["safe_route"]
     is_triage = route_result.get("mode_used") == "emergency_shelter_triage"
     if not fastest["breached"] and not route_result["thermal_desert"] and not is_triage:
         return None
 
-    city_meta = CITY_PHC_META.get(city_id, CITY_PHC_META["bengaluru"])
+    if city_id in CITY_PHC_META:
+        city_meta = CITY_PHC_META[city_id]
+    else:
+        local_clinic = None
+        for feat in pitstops or []:
+            props = feat.get("properties", {})
+            if props.get("category") == "clinic":
+                local_clinic = props.get("name")
+                break
+        if not local_clinic and route_result.get("selected_pitstops"):
+            local_clinic = route_result["selected_pitstops"][0].get("name")
+        city_meta = {
+            "ward": f"Live Ward ({env.get('city', city_id)})",
+            "nearest_phc": local_clinic or "Nearest Local PHC & 108 Heat Desk",
+        }
+
     hottest = safe.get("hottest_segment") or fastest.get("hottest_segment") or {}
     if is_triage:
         severity = "ACUTE_HEATSTROKE_TRIAGE"
+        trigger_reason = "Acute heatstroke symptoms reported — auto-dispatched emergency shelter triage"
     elif route_result["thermal_desert"]:
         severity = "CRITICAL_THERMAL_DESERT"
+        trigger_reason = "No cooling pitstop route stays below clinical T_core ceiling"
     else:
         severity = "HIGH_MEDICATION_STRAIN"
+        trigger_reason = "Direct fastest path breaches clinical ceiling — proactive PHC watch"
 
     if is_triage:
         prep = "Immediate IV cooling + heatstroke stabilization (acute symptoms reported)"
@@ -192,6 +211,8 @@ def build_phc_surge_alert(
     return {
         "city_id": city_id,
         "severity": severity,
+        "trigger_reason": trigger_reason,
+        "auto_triggered": True,
         "ward": city_meta["ward"],
         "nearest_phc": city_meta["nearest_phc"],
         "ambient_c": env["temperature_c"],

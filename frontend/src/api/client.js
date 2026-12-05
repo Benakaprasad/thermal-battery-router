@@ -110,3 +110,10 @@ export function dispatchPhcWebhook(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function updatePhcWebhookConfig(payload) {
+  return request('/api/ward-alerts/config', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

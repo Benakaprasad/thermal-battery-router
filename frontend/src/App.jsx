@@ -763,7 +763,10 @@ export default function App() {
             <SmsAlertDrawer
               routeData={routeData}
               wardAlerts={wardAlerts}
-              cityId={cityId}
+              cityId={routeData?.city_id || cityId}
+              onRefreshWardAlerts={() =>
+                fetchWardAlerts(routeData?.city_id || cityId).then(setWardAlerts).catch(() => {})
+              }
               onReportPitstop={handleReportPitstop}
               reportedClosedIds={reportedClosedIds}
               onRestorePitstop={handleRestorePitstops}

@@ -151,8 +151,9 @@ HeatWave/
 | `POST` | `/api/route` | Returns `fastest_direct`, `coolest_direct`, `safe_route`, `turn_steps`, `sms`, `phc_alert` (supports live OSM fetch) |
 | `POST` | `/api/pitstops/{id}/report` | Marks a pitstop `unavailable` (closed/dry) or `available` and clears cache |
 | `GET/POST/DELETE` | `/api/corridors` | Persistent custom walking corridors stored in SQLite |
-| `GET` | `/api/ward-alerts?city_id=...` | Recent PHC surge alerts + top unshaded 100 m blocks for municipal ROI |
-| `POST` | `/api/ward-alerts/dispatch` | Sends a real HTTP POST alert to an external PHC / ntfy / Slack / Discord webhook |
+| `GET` | `/api/ward-alerts?city_id=...` | Recent auto-logged PHC surge alerts + top unshaded 100 m blocks + auto-dispatch status |
+| `GET/POST` | `/api/ward-alerts/config` | Configure SSRF-validated clinic webhook URL for automatic background dispatch |
+| `POST` | `/api/ward-alerts/dispatch` | Sends a real HTTP POST alert to a validated public PHC / ntfy / Slack / Discord webhook |
 
 ---
 
@@ -171,7 +172,7 @@ Both scripts automatically create `backend/.venv`, install Python & npm dependen
 
 ### 2. Run Backend Tests
 ```bash
-backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; [getattr(test_api, f)() for f in sorted(dir(test_api)) if f.startswith('test_')]; print('ALL 7 QA TEST SUITES PASSED!')"
+backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; [getattr(test_api, f)() for f in sorted(dir(test_api)) if f.startswith('test_')]; print('ALL 8 QA TEST SUITES PASSED!')"
 ```
 
 ### 3. Live Cloud Deployment & Android APK

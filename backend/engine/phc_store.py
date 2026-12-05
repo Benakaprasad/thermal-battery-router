@@ -61,6 +61,14 @@ def init_db(seed_alert: dict[str, Any] | None = None) -> None:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS phc_config (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                )
+                """
+            )
             # Migrate older custom_corridors & phc_alerts schemas if missing city_id
             cols = [r["name"] for r in conn.execute("PRAGMA table_info(custom_corridors)").fetchall()]
             if "city_id" not in cols:
@@ -78,19 +86,75 @@ def init_db(seed_alert: dict[str, Any] | None = None) -> None:
             conn.commit()
 
 
-def record_phc_alert(alert: dict[str, Any]) -> None:
-    city_id = alert.get("city_id", "bengaluru")
+def record_phc_alert(alert: dict[str, Any], cooldown_seconds: float = 300.0) -> tuple[bool, dict[str, Any]]:
+    """Persist a PHC surge alert with duplicate-window cooldown; returns (is_new, saved_alert)."""
+    city_id = str(alert.get("city_id", "bengaluru"))
+    severity = str(alert["severity"])
+    street = str(alert.get("bottleneck_street", ""))
+    profile = str(alert.get("profile", ""))
+    now = time.time()
+
     with _LOCK:
         with _connect() as conn:
+            # Skip duplicate alerts for identical ward/severity/street/profile within cooldown window
+            recent_rows = conn.execute(
+                "SELECT id, created_at, payload_json FROM phc_alerts WHERE city_id = ? AND severity = ? ORDER BY id DESC LIMIT 5",
+                (city_id, severity),
+            ).fetchall()
+            for r in recent_rows:
+                if (now - float(r["created_at"])) <= cooldown_seconds:
+                    prev = json.loads(r["payload_json"])
+                    if prev.get("bottleneck_street") == street and prev.get("profile") == profile:
+                        return False, prev
+
+            enriched = {**alert, "recorded_at": now}
             conn.execute(
                 "INSERT INTO phc_alerts (city_id, created_at, severity, payload_json) VALUES (?, ?, ?, ?)",
-                (city_id, time.time(), alert["severity"], json.dumps(alert)),
+                (city_id, now, severity, json.dumps(enriched)),
             )
             conn.execute(
                 """
                 DELETE FROM phc_alerts
                 WHERE id NOT IN (SELECT id FROM phc_alerts ORDER BY id DESC LIMIT 50)
                 """
+            )
+            conn.commit()
+    return True, enriched
+
+
+def get_phc_webhook_config() -> dict[str, Any]:
+    with _LOCK:
+        with _connect() as conn:
+            rows = conn.execute("SELECT key, value FROM phc_config").fetchall()
+            cfg = {r["key"]: r["value"] for r in rows}
+    return {
+        "webhook_url": cfg.get("webhook_url", ""),
+        "auto_dispatch_enabled": cfg.get("auto_dispatch_enabled", "1") == "1",
+        "last_dispatch_status": cfg.get("last_dispatch_status", ""),
+    }
+
+
+def set_phc_webhook_config(webhook_url: str, auto_dispatch_enabled: bool = True) -> dict[str, Any]:
+    with _LOCK:
+        with _connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO phc_config (key, value) VALUES ('webhook_url', ?)",
+                (webhook_url.strip(),),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO phc_config (key, value) VALUES ('auto_dispatch_enabled', ?)",
+                ("1" if auto_dispatch_enabled else "0",),
+            )
+            conn.commit()
+    return get_phc_webhook_config()
+
+
+def set_last_dispatch_status(status_text: str) -> None:
+    with _LOCK:
+        with _connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO phc_config (key, value) VALUES ('last_dispatch_status', ?)",
+                (status_text[:160],),
             )
             conn.commit()
 

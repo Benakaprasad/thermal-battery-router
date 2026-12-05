@@ -379,3 +379,112 @@ def test_locate_predict_live_area_and_cross_city_auto_switch():
             geo = client.get("/api/geocode?q=Jayanagar")
             assert geo.status_code == 200
             assert geo.json()["offline"] is True
+
+
+def test_phc_auto_trigger_dedup_background_webhook_and_failures():
+    import sqlite3
+    from engine.phc_store import DB_PATH
+
+    with TestClient(app) as client:
+        # Clear recent bengaluru alerts so cooldown starts fresh
+        with sqlite3.connect(DB_PATH) as conn:
+            conn.execute("DELETE FROM phc_alerts WHERE city_id = 'bengaluru'")
+            conn.commit()
+
+        # SSRF guard also blocks private URLs in /api/ward-alerts/config
+        assert (
+            client.post(
+                "/api/ward-alerts/config",
+                json={"webhook_url": "http://127.0.0.1:8080/hook", "auto_dispatch_enabled": True},
+            ).status_code
+            == 400
+        )
+
+        p0 = client.get("/api/metadata?city_id=bengaluru").json()["presets"][0]
+
+        # 1) Safe route triggers ZERO PHC alerts (no false alarm)
+        safe_res = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": p0["origin"],
+                "destination": p0["destination"],
+                "profile_id": "healthy_adult",
+                "hour_of_day": 14.5,
+            },
+        ).json()
+        assert safe_res["phc_alert"] is None
+
+        # 2) Arm public auto-webhook & verify automated self-trigger on elderly cardiac breach
+        fake_dns = [(2, 1, 6, "", ("93.184.216.34", 443))]
+        with (
+            patch("main.socket.getaddrinfo", return_value=fake_dns),
+            patch("main.httpx.Client") as mock_http,
+        ):
+            mock_http.return_value.__enter__.return_value.post.return_value.is_success = True
+            mock_http.return_value.__enter__.return_value.post.return_value.status_code = 200
+
+            cfg_resp = client.post(
+                "/api/ward-alerts/config",
+                json={"webhook_url": "https://ntfy.sh/thermalroute_qa_test", "auto_dispatch_enabled": True},
+            )
+            assert cfg_resp.status_code == 200
+
+            r1 = client.post(
+                "/api/route",
+                json={
+                    "city_id": "bengaluru",
+                    "origin": p0["origin"],
+                    "destination": p0["destination"],
+                    "profile_id": "elderly_cardiac",
+                    "medications": ["beta_blockers", "diuretics"],
+                    "hour_of_day": 14.5,
+                    "heatwave_mode": True,
+                },
+            ).json()
+            assert r1["phc_alert"] is not None
+            assert r1["phc_alert"]["auto_triggered"] is True
+            assert r1["phc_alert"]["dispatch_mode"] == "auto_webhook_queued"
+            assert r1["phc_alert"]["deduplicated"] is False
+            assert mock_http.return_value.__enter__.return_value.post.called
+
+            # 3) Immediate repeat on same corridor (bypassing route cache via 5m origin jitter) is deduplicated
+            r2 = client.post(
+                "/api/route",
+                json={
+                    "city_id": "bengaluru",
+                    "origin": {**p0["origin"], "lat": p0["origin"]["lat"] + 0.00005},
+                    "destination": p0["destination"],
+                    "profile_id": "elderly_cardiac",
+                    "medications": ["beta_blockers", "diuretics"],
+                    "hour_of_day": 14.5,
+                    "heatwave_mode": True,
+                },
+            ).json()
+            assert r2["phc_alert"] is not None
+            assert r2["phc_alert"]["deduplicated"] is True
+            assert r2["phc_alert"]["dispatch_mode"] == "deduplicated_cooldown"
+
+        # 4) Webhook failure during acute emergency triage never crashes /api/route
+        with (
+            patch("main.socket.getaddrinfo", return_value=fake_dns),
+            patch("main.httpx.Client") as mock_fail,
+        ):
+            mock_fail.return_value.__enter__.return_value.post.side_effect = TimeoutError("Webhook down")
+            r_triage = client.post(
+                "/api/route",
+                json={
+                    "city_id": "bengaluru",
+                    "origin": p0["origin"],
+                    "destination": p0["destination"],
+                    "profile_id": "elderly_cardiac",
+                    "symptoms": ["stopped_sweating"],
+                    "hour_of_day": 14.5,
+                },
+            )
+            assert r_triage.status_code == 200
+            assert r_triage.json()["phc_alert"]["severity"] == "ACUTE_HEATSTROKE_TRIAGE"
+            assert "failed safely" in client.get("/api/ward-alerts/config").json()["last_dispatch_status"].lower()
+
+        # Reset test webhook config cleanly
+        client.post("/api/ward-alerts/config", json={"webhook_url": "", "auto_dispatch_enabled": True})

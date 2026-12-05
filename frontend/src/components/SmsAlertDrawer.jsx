@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Building2,
@@ -12,12 +12,13 @@ import {
   Snowflake,
   Trees,
 } from 'lucide-react';
-import { dispatchPhcWebhook } from '../api/client';
+import { dispatchPhcWebhook, updatePhcWebhookConfig } from '../api/client';
 
 export default function SmsAlertDrawer({
   routeData,
   wardAlerts,
   cityId,
+  onRefreshWardAlerts,
   onReportPitstop,
   reportedClosedIds,
   onRestorePitstop,
@@ -25,33 +26,73 @@ export default function SmsAlertDrawer({
   const [activeTab, setActiveTab] = useState('sms');
   const [sentPing, setSentPing] = useState(false);
   const [webhookUrl, setWebhookUrl] = useState('');
+  const [autoDispatchEnabled, setAutoDispatchEnabled] = useState(true);
   const [webhookStatus, setWebhookStatus] = useState('');
+
+  useEffect(() => {
+    const cfg = wardAlerts?.auto_config;
+    if (cfg) {
+      if (cfg.webhook_url && !webhookUrl) setWebhookUrl(cfg.webhook_url);
+      if (typeof cfg.auto_dispatch_enabled === 'boolean') {
+        setAutoDispatchEnabled(cfg.auto_dispatch_enabled);
+      }
+    }
+  }, [wardAlerts?.auto_config]);
 
   const sms = routeData?.sms;
   const phcAlert = routeData?.phc_alert;
   const thermalDesert = routeData?.thermal_desert;
+  const isTriage = routeData?.triage_override;
   const turnSteps = routeData?.turn_steps || [];
   const selectedPitstops = routeData?.selected_pitstops || [];
   const alertsList = wardAlerts?.alerts || [];
   const roiBlocks = wardAlerts?.municipal_roi_blocks || [];
+  const lastAutoStatus = wardAlerts?.auto_config?.last_dispatch_status;
 
   const handleDispatchDemo = () => {
     setSentPing(true);
     setTimeout(() => setSentPing(false), 2500);
   };
 
+  const handleSaveAutoConfig = async (nextUrl, nextEnabled) => {
+    setWebhookStatus('Saving auto-trigger rule…');
+    try {
+      await updatePhcWebhookConfig({
+        webhook_url: nextUrl.trim(),
+        auto_dispatch_enabled: nextEnabled,
+      });
+      setWebhookStatus(
+        nextUrl.trim() && nextEnabled
+          ? 'Auto-webhook active (self-triggers on PHC alerts)'
+          : 'Auto-webhook saved (ward SQLite queue active)'
+      );
+      onRefreshWardAlerts?.();
+    } catch (err) {
+      setWebhookStatus(err.message);
+    }
+  };
+
   const handleSendWebhook = async (e) => {
     e.preventDefault();
+    const trimmed = webhookUrl.trim();
     const payload = phcAlert || alertsList[0];
-    if (!webhookUrl.trim() || !payload) return;
-    setWebhookStatus('Sending…');
+    if (!trimmed) return;
+    setWebhookStatus('Saving auto-trigger & dispatching…');
     try {
-      const res = await dispatchPhcWebhook({
-        webhook_url: webhookUrl.trim(),
-        city_id: cityId,
-        alert_payload: payload,
-      });
-      setWebhookStatus(res.dispatched ? `Sent (HTTP ${res.status_code})` : `HTTP ${res.status_code}`);
+      await updatePhcWebhookConfig({ webhook_url: trimmed, auto_dispatch_enabled: autoDispatchEnabled });
+      if (payload) {
+        const res = await dispatchPhcWebhook({
+          webhook_url: trimmed,
+          city_id: cityId,
+          alert_payload: payload,
+        });
+        setWebhookStatus(
+          res.dispatched ? `Sent & auto-trigger armed (HTTP ${res.status_code})` : `HTTP ${res.status_code}`
+        );
+      } else {
+        setWebhookStatus('Auto-trigger armed (waiting for next heat surge)');
+      }
+      onRefreshWardAlerts?.();
     } catch (err) {
       setWebhookStatus(err.message);
     }
@@ -108,8 +149,13 @@ export default function SmsAlertDrawer({
           >
             <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
             PHC Surge & ROI
-            {thermalDesert && (
-              <span className="ml-1 inline-block h-2 w-2 rounded-full bg-rose-500" aria-label="Thermal Desert Active" />
+            {(phcAlert || thermalDesert || isTriage) && (
+              <span
+                className={`ml-1 inline-block h-2 w-2 rounded-full ${
+                  thermalDesert || isTriage ? 'bg-rose-500 animate-pulse' : 'bg-amber-400'
+                }`}
+                aria-label="Automated PHC Alert Active"
+              />
             )}
           </button>
         </div>
@@ -236,53 +282,111 @@ export default function SmsAlertDrawer({
         <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto pr-1 text-xs">
           <div
             className={`rounded-lg border p-2.5 ${
-              thermalDesert
+              thermalDesert || isTriage
                 ? 'border-rose-500/60 bg-rose-500/15 text-rose-100'
                 : phcAlert
                   ? 'border-amber-500/50 bg-amber-500/10 text-amber-100'
                   : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100'
             }`}
           >
-            <div className="flex items-center justify-between font-semibold">
+            <div className="flex flex-wrap items-center justify-between gap-1 font-semibold">
               <span>
-                {thermalDesert
-                  ? 'THERMAL DESERT: PHC Surge Alert Triggered'
-                  : phcAlert
-                    ? 'Route Risk Mitigated via Pitstop (PHC Watch)'
-                    : 'Corridor Within Safe Clinical Budget'}
+                {isTriage
+                  ? 'ACUTE HEATSTROKE TRIAGE: PHC Alert Auto-Triggered'
+                  : thermalDesert
+                    ? 'THERMAL DESERT: PHC Surge Auto-Triggered'
+                    : phcAlert
+                      ? 'Route Risk Mitigated — PHC Watch Auto-Triggered'
+                      : 'Corridor Within Safe Clinical Budget'}
               </span>
               <span className="font-mono text-[10px]">
-                {phcAlert ? `${phcAlert.wire_bytes}B payload` : '0 alerts'}
+                {phcAlert
+                  ? `${phcAlert.wire_bytes}B · ${
+                      phcAlert.dispatch_mode === 'auto_webhook_queued'
+                        ? 'AUTO-WEBHOOK QUEUED'
+                        : phcAlert.deduplicated
+                          ? 'COOLDOWN DEDUPED'
+                          : 'AUTO-LOGGED'
+                    }`
+                  : '0 active alerts'}
               </span>
             </div>
-            {(phcAlert || alertsList[0]) && (
-              <p className="mt-1 text-[11px] opacity-90">
-                {(phcAlert || alertsList[0]).nearest_phc} · {(phcAlert || alertsList[0]).recommended_phc_prep}
+            {phcAlert ? (
+              <>
+                <p className="mt-1 text-[11px] opacity-95">
+                  {phcAlert.nearest_phc} · {phcAlert.recommended_phc_prep}
+                </p>
+                {phcAlert.trigger_reason && (
+                  <p className="mt-0.5 text-[10px] opacity-80">{phcAlert.trigger_reason}</p>
+                )}
+              </>
+            ) : (
+              <p className="mt-1 text-[11px] opacity-85">
+                No PHC surge alert triggered for this route — T_core remains safely under clinical threshold.
               </p>
             )}
           </div>
 
-          <form onSubmit={handleSendWebhook} className="flex flex-wrap items-center gap-1.5">
-            <label htmlFor="phc-webhook-url" className="sr-only">
-              PHC Webhook URL
-            </label>
-            <input
-              id="phc-webhook-url"
-              type="url"
-              value={webhookUrl}
-              onChange={(e) => setWebhookUrl(e.target.value)}
-              placeholder="Webhook URL (ntfy.sh / Slack / Discord)"
-              className="min-w-[160px] flex-1 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-200 placeholder:text-slate-500 sm:text-[11px]"
-            />
-            <button
-              type="submit"
-              disabled={!webhookUrl.trim()}
-              className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40"
-            >
-              Send Webhook
-            </button>
+          <form onSubmit={handleSendWebhook} className="flex flex-col gap-1.5 rounded-lg border border-slate-800 bg-slate-950/60 p-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={autoDispatchEnabled}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setAutoDispatchEnabled(next);
+                    handleSaveAutoConfig(webhookUrl, next);
+                  }}
+                  className="h-3.5 w-3.5 accent-amber-400"
+                />
+                Auto-dispatch to clinic webhook on surge trigger
+              </label>
+              {lastAutoStatus && <span className="font-mono text-[10px] text-emerald-300">{lastAutoStatus}</span>}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <label htmlFor="phc-webhook-url" className="sr-only">
+                PHC Webhook URL
+              </label>
+              <input
+                id="phc-webhook-url"
+                type="url"
+                value={webhookUrl}
+                onChange={(e) => setWebhookUrl(e.target.value)}
+                placeholder="Clinic Webhook URL (ntfy.sh / Slack / Discord)"
+                className="min-w-[160px] flex-1 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-200 placeholder:text-slate-500 sm:text-[11px]"
+              />
+              <button
+                type="submit"
+                disabled={!webhookUrl.trim()}
+                className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40"
+              >
+                Arm & Test
+              </button>
+            </div>
             {webhookStatus && <span className="text-[10px] text-amber-300">{webhookStatus}</span>}
           </form>
+
+          {alertsList.length > 0 && (
+            <div>
+              <h3 className="mb-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                Recent Automated PHC Triggers ({alertsList.length})
+              </h3>
+              <div className="space-y-1">
+                {alertsList.slice(0, 2).map((a, i) => (
+                  <div
+                    key={`${a.timestamp_ist}-${i}`}
+                    className="flex items-center justify-between gap-2 rounded border border-slate-800/80 bg-slate-950/60 px-2 py-1 text-[10px]"
+                  >
+                    <span className="truncate text-slate-300">
+                      <strong className="text-amber-300">{a.severity}</strong> · {a.nearest_phc} ({a.bottleneck_street})
+                    </span>
+                    <span className="shrink-0 font-mono text-slate-400">{a.unmitigated_peak_c}°C</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div>
             <h3 className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
