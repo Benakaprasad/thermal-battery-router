@@ -341,12 +341,22 @@ def simulate_path_telemetry(
             coords.append([vx, vy])
 
         street_name = str(best_edge.get("street_name", "Street"))
+        raw_name_val = best_edge.get("name", "")
+        if isinstance(raw_name_val, list):
+            raw_name = str(raw_name_val[0] if raw_name_val else "")
+        else:
+            raw_name = str(raw_name_val or "")
         bearing = float(best_edge.get("bearing", 0.0))
+        highway = str(best_edge.get("highway_clean", best_edge.get("highway", "")) or "")
+        junction = str(best_edge.get("junction", "") or "")
         street_segments.append(
             {
                 "u": int(u),
                 "v": int(v),
                 "street_name": street_name,
+                "raw_name": raw_name,
+                "highway": highway,
+                "junction": junction,
                 "length_m": round(length_m, 1),
                 "bearing": round(bearing, 1),
                 "eff_shade": round(eff_shade, 2),
@@ -414,4 +424,5 @@ def simulate_path_telemetry(
         "peak_stress_rate_c_per_min": round(peak_stress_rate, 4),
         "hottest_segment": hottest_segment,
         "street_segments": street_segments,
+        "leg_segments": [street_segments],
     }

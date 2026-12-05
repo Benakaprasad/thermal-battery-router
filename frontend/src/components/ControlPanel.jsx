@@ -65,6 +65,9 @@ export default function ControlPanel({
   onChangeFamilyPhone,
   patientPhone,
   onChangePatientPhone,
+  sosSettings,
+  onUpdateSosSettings,
+  sosContactValid,
   pickMode,
   onChangePickMode,
   routeData,
@@ -109,7 +112,11 @@ export default function ControlPanel({
     try {
       const disconnect = await connectBleHeartRate({
         allowAllDevices,
-        onBpm: (bpm) => onChangeHeartRate(bpm),
+        onBpm: (bpm, meta) =>
+          onChangeHeartRate(
+            bpm,
+            meta || { source: 'ble_sensor', timestamp: Date.now(), reliable: true },
+          ),
         onStatus: (msg) => setBleStatus(msg),
         onDisconnect: () => {
           bleDisconnectRef.current = null;
@@ -475,7 +482,13 @@ export default function ControlPanel({
               max="195"
               step="1"
               value={heartRateBpm || (profileId === 'athlete_runner' ? 128 : 78)}
-              onChange={(e) => onChangeHeartRate(parseInt(e.target.value, 10))}
+              onChange={(e) =>
+                onChangeHeartRate(parseInt(e.target.value, 10), {
+                  source: 'manual_simulation',
+                  timestamp: Date.now(),
+                  reliable: true,
+                })
+              }
               className="w-full cursor-pointer accent-rose-400"
             />
             <div className="mt-0.5 flex justify-between font-mono text-[9px] text-slate-500">
@@ -551,26 +564,56 @@ export default function ControlPanel({
             })}
           </div>
 
-          {/* Closest Family Member Emergency Escalation */}
-          <div className="mt-2.5 space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-950/15 p-2.5">
-            <div className="text-[11px] font-semibold text-amber-200">
-              Closest Family Member (Auto-Alert & Pickup)
+          {/* Closest Family Member & 30-Second Intelligent SOS Settings */}
+          <div className="mt-2.5 space-y-2 rounded-lg border border-amber-500/30 bg-amber-950/15 p-2.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-amber-200">
+              <span>Emergency Contact & 30s Thermal SOS</span>
+              <span className={`rounded px-1.5 py-0.5 font-mono text-[9px] ${sosContactValid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-200'}`}>
+                {sosContactValid ? 'Ready' : 'Contact Required'}
+              </span>
             </div>
+
             <input
               type="text"
-              value={familyName || ''}
-              onChange={(e) => onChangeFamilyName?.(e.target.value)}
-              placeholder="Family Name (e.g., Spouse / Son / Daughter)"
-              aria-label="Closest family member name"
+              value={sosSettings?.userName || ''}
+              onChange={(e) => onUpdateSosSettings?.({ userName: e.target.value })}
+              placeholder="Your Name (shown in SOS alerts)"
+              aria-label="Registered user full name for SOS alerts"
               className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
             />
+
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <input
+                type="text"
+                value={familyName || ''}
+                onChange={(e) => {
+                  onChangeFamilyName?.(e.target.value);
+                  onUpdateSosSettings?.({ contactName: e.target.value });
+                }}
+                placeholder="Contact Name *"
+                aria-label="Emergency contact name"
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
+              />
+              <input
+                type="text"
+                value={sosSettings?.contactRelationship || 'Family'}
+                onChange={(e) => onUpdateSosSettings?.({ contactRelationship: e.target.value })}
+                placeholder="Relationship (Spouse/Child)"
+                aria-label="Emergency contact relationship"
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
+              />
+            </div>
+
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               <input
                 type="tel"
                 value={familyPhone || ''}
-                onChange={(e) => onChangeFamilyPhone?.(e.target.value)}
-                placeholder="Family Phone (+9198...)"
-                aria-label="Closest family member phone number"
+                onChange={(e) => {
+                  onChangeFamilyPhone?.(e.target.value);
+                  onUpdateSosSettings?.({ contactPhone: e.target.value });
+                }}
+                placeholder="Contact Phone (+9198...) *"
+                aria-label="Emergency contact phone number"
                 className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
               />
               <input
@@ -582,8 +625,56 @@ export default function ControlPanel({
                 className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-base text-slate-100 placeholder:text-slate-500 sm:text-[11px]"
               />
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-slate-200">
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={sosSettings?.shareLocationAllowed !== false}
+                  onChange={(e) => onUpdateSosSettings?.({ shareLocationAllowed: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-emerald-400"
+                />
+                <span>Share GPS on SOS</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={sosSettings?.autoSosEnabled !== false}
+                  onChange={(e) => onUpdateSosSettings?.({ autoSosEnabled: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-rose-400"
+                />
+                <span>Auto 30s SOS Check</span>
+              </label>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-300">
+              <span>SOS Countdown (Prototype)</span>
+              <div className="flex items-center gap-1 font-mono text-[10px]">
+                {[15, 30, 45].map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => onUpdateSosSettings?.({ countdownSeconds: sec })}
+                    className={`rounded px-1.5 py-0.5 font-semibold ${
+                      (sosSettings?.countdownSeconds || 30) === sec
+                        ? 'bg-rose-500/30 text-rose-200 ring-1 ring-rose-400/60'
+                        : 'bg-slate-900 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {sec}s
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {!sosContactValid && (
+              <p className="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-200">
+                Add a valid contact name and 7+ digit phone number before automated SOS notifications can be delivered.
+              </p>
+            )}
+
             <p className="text-[10px] leading-snug text-slate-400">
-              Automatically alerted with live GPS, pickup shelter, medications & Watch HR on critical triggers.
+              Prototype 30s check only (not a medically validated interval; cannot detect unconsciousness or replace 108/emergency services).
             </p>
           </div>
         </fieldset>

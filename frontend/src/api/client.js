@@ -117,3 +117,37 @@ export function updateFamilyAlertConfig(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function fetchNeuralVoices() {
+  return request('/api/tts/voices');
+}
+
+export async function fetchNeuralTtsBlob({ text, voice_id, rate }, signal) {
+  const base = getApiBase();
+  const res = await fetch(`${base}/api/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, voice_id, rate }),
+    signal,
+  });
+  if (!res.ok) {
+    throw new Error(`TTS HTTP ${res.status}`);
+  }
+  return res.blob();
+}
+
+export function fetchEmergencyFacilities({ cityId = 'bengaluru', lat, lon, limit = 5 } = {}) {
+  const params = new URLSearchParams({ city_id: cityId, limit: String(limit) });
+  if (lat != null && lon != null) {
+    params.set('lat', String(lat));
+    params.set('lon', String(lon));
+  }
+  return request(`/api/emergency-facilities?${params.toString()}`);
+}
+
+export function triggerEmergencySos(payload) {
+  return request('/api/sos/trigger', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

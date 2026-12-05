@@ -10,6 +10,7 @@ import networkx as nx
 import osmnx as ox
 
 from engine.live_area import enrich_pitstop_seating
+from engine.navigation import build_navigation_steps
 from engine.thermal_model import (
     BASELINE_TCORE_C,
     ClinicalProfile,
@@ -63,8 +64,32 @@ def _build_turn_steps(
     pitstops: list[dict[str, Any]],
     terminal_stop: bool = False,
     stop_duration_min: float = 5.0,
+    leg_segments: list[list[dict[str, Any]]] | None = None,
 ) -> list[dict[str, Any]]:
     """Build full turn-by-turn walk steps from origin -> cooling pitstop(s) -> destination."""
+    if leg_segments and any(leg_segments):
+        out: list[dict[str, Any]] = []
+        for idx, segs in enumerate(leg_segments):
+            leg_walk = _collapse_walk_segments(segs) if segs else []
+            out.extend(leg_walk)
+            if idx < len(pitstops):
+                p = pitstops[idx]
+                out.append(
+                    {
+                        "type": "pitstop",
+                        "street_name": p["name"],
+                        "direction": (
+                            f"EMERGENCY SHELTER ({p['category_label']})"
+                            if terminal_stop
+                            else p["category_label"]
+                        ),
+                        "distance_m": 0,
+                        "cooling_drop_c": p["cooling_drop_c"],
+                        "duration_min": round(stop_duration_min, 1),
+                    }
+                )
+        return out
+
     walk_steps = _collapse_walk_segments(street_segments) if street_segments else []
     if not pitstops:
         return walk_steps
@@ -85,7 +110,6 @@ def _build_turn_steps(
     if not walk_steps:
         return []
 
-    # Insert pitstops evenly between walk legs without truncating destination
     out = list(walk_steps)
     total_stops = len(pitstops)
     for idx, p in enumerate(pitstops):
@@ -179,6 +203,10 @@ def _merge_two_legs(
         4,
     )
 
+    leg_segments = list(leg1.get("leg_segments") or [leg1.get("street_segments", [])]) + list(
+        leg2.get("leg_segments") or [leg2.get("street_segments", [])]
+    )
+
     return {
         "distance_m": leg2["distance_m"],
         "duration_min": leg2["duration_min"],
@@ -195,6 +223,7 @@ def _merge_two_legs(
         "peak_stress_rate_c_per_min": peak_stress_rate,
         "hottest_segment": hottest,
         "street_segments": all_segs,
+        "leg_segments": leg_segments,
     }
 
 
@@ -316,6 +345,7 @@ def route_thermal_battery(
     coverage_radius_m: float = MAX_COVERAGE_RADIUS_M,
     unavailable_pitstop_ids: set[str] | None = None,
     stop_duration_min: float = 5.0,
+    dest_label: str = "your destination",
 ) -> dict[str, Any]:
     """Compute Fastest, Coolest Direct, and Pitstop-Rescue routes with Thermal Desert detection."""
     orig_lat, orig_lon = origin
@@ -550,6 +580,40 @@ def route_thermal_battery(
                 mode_used = "thermal_desert_alert"
                 thermal_desert = True
 
+    safe_leg_segs = pitstop_tel.get("leg_segments") or [pitstop_tel.get("street_segments", [])]
+    is_triage_mode = mode_used == "emergency_shelter_triage"
+    safe_nav_steps = build_navigation_steps(
+        G=G,
+        leg_segments=safe_leg_segs,
+        pitstops=selected_pitstops,
+        walk_speed_mps=profile.walk_speed_mps,
+        terminal_stop=is_triage_mode,
+        stop_duration_min=stay_min,
+        dest_label=dest_label,
+    )
+    fastest_nav_steps = build_navigation_steps(
+        G=G,
+        leg_segments=fastest_tel.get("leg_segments") or [fastest_tel.get("street_segments", [])],
+        pitstops=[],
+        walk_speed_mps=profile.walk_speed_mps,
+        terminal_stop=False,
+        stop_duration_min=stay_min,
+        dest_label=dest_label,
+    )
+    coolest_nav_steps = build_navigation_steps(
+        G=G,
+        leg_segments=coolest_tel.get("leg_segments") or [coolest_tel.get("street_segments", [])],
+        pitstops=[],
+        walk_speed_mps=profile.walk_speed_mps,
+        terminal_stop=False,
+        stop_duration_min=stay_min,
+        dest_label=dest_label,
+    )
+
+    fastest_tel_out = {**fastest_tel, "navigation_steps": fastest_nav_steps}
+    coolest_tel_out = {**coolest_tel, "navigation_steps": coolest_nav_steps}
+    safe_tel_out = {**pitstop_tel, "navigation_steps": safe_nav_steps}
+
     return {
         "timestamp_ist": datetime.now(IST).isoformat(timespec="seconds"),
         "origin_snapped": {
@@ -563,7 +627,7 @@ def route_thermal_battery(
             "lon": round(float(G.nodes[effective_dest_node]["x"]), 6),
         },
         "mode_used": mode_used,
-        "triage_override": mode_used == "emergency_shelter_triage",
+        "triage_override": is_triage_mode,
         "emergency_reason": emergency_reason,
         "stop_duration_min": round(stay_min, 1),
         "thermal_desert": thermal_desert,
@@ -571,10 +635,12 @@ def route_thermal_battery(
         "turn_steps": _build_turn_steps(
             pitstop_tel.get("street_segments", []),
             selected_pitstops,
-            terminal_stop=(mode_used == "emergency_shelter_triage"),
+            terminal_stop=is_triage_mode,
             stop_duration_min=stay_min,
+            leg_segments=safe_leg_segs,
         ),
-        "fastest_direct": fastest_tel,
-        "coolest_direct": coolest_tel,
-        "safe_route": pitstop_tel,
+        "navigation_steps": safe_nav_steps,
+        "fastest_direct": fastest_tel_out,
+        "coolest_direct": coolest_tel_out,
+        "safe_route": safe_tel_out,
     }

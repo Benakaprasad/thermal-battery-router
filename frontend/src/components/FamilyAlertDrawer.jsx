@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { dispatchFamilyWebhook, updateFamilyAlertConfig } from '../api/client';
+import { ManeuverIcon } from './NavigationOverlay';
 
 export default function FamilyAlertDrawer({
   routeData,
@@ -24,6 +25,7 @@ export default function FamilyAlertDrawer({
   onReportPitstop,
   reportedClosedIds,
   onRestorePitstop,
+  activeNavStepId,
 }) {
   const [activeTab, setActiveTab] = useState('family');
   const [copied, setCopied] = useState(false);
@@ -44,7 +46,7 @@ export default function FamilyAlertDrawer({
   const familyAlert = routeData?.family_alert;
   const thermalDesert = routeData?.thermal_desert;
   const isTriage = routeData?.triage_override;
-  const turnSteps = routeData?.turn_steps || [];
+  const navSteps = routeData?.navigation_steps?.length ? routeData.navigation_steps : (routeData?.turn_steps || []);
   const selectedPitstops = routeData?.selected_pitstops || [];
   const alertsList = familyAlerts?.alerts || [];
   const lastAutoStatus = familyAlerts?.auto_config?.last_dispatch_status;
@@ -145,19 +147,17 @@ export default function FamilyAlertDrawer({
             role="tab"
             aria-selected={activeTab === 'family'}
             onClick={() => setActiveTab('family')}
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-amber-400 ${
-              activeTab === 'family'
-                ? 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-500/40'
-                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-            }`}
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-amber-400 ${activeTab === 'family'
+              ? 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-500/40'
+              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              }`}
           >
             <Users className="h-3.5 w-3.5" aria-hidden="true" />
             Family Safety Alert
             {(familyAlert || thermalDesert || isTriage) && (
               <span
-                className={`ml-1 inline-block h-2 w-2 rounded-full ${
-                  thermalDesert || isTriage ? 'bg-rose-500 animate-pulse' : 'bg-amber-400'
-                }`}
+                className={`ml-1 inline-block h-2 w-2 rounded-full ${thermalDesert || isTriage ? 'bg-rose-500 animate-pulse' : 'bg-amber-400'
+                  }`}
                 aria-label="Family Alert Active"
               />
             )}
@@ -167,14 +167,13 @@ export default function FamilyAlertDrawer({
             role="tab"
             aria-selected={activeTab === 'steps'}
             onClick={() => setActiveTab('steps')}
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${
-              activeTab === 'steps'
-                ? 'bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/40'
-                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-            }`}
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-cyan-400 ${activeTab === 'steps'
+              ? 'bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/40'
+              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              }`}
           >
             <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
-            Steps & Pitstops ({turnSteps.length})
+            Steps & Pitstops ({navSteps.length})
           </button>
         </div>
 
@@ -231,46 +230,67 @@ export default function FamilyAlertDrawer({
           )}
 
           <ol className="space-y-1.5">
-            {turnSteps.map((step, i) => (
-              <li
-                key={`${step.street_name}-${i}`}
-                className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
-                  step.type === 'pitstop'
-                    ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-100'
-                    : 'border-slate-800/80 bg-slate-950/60 text-slate-300'
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  {step.type === 'pitstop' ? (
-                    <Snowflake className="h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden="true" />
-                  ) : (
-                    <span className="w-5 shrink-0 font-mono text-[10px] font-bold text-emerald-400">
-                      {step.direction}
-                    </span>
-                  )}
-                  <span className="truncate font-medium">
-                    {step.type === 'pitstop' ? `${step.duration_min || 5}m Cooling Stop: ${step.street_name}` : step.street_name}
+            {navSteps.map((step, i) => {
+              const isCurrent = activeNavStepId && step.step_id === activeNavStepId;
+              const isPitstop = step.type === 'pitstop' || step.maneuver_type === 'PITSTOP';
+              return (
+                <li
+                  key={`${step.step_id || step.street_name}-${i}`}
+                  className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
+                    isCurrent
+                      ? 'border-sky-400/80 bg-sky-500/20 text-white ring-1 ring-sky-400/40'
+                      : isPitstop
+                        ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-100'
+                        : 'border-slate-800/80 bg-slate-950/60 text-slate-300'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    {step.maneuver_type ? (
+                      <ManeuverIcon
+                        maneuverType={step.maneuver_type}
+                        className={`h-3.5 w-3.5 shrink-0 ${isPitstop ? 'text-cyan-400' : isCurrent ? 'text-sky-300' : 'text-emerald-400'}`}
+                      />
+                    ) : isPitstop ? (
+                      <Snowflake className="h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden="true" />
+                    ) : (
+                      <span className="w-5 shrink-0 font-mono text-[10px] font-bold text-emerald-400">
+                        {step.direction}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <span className="block truncate font-medium">
+                        {step.short_instruction ||
+                          step.instruction ||
+                          (isPitstop ? `${step.duration_min || 5}m Cooling Stop: ${step.street_name}` : step.street_name)}
+                      </span>
+                      {step.crossing_caution && (
+                        <span className="block truncate text-[10px] text-amber-300">
+                          {step.crossing_caution}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-[10px] text-slate-400">
+                    {isPitstop
+                      ? `-${Number(step.cooling_drop_c ?? step.pitstop?.cooling_drop_c ?? 0).toFixed(2)}°C`
+                      : step.maneuver_type === 'ARRIVE'
+                        ? 'End'
+                        : `${Math.round(step.distance_m || 0)}m · ${step.shade_pct ?? 0}% shade`}
                   </span>
-                </div>
-                <span className="shrink-0 font-mono text-[10px] text-slate-400">
-                  {step.type === 'pitstop'
-                    ? `-${Number(step.cooling_drop_c).toFixed(2)}°C`
-                    : `${Math.round(step.distance_m)}m · ${step.shade_pct}% shade`}
-                </span>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ol>
         </div>
       ) : (
         <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto pr-1 text-xs">
           <div
-            className={`rounded-lg border p-2.5 ${
-              thermalDesert || isTriage
-                ? 'border-rose-500/70 bg-rose-500/15 text-rose-100'
-                : familyAlert
-                  ? 'border-amber-500/50 bg-amber-500/10 text-amber-100'
-                  : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100'
-            }`}
+            className={`rounded-lg border p-2.5 ${thermalDesert || isTriage
+              ? 'border-rose-500/70 bg-rose-500/15 text-rose-100'
+              : familyAlert
+                ? 'border-amber-500/50 bg-amber-500/10 text-amber-100'
+                : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100'
+              }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-1 font-semibold">
               <span className="flex items-center gap-1.5">

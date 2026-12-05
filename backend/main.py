@@ -14,14 +14,19 @@ from urllib.parse import urlparse
 
 import httpx
 import osmnx as ox
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from engine.cache import RouteLRUCache
-from engine.family_alerts import build_family_alert, hash_contact, sanitize_phone
+from engine.tts_service import (
+    DEFAULT_NEURAL_VOICE_ID,
+    get_neural_voices_catalog,
+    synthesize_neural_mp3,
+)
+from engine.family_alerts import build_family_alert, hash_contact, mask_phone, sanitize_phone
 from engine.family_store import (
     delete_corridor,
     get_family_alert_config,
@@ -30,10 +35,12 @@ from engine.family_store import (
     list_corridors,
     list_family_alerts,
     record_family_alert,
+    record_sos_incident_once,
     save_corridor,
     set_family_alert_config,
     set_last_dispatch_status,
     set_pitstop_status,
+    update_sos_incident,
 )
 from engine.live_area import (
     enrich_pitstop_seating,
@@ -297,6 +304,46 @@ class FamilyWebhookConfigRequest(BaseModel):
     auto_dispatch_enabled: bool = Field(default=True)
 
 
+class NeuralTtsRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=420)
+    voice_id: str = Field(default=DEFAULT_NEURAL_VOICE_ID, max_length=64)
+    rate: float = Field(default=0.98, ge=0.7, le=1.35)
+
+
+class SosLocationPayload(BaseModel):
+    lat: float = Field(..., ge=-90.0, le=90.0)
+    lon: float = Field(..., ge=-180.0, le=180.0)
+    label: str = Field(default="GPS Location", max_length=80)
+    is_last_known: bool = Field(default=False)
+    accuracy_m: float | None = Field(default=None, ge=0.0, le=5000.0)
+    timestamp_iso: str = Field(default="", max_length=48)
+
+
+class SosHeartRatePayload(BaseModel):
+    bpm: int = Field(..., ge=30, le=240)
+    timestamp_iso: str = Field(default="", max_length=48)
+    source: str = Field(default="manual_simulation", max_length=32)
+    reliable: bool = Field(default=True)
+    sensor_name: str = Field(default="", max_length=64)
+
+
+class SosTriggerRequest(BaseModel):
+    incident_id: str = Field(..., min_length=4, max_length=80)
+    city_id: str = Field(default="bengaluru", max_length=64)
+    user_name: str = Field(default="", max_length=64)
+    emergency_contact_name: str = Field(default="", max_length=64)
+    emergency_contact_phone: str = Field(default="", max_length=32)
+    emergency_contact_relationship: str = Field(default="", max_length=32)
+    share_location_allowed: bool = Field(default=True)
+    trigger_type: str = Field(default="automatic_timeout", max_length=32)
+    alert_reason: str = Field(default="Heat-stress SOS triggered", max_length=240)
+    thermal_risk_level: str = Field(default="HIGH", max_length=24)
+    estimated_proxy_temp_c: float | None = Field(default=None, ge=34.0, le=44.0)
+    location: SosLocationPayload | None = None
+    heart_rate: SosHeartRatePayload | None = None
+    incident_timestamp_iso: str = Field(default="", max_length=48)
+
+
 @app.get("/api/health")
 def health(city_id: str = "bengaluru") -> dict[str, Any]:
     city = _get_city(city_id)
@@ -537,6 +584,7 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
             coverage_radius_m=float(area.get("radius_m", MAX_COVERAGE_RADIUS_M)),
             unavailable_pitstop_ids=unavailable,
             stop_duration_min=req.pitstop_minutes,
+            dest_label=req.destination.label,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -692,6 +740,7 @@ def calculate_route(req: RouteRequest, background_tasks: BackgroundTasks) -> dic
         "thermal_desert": routed["thermal_desert"],
         "selected_pitstops": routed["selected_pitstops"],
         "turn_steps": routed["turn_steps"],
+        "navigation_steps": routed.get("navigation_steps", []),
         "origin_snapped": routed["origin_snapped"],
         "destination_snapped": routed["destination_snapped"],
         "routes": {
@@ -792,6 +841,261 @@ def dispatch_family_webhook(req: WebhookDispatchRequest) -> dict[str, Any]:
         return _post_family_webhook(url, req.city_id, req.alert_payload)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Family webhook dispatch failed: {exc}") from exc
+
+
+@app.get("/api/emergency-facilities")
+def get_emergency_facilities(
+    city_id: str = "bengaluru",
+    lat: float | None = None,
+    lon: float | None = None,
+    limit: int = 5,
+) -> dict[str, Any]:
+    """Return verified hospitals/clinics/AC shelters from cached city or live OSM GeoJSON."""
+    city = _get_city(city_id)
+    features = list((city.get("pitstops_fc") or {}).get("features", []))
+    ref_lat = lat if lat is not None else city["center"][0]
+    ref_lon = lon if lon is not None else city["center"][1]
+
+    candidates = []
+    for feat in features:
+        props = dict(feat.get("properties") or {})
+        cat = str(props.get("category", "")).lower()
+        if cat not in ("clinic", "ac_pharmacy", "metro_ac"):
+            continue
+        p_lat = props.get("lat")
+        p_lon = props.get("lon")
+        if p_lat is None or p_lon is None:
+            coords = (feat.get("geometry") or {}).get("coordinates") or []
+            if len(coords) >= 2:
+                p_lon, p_lat = coords[0], coords[1]
+            else:
+                continue
+        dist_m = _haversine_m(float(ref_lat), float(ref_lon), float(p_lat), float(p_lon))
+        is_medical = cat == "clinic"
+        candidates.append(
+            {
+                "id": props.get("id", ""),
+                "name": props.get("name", "Emergency Shelter"),
+                "category": cat,
+                "category_label": props.get("category_label", "Medical / AC Facility"),
+                "is_medical": is_medical,
+                "has_ac": bool(props.get("has_ac", True)),
+                "has_water": bool(props.get("has_water", False)),
+                "lat": float(p_lat),
+                "lon": float(p_lon),
+                "distance_m": round(dist_m, 1),
+                "maps_url": f"https://maps.google.com/?q={float(p_lat):.5f},{float(p_lon):.5f}",
+            }
+        )
+
+    # Sort medical clinics/hospitals first when reasonably close, then nearest verified AC shelter
+    candidates.sort(key=lambda item: (0 if item["is_medical"] else 1, item["distance_m"]))
+    capped = candidates[: max(1, min(12, limit))]
+    return {
+        "city_id": city["id"],
+        "verified_source": True,
+        "facilities": capped,
+    }
+
+
+def _post_sos_webhook(validated_url: str, body: dict[str, Any]) -> Any:
+    with httpx.Client(timeout=4.5) as client:
+        return client.post(validated_url, json=body)
+
+
+@app.post("/api/sos/trigger")
+def trigger_thermal_sos(req: SosTriggerRequest) -> dict[str, Any]:
+    """Validate, deduplicate, record, and dispatch a 30-second Thermal SOS emergency notification."""
+    from datetime import datetime, timezone
+    from urllib.parse import quote
+
+    clean_phone = sanitize_phone(req.emergency_contact_phone)
+    clean_contact_name = (req.emergency_contact_name or "").strip()[:64]
+    if not clean_contact_name or not clean_phone:
+        raise HTTPException(
+            status_code=400,
+            detail="Valid emergency contact name and phone number are required before activating SOS notifications.",
+        )
+
+    _get_city(req.city_id)
+    person_name = (req.user_name or "").strip()[:64] or "Registered User"
+    rel_suffix = f" ({req.emergency_contact_relationship.strip()})" if req.emergency_contact_relationship.strip() else ""
+    inc_ts = req.incident_timestamp_iso.strip() or datetime.now(timezone.utc).isoformat()
+    is_manual = req.trigger_type == "manual_sos"
+
+    if not req.share_location_allowed:
+        loc_text = "Location sharing disabled by user"
+        maps_url = ""
+    elif req.location is not None:
+        tag = "Last known location" if req.location.is_last_known else "Current location"
+        acc_str = f" (±{int(round(req.location.accuracy_m))}m)" if req.location.accuracy_m is not None else ""
+        loc_text = f"{tag}: {req.location.lat:.5f}, {req.location.lon:.5f}{acc_str}"
+        maps_url = f"https://maps.google.com/?q={req.location.lat:.5f},{req.location.lon:.5f}"
+    else:
+        loc_text = "Unavailable (GPS permission or signal unavailable)"
+        maps_url = ""
+
+    if req.heart_rate is not None:
+        src_label = (
+            f"BLE Smartwatch ({req.heart_rate.sensor_name})"
+            if req.heart_rate.source == "ble_sensor" and req.heart_rate.sensor_name
+            else ("BLE Smartwatch" if req.heart_rate.source == "ble_sensor" else "Simulated / Manual Input")
+        )
+        hr_ts = req.heart_rate.timestamp_iso or inc_ts
+        hr_line = f"{req.heart_rate.bpm} bpm at {hr_ts} [{src_label}]"
+    else:
+        hr_line = "Unavailable (no heart-rate monitor connected)"
+
+    proxy_note = (
+        f" (Estimated physiological proxy: {req.estimated_proxy_temp_c:.1f}°C — not a clinical core-temp measurement)"
+        if req.estimated_proxy_temp_c is not None
+        else ""
+    )
+    trigger_desc = (
+        "Manually triggered SOS by the user."
+        if is_manual
+        else "The user did not respond to the 30-second emergency confirmation."
+    )
+
+    alert_message = (
+        "THERMAL EMERGENCY ALERT\n"
+        "A possible heat-related emergency has been detected.\n"
+        f"Person: {person_name}\n"
+        f"Alert reason: {req.alert_reason}\n"
+        f"Thermal risk: {req.thermal_risk_level}{proxy_note}\n"
+        f"Heart rate: {hr_line}\n"
+        f"{loc_text}\n"
+        + (f"Google Maps location: {maps_url}\n" if maps_url else "Google Maps location: Unavailable\n")
+        + f"Time: {inc_ts}\n"
+        f"{trigger_desc}\n"
+        f"Emergency Contact: {clean_contact_name}{rel_suffix}\n"
+        "Please contact the person and arrange emergency assistance."
+    )
+
+    sms_href = f"sms:{clean_phone}?body={quote(alert_message)}"
+    tel_href = f"tel:{clean_phone}"
+
+    cfg = get_family_alert_config()
+    webhook_url = (cfg.get("webhook_url") or "").strip()
+
+    def _run_delivery() -> tuple[str, bool, str, str]:
+        if not webhook_url:
+            return (
+                "ALERT_FAILED",
+                False,
+                "manual_sms_required",
+                "Automated webhook/SMS relay is not configured. Tap Send SMS or Call Contact immediately.",
+            )
+        try:
+            validated = _validate_public_webhook_url(webhook_url)
+            body = {
+                "content": alert_message,
+                "text": alert_message,
+                "incident_id": req.incident_id,
+                "trigger_type": req.trigger_type,
+                "thermal_risk_level": req.thermal_risk_level,
+                "maps_url": maps_url,
+            }
+            resp = _post_sos_webhook(validated, body)
+            if resp.is_success:
+                return ("ALERT_SENT", True, "webhook", f"Delivered via configured webhook (HTTP {resp.status_code}).")
+            return ("ALERT_FAILED", False, "webhook", f"Webhook returned HTTP {resp.status_code}.")
+        except Exception as exc:
+            return ("ALERT_FAILED", False, "webhook", f"Webhook delivery error: {exc}")
+
+    # Idempotency guard prevents sending duplicate alerts for the same incident_id
+    probe_created, prev = record_sos_incident_once(
+        req.incident_id,
+        "ALERT_SENDING",
+        {
+            "city_id": req.city_id,
+            "trigger_type": req.trigger_type,
+            "user_name": person_name,
+            "contact_name": clean_contact_name,
+            "contact_masked": mask_phone(clean_phone),
+            "alert_message": alert_message,
+            "maps_url": maps_url,
+            "sms_href": sms_href,
+            "tel_href": tel_href,
+        },
+    )
+    if not probe_created:
+        return {**prev, "duplicate_prevented": True}
+
+    status_val, delivered, channel, detail = _run_delivery()
+
+    # Log to family alert audit feed cleanly (masked phone only)
+    record_family_alert(
+        {
+            "city_id": req.city_id,
+            "severity": "SOS_MANUAL" if is_manual else "SOS_AUTO_TIMEOUT",
+            "trigger_reason": req.alert_reason,
+            "family_member_name": clean_contact_name,
+            "contact_masked": mask_phone(clean_phone),
+            "profile": person_name,
+            "bottleneck_street": req.location.label if req.location else "Location Unavailable",
+            "share_message": alert_message,
+            "sms_href": sms_href,
+            "tel_href": tel_href,
+            "patient_location": (
+                {
+                    "lat": req.location.lat,
+                    "lon": req.location.lon,
+                    "label": req.location.label,
+                    "maps_url": maps_url,
+                    "is_last_known": req.location.is_last_known,
+                }
+                if req.location and req.share_location_allowed
+                else None
+            ),
+        },
+        cooldown_seconds=5.0,
+    )
+
+    result_payload = {
+        "incident_id": req.incident_id,
+        "status": status_val,
+        "delivered": delivered,
+        "delivery_channel": channel,
+        "detail": detail,
+        "duplicate_prevented": False,
+        "trigger_type": req.trigger_type,
+        "alert_message": alert_message,
+        "maps_url": maps_url,
+        "sms_href": sms_href,
+        "tel_href": tel_href,
+        "contact_name": clean_contact_name,
+        "contact_masked": mask_phone(clean_phone),
+        "location_shared": req.location.model_dump() if (req.location and req.share_location_allowed) else None,
+        "timestamp_iso": inc_ts,
+    }
+    set_last_dispatch_status(f"SOS {status_val}: {detail}"[:160])
+    update_sos_incident(req.incident_id, status_val, result_payload)
+    return result_payload
+
+
+@app.get("/api/tts/voices")
+def list_neural_tts_voices() -> dict[str, Any]:
+    return get_neural_voices_catalog()
+
+
+@app.post("/api/tts")
+async def synthesize_tts_audio(req: NeuralTtsRequest) -> Response:
+    try:
+        audio_bytes = await synthesize_neural_mp3(
+            text=req.text,
+            voice_id=req.voice_id,
+            rate=req.rate,
+        )
+        return Response(
+            content=audio_bytes,
+            media_type="audio/mpeg",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Neural TTS unavailable: {exc}") from exc
 
 
 if FRONTEND_DIST.exists():

@@ -10,7 +10,7 @@ const HUAMI_HR_SERVICE = numberToUUID(0xfee0);
 
 export async function getCurrentGpsPosition() {
   try {
-    await Geolocation.requestPermissions().catch(() => {});
+    await Geolocation.requestPermissions().catch(() => { });
     const pos = await Geolocation.getCurrentPosition({
       enableHighAccuracy: true,
       timeout: 8000,
@@ -39,6 +39,59 @@ export async function getCurrentGpsPosition() {
   }
 }
 
+export async function watchGpsPosition(onFix, onError) {
+  let capWatchId = null;
+  let browserWatchId = null;
+  let stopped = false;
+
+  const emitCoords = (coords) => {
+    if (stopped || !coords) return;
+    onFix?.({
+      lat: Number(Number(coords.latitude).toFixed(6)),
+      lon: Number(Number(coords.longitude).toFixed(6)),
+      accuracy: Math.round(coords.accuracy || 10),
+      heading: Number.isFinite(coords.heading) ? coords.heading : null,
+      speed: Number.isFinite(coords.speed) ? coords.speed : null,
+      timestamp: Date.now(),
+    });
+  };
+
+  try {
+    await Geolocation.requestPermissions().catch(() => { });
+    capWatchId = await Geolocation.watchPosition(
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 2000 },
+      (pos, err) => {
+        if (stopped) return;
+        if (err) {
+          onError?.(err.message || 'GPS watch error');
+          return;
+        }
+        if (pos?.coords) emitCoords(pos.coords);
+      },
+    );
+  } catch (err) {
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      browserWatchId = navigator.geolocation.watchPosition(
+        (pos) => emitCoords(pos.coords),
+        (geoErr) => onError?.(geoErr?.message || 'Browser geolocation watch error'),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 2000 },
+      );
+    } else {
+      onError?.(err?.message || 'GPS watch unavailable');
+    }
+  }
+
+  return () => {
+    stopped = true;
+    if (capWatchId != null) {
+      Geolocation.clearWatch({ id: capWatchId }).catch(() => { });
+    }
+    if (browserWatchId != null && typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.clearWatch(browserWatchId);
+    }
+  };
+}
+
 export async function triggerHapticAlert(heavy = false) {
   try {
     await Haptics.impact({ style: heavy ? ImpactStyle.Heavy : ImpactStyle.Medium });
@@ -49,13 +102,29 @@ export async function triggerHapticAlert(heavy = false) {
   }
 }
 
-export function speakAlert(text) {
+export async function speakAlert(text, { rate = 1.05, pitch = 1.0, lang = 'en-US' } = {}) {
   try {
+    if (typeof window !== 'undefined' && window?.Capacitor?.isNativePlatform?.()) {
+      const mod = await import('@capacitor-community/text-to-speech');
+      if (mod?.TextToSpeech) {
+        await mod.TextToSpeech.stop().catch(() => { });
+        await mod.TextToSpeech.speak({
+          text,
+          lang,
+          rate,
+          pitch,
+          volume: 1.0,
+          category: 'playback',
+        });
+        return;
+      }
+    }
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.05;
-    utter.pitch = 1.0;
+    utter.lang = lang;
+    utter.rate = rate;
+    utter.pitch = pitch;
     window.speechSynthesis.speak(utter);
   } catch {
     // ignore speech errors
@@ -73,13 +142,13 @@ function parseHeartRateValue(dataView) {
 }
 
 async function connectWithRetry(deviceId, onDisconnect) {
-  await BleClient.disconnect(deviceId).catch(() => {});
+  await BleClient.disconnect(deviceId).catch(() => { });
   await waitMs(250);
   try {
     await BleClient.connect(deviceId, onDisconnect, { timeout: 15000 });
   } catch {
     // Retry once after Android GATT 133 transient error
-    await BleClient.disconnect(deviceId).catch(() => {});
+    await BleClient.disconnect(deviceId).catch(() => { });
     await waitMs(500);
     await BleClient.connect(deviceId, onDisconnect, { timeout: 15000 });
   }
@@ -122,7 +191,7 @@ export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect, allow
     });
 
     onStatus?.(`Discovering Heart-Rate GATT services on ${label}…`);
-    await BleClient.discoverServices(device.deviceId).catch(() => {});
+    await BleClient.discoverServices(device.deviceId).catch(() => { });
     const services = await BleClient.getServices(device.deviceId).catch(() => []);
 
     let matchedService = null;
@@ -143,7 +212,7 @@ export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect, allow
     }
 
     if (services.length > 0 && !matchedService) {
-      await BleClient.disconnect(device.deviceId).catch(() => {});
+      await BleClient.disconnect(device.deviceId).catch(() => { });
       throw new Error(
         `Connected to "${label}", but Heart-Rate Broadcast (0x180D) is off or unsupported on this device. Enable "HR Broadcast" in watch settings or use manual HR.`
       );
@@ -162,7 +231,12 @@ export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect, allow
         try {
           const bpm = parseHeartRateValue(value);
           if (bpm >= 35 && bpm <= 230) {
-            onBpm(bpm);
+            onBpm(bpm, {
+              source: 'ble_sensor',
+              timestamp: Date.now(),
+              reliable: true,
+              sensorName: label,
+            });
           }
         } catch {
           // ignore malformed GATT packet
@@ -176,8 +250,8 @@ export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect, allow
       manuallyDisconnected = true;
       if (!activeDeviceId) return;
       try {
-        await BleClient.stopNotifications(activeDeviceId, activeService, activeChar).catch(() => {});
-        await BleClient.disconnect(activeDeviceId).catch(() => {});
+        await BleClient.stopNotifications(activeDeviceId, activeService, activeChar).catch(() => { });
+        await BleClient.disconnect(activeDeviceId).catch(() => { });
       } catch {
         // ignore cleanup failure
       }
@@ -186,7 +260,7 @@ export async function connectBleHeartRate({ onBpm, onStatus, onDisconnect, allow
     };
   } catch (err) {
     if (activeDeviceId) {
-      await BleClient.disconnect(activeDeviceId).catch(() => {});
+      await BleClient.disconnect(activeDeviceId).catch(() => { });
     }
     const msg = String(err?.message || err || 'Bluetooth connection failed');
     if (msg.toLowerCase().includes('not supported') || msg.toLowerCase().includes('unavailable')) {

@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   Crosshair,
   MapPin,
+  Navigation,
   Pause,
   Play,
   RotateCcw,
@@ -12,6 +13,10 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { geocodePlace } from '../api/client';
+import { SOS_STATES } from '../emergency/sosEngine';
+import { NAV_STATUS } from '../navigation/navEngine';
+import NavigationOverlay from './NavigationOverlay';
+import SosEmergencyOverlay from './SosEmergencyOverlay';
 
 const FALLBACK_STYLE = {
   version: 8,
@@ -69,6 +74,26 @@ function createWalkerEl(variant) {
   return { wrap, pill, dot };
 }
 
+function createNavPuckEl() {
+  const wrap = document.createElement('div');
+  wrap.className = 'relative flex items-center justify-center';
+  wrap.style.width = '40px';
+  wrap.style.height = '40px';
+
+  const halo = document.createElement('div');
+  halo.className = 'absolute inset-0 rounded-full bg-sky-400/25 ring-2 ring-sky-400/70 animate-pulse';
+
+  const arrow = document.createElement('div');
+  arrow.className =
+    'relative flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-sky-500 text-xs font-bold text-white shadow-xl transition-transform duration-200';
+  arrow.innerHTML =
+    '<svg viewBox="0 0 24 24" class="h-4 w-4 fill-current"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>';
+
+  wrap.appendChild(halo);
+  wrap.appendChild(arrow);
+  return { wrap, arrow };
+}
+
 export default function ThermalMap({
   pitstopsGeoJson,
   routeData,
@@ -93,6 +118,25 @@ export default function ThermalMap({
   onResetSim,
   onScrubSim,
   onChangeSpeed,
+  navSnapshot,
+  accessibilityMode,
+  voiceConfig,
+  voiceCommandListening,
+  onStartLiveNav,
+  onStartSimNav,
+  onPauseResumeNav,
+  onStopNav,
+  onResumePitstopNav,
+  onRepeatInstruction,
+  sosSnapshot,
+  sosVoiceListening,
+  onConfirmSafeSos,
+  onTriggerManualSos,
+  onStartSosCheck,
+  onDismissSosWarning,
+  onResolveSosIncident,
+  onFocusSosFacility,
+  onRouteToSosFacility,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -100,9 +144,13 @@ export default function ThermalMap({
   const markersRef = useRef([]);
   const walkerFastRef = useRef(null);
   const walkerSafeRef = useRef(null);
+  const navUserMarkerRef = useRef(null);
   const pickModeRef = useRef(pickMode);
   const onMapPickRef = useRef(onMapPick);
+  const navActiveRef = useRef(false);
+  const prevNavActiveRef = useRef(false);
 
+  const [cameraFollow, setCameraFollow] = useState(true);
   const [startQuery, setStartQuery] = useState('');
   const [destQuery, setDestQuery] = useState('');
   const [activeSearchField, setActiveSearchField] = useState(null);
@@ -332,6 +380,90 @@ export default function ThermalMap({
           },
         });
       }
+
+      if (!map.getSource('nav-active-step')) {
+        map.addSource('nav-active-step', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        map.addLayer({
+          id: 'nav-active-step-glow',
+          type: 'line',
+          source: 'nav-active-step',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#38bdf8',
+            'line-width': 13,
+            'line-opacity': 0.35,
+          },
+        });
+        map.addLayer({
+          id: 'nav-active-step-line',
+          type: 'line',
+          source: 'nav-active-step',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#38bdf8',
+            'line-width': 6,
+            'line-opacity': 0.98,
+          },
+        });
+      }
+
+      if (!map.getSource('nav-next-turn')) {
+        map.addSource('nav-next-turn', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        map.addLayer({
+          id: 'nav-next-turn-circle',
+          type: 'circle',
+          source: 'nav-next-turn',
+          paint: {
+            'circle-radius': 8,
+            'circle-color': '#facc15',
+            'circle-stroke-width': 3,
+            'circle-stroke-color': '#0f172a',
+          },
+        });
+      }
+
+      if (!map.getSource('sos-facilities')) {
+        map.addSource('sos-facilities', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        map.addLayer({
+          id: 'sos-facilities-circle',
+          type: 'circle',
+          source: 'sos-facilities',
+          paint: {
+            'circle-radius': ['case', ['boolean', ['get', 'selected'], false], 12, 9],
+            'circle-color': ['case', ['boolean', ['get', 'is_medical'], false], '#f43f5e', '#06b6d4'],
+            'circle-stroke-width': 3,
+            'circle-stroke-color': '#ffffff',
+          },
+        });
+      }
+
+      if (!map.getSource('sos-shared-pin')) {
+        map.addSource('sos-shared-pin', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        map.addLayer({
+          id: 'sos-shared-pin-ring',
+          type: 'circle',
+          source: 'sos-shared-pin',
+          paint: {
+            'circle-radius': 16,
+            'circle-color': '#f43f5e',
+            'circle-opacity': 0.25,
+            'circle-stroke-width': 2.5,
+            'circle-stroke-color': '#fb7185',
+          },
+        });
+      }
     };
 
     map.on('style.load', setupLayers);
@@ -407,6 +539,12 @@ export default function ThermalMap({
       });
     });
 
+    map.on('dragstart', () => {
+      if (navActiveRef.current) {
+        setCameraFollow(false);
+      }
+    });
+
     map.on('click', (e) => {
       if (!pickModeRef.current || !onMapPickRef.current) return;
       onMapPickRef.current(pickModeRef.current, {
@@ -426,8 +564,10 @@ export default function ThermalMap({
       resizeObserver.disconnect();
       walkerFastRef.current?.marker?.remove();
       walkerSafeRef.current?.marker?.remove();
+      navUserMarkerRef.current?.marker?.remove();
       walkerFastRef.current = null;
       walkerSafeRef.current = null;
+      navUserMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
       mapReadyRef.current = false;
@@ -558,11 +698,10 @@ export default function ThermalMap({
           .setPopup(
             new maplibregl.Popup({ offset: 16 }).setHTML(
               `<div class="text-xs max-w-[220px]">
-                <div class="font-bold ${isTriage ? 'text-rose-300' : 'text-cyan-300'}">${
-                  isTriage
-                    ? 'Emergency Nearest AC / Medical Shelter'
-                    : `Mandatory ${routeData?.stop_duration_min || 5}-Min Cooling Stop #${idx + 1}`
-                }</div>
+                <div class="font-bold ${isTriage ? 'text-rose-300' : 'text-cyan-300'}">${isTriage
+                ? 'Emergency Nearest AC / Medical Shelter'
+                : `Mandatory ${routeData?.stop_duration_min || 5}-Min Cooling Stop #${idx + 1}`
+              }</div>
                 <div class="font-semibold text-white mt-0.5">${p.name}</div>
                 <div class="text-slate-300">${p.category_label}</div>
                 ${p.seating_label ? `<div class="text-[10px] text-amber-200 mt-0.5">${p.seating_label}</div>` : ''}
@@ -579,7 +718,7 @@ export default function ThermalMap({
         ...(fastestFeat?.geometry?.coordinates || []),
         ...(safeFeat?.geometry?.coordinates || []),
       ];
-      if (allCoords.length > 1) {
+      if (allCoords.length > 1 && !navActiveRef.current) {
         const bounds = new maplibregl.LngLatBounds(allCoords[0], allCoords[0]);
         for (const c of allCoords) bounds.extend(c);
         map.fitBounds(bounds, { padding: 68, maxZoom: 15.2, duration: 500 });
@@ -589,6 +728,179 @@ export default function ThermalMap({
     if (map.isStyleLoaded()) applyRoutes();
     else map.once('style.load', applyRoutes);
   }, [routeData, origin, destination]);
+
+  // Synchronize live Google Maps-style navigation layers, rotating user puck, and camera follow
+  useEffect(() => {
+    const map = mapRef.current;
+    const isNavVisible = Boolean(navSnapshot && navSnapshot.status !== NAV_STATUS.IDLE);
+    const isNavActive = Boolean(navSnapshot?.isActive);
+    navActiveRef.current = isNavVisible;
+
+    if (isNavActive && !prevNavActiveRef.current) {
+      setCameraFollow(true);
+    }
+    prevNavActiveRef.current = isNavActive;
+
+    if (!map) return;
+
+    const applyNavOverlay = () => {
+      const activeSrc = map.getSource('nav-active-step');
+      if (activeSrc) {
+        if (isNavVisible && navSnapshot?.activeStepGeometry?.length >= 2) {
+          activeSrc.setData({
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                geometry: {
+                  type: 'LineString',
+                  coordinates: navSnapshot.activeStepGeometry,
+                },
+                properties: { step_id: navSnapshot.activeStep?.step_id || '' },
+              },
+            ],
+          });
+        } else {
+          activeSrc.setData({ type: 'FeatureCollection', features: [] });
+        }
+      }
+
+      const nextTurnSrc = map.getSource('nav-next-turn');
+      if (nextTurnSrc) {
+        if (isNavVisible && navSnapshot?.nextTurnLocation) {
+          nextTurnSrc.setData({
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                geometry: {
+                  type: 'Point',
+                  coordinates: [navSnapshot.nextTurnLocation.lon, navSnapshot.nextTurnLocation.lat],
+                },
+                properties: {
+                  maneuver_type: navSnapshot.nextManeuver?.maneuver_type || '',
+                },
+              },
+            ],
+          });
+        } else {
+          nextTurnSrc.setData({ type: 'FeatureCollection', features: [] });
+        }
+      }
+
+      const pos =
+        navSnapshot?.snappedLngLat ||
+        (navSnapshot?.gpsLocation ? [navSnapshot.gpsLocation.lon, navSnapshot.gpsLocation.lat] : null);
+
+      if (isNavVisible && pos) {
+        if (!navUserMarkerRef.current) {
+          const els = createNavPuckEl();
+          const marker = new maplibregl.Marker({ element: els.wrap, anchor: 'center' })
+            .setLngLat(pos)
+            .addTo(map);
+          navUserMarkerRef.current = { marker, ...els };
+        }
+        navUserMarkerRef.current.marker.setLngLat(pos);
+        navUserMarkerRef.current.arrow.style.transform = `rotate(${Math.round(navSnapshot.headingDeg || 0)}deg)`;
+
+        if (cameraFollow && navSnapshot.status !== NAV_STATUS.PAUSED) {
+          map.easeTo({
+            center: pos,
+            bearing: navSnapshot.accessibilityMode ? 0 : Math.round(navSnapshot.headingDeg || 0),
+            pitch: 32,
+            duration: 380,
+          });
+        }
+      } else if (navUserMarkerRef.current) {
+        navUserMarkerRef.current.marker.remove();
+        navUserMarkerRef.current = null;
+      }
+    };
+
+    if (map.isStyleLoaded()) applyNavOverlay();
+    else map.once('style.load', applyNavOverlay);
+  }, [navSnapshot, cameraFollow]);
+
+  // Synchronize verified emergency facilities & shared SOS GPS location on the interactive map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const applySosLayers = () => {
+      const facSrc = map.getSource('sos-facilities');
+      const isEmergencyActive =
+        sosSnapshot &&
+        sosSnapshot.state !== SOS_STATES.NORMAL &&
+        sosSnapshot.state !== SOS_STATES.INCIDENT_RESOLVED;
+
+      if (facSrc) {
+        const list = isEmergencyActive ? (sosSnapshot.nearbyFacilities || []) : [];
+        facSrc.setData({
+          type: 'FeatureCollection',
+          features: list.map((f) => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [f.lon, f.lat] },
+            properties: {
+              id: f.id,
+              name: f.name,
+              is_medical: Boolean(f.is_medical),
+              selected: sosSnapshot.selectedFacility?.id === f.id,
+            },
+          })),
+        });
+      }
+
+      const pinSrc = map.getSource('sos-shared-pin');
+      if (pinSrc) {
+        if (isEmergencyActive && sosSnapshot.sharedLocation) {
+          pinSrc.setData({
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                geometry: {
+                  type: 'Point',
+                  coordinates: [sosSnapshot.sharedLocation.lon, sosSnapshot.sharedLocation.lat],
+                },
+                properties: {},
+              },
+            ],
+          });
+        } else {
+          pinSrc.setData({ type: 'FeatureCollection', features: [] });
+        }
+      }
+
+      if (sosSnapshot?.selectedFacility) {
+        map.flyTo({
+          center: [sosSnapshot.selectedFacility.lon, sosSnapshot.selectedFacility.lat],
+          zoom: Math.max(map.getZoom(), 15.6),
+          duration: 500,
+        });
+      }
+    };
+
+    if (map.isStyleLoaded()) applySosLayers();
+    else map.once('style.load', applySosLayers);
+  }, [sosSnapshot]);
+
+  const handleRecenterCamera = () => {
+    setCameraFollow(true);
+    const map = mapRef.current;
+    if (!map) return;
+    const pos =
+      navSnapshot?.snappedLngLat ||
+      (navSnapshot?.gpsLocation ? [navSnapshot.gpsLocation.lon, navSnapshot.gpsLocation.lat] : null);
+    if (pos) {
+      map.easeTo({
+        center: pos,
+        zoom: Math.max(map.getZoom(), 16.8),
+        bearing: navSnapshot?.accessibilityMode ? 0 : Math.round(navSnapshot?.headingDeg || 0),
+        pitch: 32,
+        duration: 450,
+      });
+    }
+  };
 
   // Move live animated walker markers on every simState tick
   useEffect(() => {
@@ -672,11 +984,65 @@ export default function ThermalMap({
     mapRef.current?.flyTo({ center: [item.lon, item.lat], zoom: 14.5, duration: 500 });
   };
 
+  const isNavVisible = Boolean(navSnapshot && navSnapshot.status !== NAV_STATUS.IDLE);
+
   return (
     <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
       <div ref={containerRef} className="h-full w-full" aria-label="Interactive Thermal Routing Map" />
 
-      {/* Interactive Locate Me, Place Search & Pin Picker Bar */}
+      {/* Always-accessible Immediate SOS Trigger */}
+      {(!sosSnapshot ||
+        sosSnapshot.state === SOS_STATES.NORMAL ||
+        sosSnapshot.state === SOS_STATES.INCIDENT_RESOLVED) && (
+        <button
+          type="button"
+          onClick={onTriggerManualSos}
+          aria-label="Send Immediate Thermal SOS Emergency Alert"
+          className="absolute right-2.5 bottom-20 z-20 inline-flex items-center gap-1.5 rounded-full border-2 border-rose-300 bg-rose-600 px-3.5 py-2 text-xs font-black tracking-wide text-white shadow-xl hover:bg-rose-500 sm:right-3"
+        >
+          <span>SOS</span>
+        </button>
+      )}
+
+      {/* 30-Second Intelligent Thermal SOS Warning / Confirmation / Alert Panel (keeps map visible) */}
+      <SosEmergencyOverlay
+        sosSnapshot={sosSnapshot}
+        voiceListening={sosVoiceListening}
+        onConfirmSafe={onConfirmSafeSos}
+        onTriggerManualSos={onTriggerManualSos}
+        onStartCheck={onStartSosCheck}
+        onDismissWarning={onDismissSosWarning}
+        onResolveIncident={onResolveSosIncident}
+        onFocusFacilityOnMap={onFocusSosFacility}
+        onRouteToFacility={onRouteToSosFacility}
+      />
+
+      {/* Google Maps-Style Navigation Banner & Controls (never hides or replaces interactive map) */}
+      {isNavVisible && (
+        <NavigationOverlay
+          navSnapshot={navSnapshot}
+          cameraFollow={cameraFollow}
+          simState={simState?.safe}
+          simTimeMin={simTimeMin}
+          simMaxMin={simMaxMin}
+          simSpeed={simSpeed}
+          onRecenter={handleRecenterCamera}
+          onToggleMute={onToggleVoice}
+          onPauseResume={onPauseResumeNav}
+          onStop={onStopNav}
+          onResumePitstop={onResumePitstopNav}
+          onRepeatInstruction={onRepeatInstruction}
+          onScrubSim={onScrubSim}
+          onChangeSimSpeed={() => {
+            const speeds = [0.25, 0.5, 1, 2, 5];
+            const idx = speeds.indexOf(simSpeed);
+            onChangeSpeed(speeds[(idx + 1) % speeds.length]);
+          }}
+        />
+      )}
+
+      {/* Interactive Locate Me, Place Search & Pin Picker Bar (shown when not navigating) */}
+      {!isNavVisible && (
       <div className="absolute top-2.5 right-12 left-2.5 z-10 max-w-[540px]">
         <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/92 p-1.5 shadow-2xl backdrop-blur-md">
           <button
@@ -710,9 +1076,8 @@ export default function ThermalMap({
               type="button"
               onClick={() => onChangePickMode?.(pickMode === 'origin' ? null : 'origin')}
               title="Tap on map to move Start (A)"
-              className={`ml-1 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
-                pickMode === 'origin' ? 'bg-sky-500 text-slate-950' : 'text-sky-300 hover:bg-sky-500/20'
-              }`}
+              className={`ml-1 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${pickMode === 'origin' ? 'bg-sky-500 text-slate-950' : 'text-sky-300 hover:bg-sky-500/20'
+                }`}
             >
               <MapPin className="inline h-3 w-3" aria-hidden="true" />
             </button>
@@ -748,9 +1113,8 @@ export default function ThermalMap({
               type="button"
               onClick={() => onChangePickMode?.(pickMode === 'destination' ? null : 'destination')}
               title="Tap on map to move Destination (B)"
-              className={`ml-1 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
-                pickMode === 'destination' ? 'bg-indigo-500 text-white' : 'text-indigo-300 hover:bg-indigo-500/20'
-              }`}
+              className={`ml-1 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${pickMode === 'destination' ? 'bg-indigo-500 text-white' : 'text-indigo-300 hover:bg-indigo-500/20'
+                }`}
             >
               <MapPin className="inline h-3 w-3" aria-hidden="true" />
             </button>
@@ -797,8 +1161,10 @@ export default function ThermalMap({
           </div>
         )}
       </div>
+      )}
 
       {/* Floating Legend (bottom-left above dock on sm+ so top picker and walk bar stay clear) */}
+      {!isNavVisible && (
       <div className="pointer-events-none absolute bottom-[68px] left-3 hidden max-w-[250px] flex-col gap-1 rounded-xl border border-slate-700/80 bg-slate-950/88 px-3 py-2 text-[11px] backdrop-blur-md sm:flex">
         <div className="flex items-center gap-2">
           <span className="inline-block h-2 w-5 rounded-full bg-gradient-to-r from-red-200 via-red-500 to-red-900 ring-2 ring-emerald-500/70" />
@@ -835,18 +1201,29 @@ export default function ThermalMap({
           <span className="text-slate-400">· Drag A/B pins</span>
         </div>
       </div>
+      )}
 
-      {/* Live Walk Simulator Dock */}
-      {routeData && (
-        <div className="absolute right-2 bottom-2 left-2 flex flex-wrap items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-950/92 px-2.5 py-2 shadow-2xl backdrop-blur-md sm:right-3 sm:bottom-3 sm:left-auto sm:min-w-[440px] sm:gap-3 sm:px-3">
+      {/* Live Walk & Navigation Launch Dock (hidden during active nav overlay) */}
+      {routeData && !isNavVisible && (
+        <div className="absolute right-2 bottom-2 left-2 flex flex-wrap items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-950/92 px-2.5 py-2 shadow-2xl backdrop-blur-md sm:right-3 sm:bottom-3 sm:left-auto sm:min-w-[520px] sm:gap-2.5 sm:px-3">
+          <button
+            type="button"
+            onClick={onStartLiveNav}
+            aria-label="Start live GPS turn-by-turn voice navigation"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow transition hover:bg-sky-400"
+          >
+            <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+            Start Nav
+          </button>
+
           <button
             type="button"
             onClick={onTogglePlay}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold shadow transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
-              simPlaying
-                ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-            }`}
+            aria-label="Start simulated walk with Google Maps voice directions"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold shadow transition ${simPlaying
+              ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+              : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+              }`}
           >
             {simPlaying ? (
               <>
@@ -891,14 +1268,13 @@ export default function ThermalMap({
           </div>
 
           <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 p-0.5 font-mono text-[10px]">
-            {[1, 2, 5, 10].map((spd) => (
+            {[0.25, 0.5, 1, 2, 5].map((spd) => (
               <button
                 key={spd}
                 type="button"
                 onClick={() => onChangeSpeed(spd)}
-                className={`rounded px-1.5 py-0.5 font-semibold transition ${
-                  simSpeed === spd ? 'bg-emerald-500/25 text-emerald-300' : 'text-slate-400 hover:text-slate-200'
-                }`}
+                className={`rounded px-1.5 py-0.5 font-semibold transition ${simSpeed === spd ? 'bg-emerald-500/25 text-emerald-300' : 'text-slate-400 hover:text-slate-200'
+                  }`}
               >
                 {spd}x
               </button>
@@ -910,11 +1286,10 @@ export default function ThermalMap({
             aria-pressed={voiceEnabled}
             aria-label="Toggle voice and vibration pitstop alerts"
             onClick={onToggleVoice}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold transition ${
-              voiceEnabled
-                ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
-                : 'border-slate-700 bg-slate-900 text-slate-400'
-            }`}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold transition ${voiceEnabled
+              ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
+              : 'border-slate-700 bg-slate-900 text-slate-400'
+              }`}
           >
             {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> : <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>

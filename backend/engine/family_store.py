@@ -24,6 +24,7 @@ _MEM_CONFIG: dict[str, str] = {
     "last_dispatch_status": "",
 }
 _MEM_PITSTOPS: dict[str, dict[str, Any]] = {}
+_MEM_SOS_INCIDENTS: dict[str, dict[str, Any]] = {}
 
 
 def _db_conn() -> closing[sqlite3.Connection]:
@@ -81,6 +82,16 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
         CREATE TABLE IF NOT EXISTS family_config (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS sos_incidents (
+            incident_id TEXT PRIMARY KEY,
+            created_at REAL NOT NULL,
+            status TEXT NOT NULL,
+            payload_json TEXT NOT NULL
         )
         """
     )
@@ -352,3 +363,62 @@ def delete_corridor(corridor_id: str) -> bool:
                 return cur.rowcount > 0
         except sqlite3.Error:
             return False
+
+
+def record_sos_incident_once(
+    incident_id: str,
+    status: str,
+    payload: dict[str, Any],
+) -> tuple[bool, dict[str, Any]]:
+    """Persist an SOS incident idempotently so duplicate triggers for one incident are prevented."""
+    clean_id = str(incident_id or "").strip()[:80]
+    if not clean_id:
+        raise ValueError("incident_id is required")
+    now = time.time()
+    stored = {**payload, "incident_id": clean_id, "status": status, "recorded_at": now}
+
+    with _LOCK:
+        if clean_id in _MEM_SOS_INCIDENTS:
+            return False, _MEM_SOS_INCIDENTS[clean_id]
+        try:
+            with _db_conn() as conn:
+                _ensure_schema(conn)
+                existing = conn.execute(
+                    "SELECT payload_json FROM sos_incidents WHERE incident_id = ?",
+                    (clean_id,),
+                ).fetchone()
+                if existing is not None:
+                    prev = json.loads(existing["payload_json"])
+                    _MEM_SOS_INCIDENTS[clean_id] = prev
+                    return False, prev
+                conn.execute(
+                    "INSERT INTO sos_incidents (incident_id, created_at, status, payload_json) VALUES (?, ?, ?, ?)",
+                    (clean_id, now, status, json.dumps(stored)),
+                )
+                conn.commit()
+        except sqlite3.Error:
+            pass
+        _MEM_SOS_INCIDENTS[clean_id] = stored
+    return True, stored
+
+
+def update_sos_incident(incident_id: str, status: str, payload: dict[str, Any]) -> None:
+    """Update the persisted final status and payload for a recorded SOS incident."""
+    clean_id = str(incident_id or "").strip()[:80]
+    if not clean_id:
+        return
+    stored = {**payload, "incident_id": clean_id, "status": status}
+    with _LOCK:
+        _MEM_SOS_INCIDENTS[clean_id] = stored
+        try:
+            with _db_conn() as conn:
+                _ensure_schema(conn)
+                conn.execute(
+                    "UPDATE sos_incidents SET status = ?, payload_json = ? WHERE incident_id = ?",
+                    (status, json.dumps(stored), clean_id),
+                )
+                conn.commit()
+        except sqlite3.Error:
+            pass
+
+

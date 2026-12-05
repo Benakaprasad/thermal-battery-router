@@ -12,10 +12,12 @@ import {
   Server,
   SlidersHorizontal,
   Snowflake,
+  Volume2,
 } from 'lucide-react';
 import {
   calculateThermalRoute,
   deleteBackendCorridor,
+  fetchEmergencyFacilities,
   fetchFamilyAlerts,
   fetchMetadata,
   fetchPitstops,
@@ -24,12 +26,25 @@ import {
   reportPitstopStatus,
   saveBackendCorridor,
   setApiBase,
+  triggerEmergencySos,
 } from './api/client';
 import ControlPanel from './components/ControlPanel';
 import CoreTempChart from './components/CoreTempChart';
 import FamilyAlertDrawer from './components/FamilyAlertDrawer';
 import ThermalMap from './components/ThermalMap';
-import { getCurrentGpsPosition, speakAlert, triggerHapticAlert } from './utils/deviceFeatures';
+import { SOS_STATES, ThermalSosEngine } from './emergency/sosEngine';
+import { NavigationEngine, NAV_STATUS } from './navigation/navEngine';
+import {
+  VoiceAnnouncementManager,
+  listenForEmergencyResponse,
+  listenForVoiceCommand,
+} from './navigation/voiceManager';
+import {
+  getCurrentGpsPosition,
+  speakAlert,
+  triggerHapticAlert,
+  watchGpsPosition,
+} from './utils/deviceFeatures';
 import { buildCumulativeCoords, stateAtTime } from './utils/simulation';
 
 const CUSTOM_PRESETS_STORAGE_KEY = 'thermal_battery_custom_presets_v1';
@@ -91,6 +106,8 @@ export default function App() {
   const [selectedMeds, setSelectedMeds] = useState(['beta_blockers', 'diuretics']);
   const [preDehydrated, setPreDehydrated] = useState(false);
   const [heartRateBpm, setHeartRateBpm] = useState(null);
+  const [hrReading, setHrReading] = useState(null);
+  const [hrHistory, setHrHistory] = useState([]);
   const [symptoms, setSymptoms] = useState([]);
   const [hourOfDay, setHourOfDay] = useState(14.5);
   const [heatwaveMode, setHeatwaveMode] = useState(true);
@@ -137,6 +154,7 @@ export default function App() {
   const [mobileTab, setMobileTab] = useState('map');
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
   const [showServerBar, setShowServerBar] = useState(false);
+  const [showVoiceBar, setShowVoiceBar] = useState(false);
   const [serverUrlDraft, setServerUrlDraft] = useState(() => getApiBase());
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -144,13 +162,141 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Live walk simulation + voice/haptic alerts
+  // Live walk simulation + voice/haptic alerts + turn-by-turn navigation
   const [simPlaying, setSimPlaying] = useState(false);
   const [simTimeMin, setSimTimeMin] = useState(0);
-  const [simSpeed, setSimSpeed] = useState(5);
+  const [simSpeed, setSimSpeed] = useState(0.25);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [accessibilityMode, setAccessibilityMode] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState(null);
+  const [voiceCommandListening, setVoiceCommandListening] = useState(false);
+  const [sosVoiceListening, setSosVoiceListening] = useState(false);
+  const [navSnapshot, setNavSnapshot] = useState(null);
+  const [sosSnapshot, setSosSnapshot] = useState(null);
+
   const lastFrameRef = useRef(null);
   const alertedEventsRef = useRef({ breach: false, cooling: false });
+  const gpsWatchCleanupRef = useRef(null);
+  const voiceRecCleanupRef = useRef(null);
+  const sosVoiceRecCleanupRef = useRef(null);
+  const reroutingRef = useRef(false);
+  const voiceManagerRef = useRef(null);
+  if (!voiceManagerRef.current) {
+    voiceManagerRef.current = new VoiceAnnouncementManager({
+      persistPrefs: true,
+      muted: false,
+      onStateUpdate: (st) => setVoiceStatus(st),
+    });
+  }
+  const navEngineRef = useRef(null);
+  if (!navEngineRef.current) {
+    navEngineRef.current = new NavigationEngine({
+      voiceManager: voiceManagerRef.current,
+      hapticFn: (heavy) => triggerHapticAlert(heavy),
+      onStateChange: (snap) => setNavSnapshot(snap),
+    });
+  }
+  const sosEngineRef = useRef(null);
+  if (!sosEngineRef.current) {
+    sosEngineRef.current = new ThermalSosEngine({
+      voiceManager: voiceManagerRef.current,
+      dispatchSosFn: (payload) => triggerEmergencySos(payload),
+      hapticFn: (heavy) => triggerHapticAlert(heavy),
+      onStateChange: (snap) => setSosSnapshot(snap),
+    });
+    if (familyName || familyPhone) {
+      sosEngineRef.current.updateSettings(
+        {
+          contactName: familyName || sosEngineRef.current.settings.contactName,
+          contactPhone: familyPhone || sosEngineRef.current.settings.contactPhone,
+        },
+        { persist: false },
+      );
+    }
+  }
+  const latestRouteParamsRef = useRef({});
+  latestRouteParamsRef.current = {
+    cityId,
+    destination,
+    profileId,
+    selectedMeds,
+    preDehydrated,
+    heartRateBpm,
+    symptoms,
+    hourOfDay,
+    heatwaveMode,
+    pitstopMinutes,
+    familyName,
+    familyPhone,
+    patientPhone,
+  };
+
+  useEffect(() => {
+    voiceManagerRef.current?.refreshDeviceVoices();
+    setVoiceStatus(voiceManagerRef.current?.getStatus());
+    setSosSnapshot(sosEngineRef.current?.getSnapshot());
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        sosEngineRef.current?.syncClock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  useEffect(() => {
+    voiceManagerRef.current?.setMuted(!voiceEnabled);
+  }, [voiceEnabled]);
+
+  useEffect(() => {
+    const engine = navEngineRef.current;
+    engine.onRerouteNeeded = async ({ fix }) => {
+      const p = latestRouteParamsRef.current;
+      if (reroutingRef.current || !p.destination || !fix) return;
+      reroutingRef.current = true;
+      try {
+        const res = await calculateThermalRoute({
+          city_id: p.cityId,
+          origin: { lat: fix.lat, lon: fix.lon, label: 'Current GPS' },
+          destination: p.destination,
+          profile_id: p.profileId,
+          medications: p.selectedMeds,
+          pre_dehydrated: p.preDehydrated,
+          heart_rate_bpm: p.heartRateBpm,
+          symptoms: p.symptoms,
+          hour_of_day: p.hourOfDay,
+          heatwave_mode: p.heatwaveMode,
+          pitstop_minutes: p.pitstopMinutes,
+          allow_live_fetch: true,
+          family_name: p.familyName,
+          family_phone: p.familyPhone,
+          patient_phone: p.patientPhone,
+        });
+        setRouteData(res);
+        engine.setReroutedRoute(res, { fix });
+      } catch (err) {
+        setErrorMsg(`Reroute failed: ${err.message}`);
+      } finally {
+        reroutingRef.current = false;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      gpsWatchCleanupRef.current?.();
+      voiceRecCleanupRef.current?.();
+      sosVoiceRecCleanupRef.current?.();
+      sosEngineRef.current?.destroy();
+      voiceManagerRef.current?.stop({ includeEmergency: true });
+    };
+  }, []);
 
   useEffect(() => {
     const handler = (e) => {
@@ -235,7 +381,7 @@ export default function App() {
         setSimTimeMin(0);
         alertedEventsRef.current = { breach: false, cooling: false };
         if (res.family_alert) {
-          fetchFamilyAlerts(res.city_id || cityId).then((w) => active && setFamilyAlerts(w)).catch(() => {});
+          fetchFamilyAlerts(res.city_id || cityId).then((w) => active && setFamilyAlerts(w)).catch(() => { });
         }
       })
       .catch((err) => {
@@ -333,11 +479,182 @@ export default function App() {
     if (simState.fast?.breached && !alertedEventsRef.current.breach) {
       alertedEventsRef.current.breach = true;
       triggerHapticAlert(true);
-      if (voiceEnabled && !simState.safe?.isCoolingStop) {
+      if (navSnapshot?.isActive) {
+        navEngineRef.current?.triggerThermalEmergencyAlert(
+          'Warning: unmitigated direct route breached safe core temperature limit. Follow shaded cooling route.',
+        );
+      } else if (voiceEnabled && !simState.safe?.isCoolingStop) {
         speakAlert('Warning: unmitigated direct route breached safe core temperature limit.');
       }
     }
-  }, [simPlaying, simState, voiceEnabled]);
+  }, [simPlaying, simState, voiceEnabled, navSnapshot?.isActive]);
+
+  // Drive NavigationEngine fixes when in simulated navigation mode + check GPS timeout in live mode
+  useEffect(() => {
+    if (!navSnapshot?.isActive) return undefined;
+    if (navSnapshot.mode === 'simulator' && simPlaying && simState?.safe?.lngLat) {
+      const [lon, lat] = simState.safe.lngLat;
+      navEngineRef.current?.updateGpsFix({
+        lat,
+        lon,
+        accuracy: 5,
+        speed: 1.4,
+      });
+    }
+    return undefined;
+  }, [navSnapshot?.isActive, navSnapshot?.mode, simPlaying, simState?.safe?.lngLat]);
+
+  useEffect(() => {
+    if (navSnapshot?.status === NAV_STATUS.AT_PITSTOP && navSnapshot?.mode === 'simulator') {
+      setSimPlaying(false);
+    }
+  }, [navSnapshot?.status, navSnapshot?.mode]);
+
+  useEffect(() => {
+    if (!navSnapshot?.isActive || navSnapshot.mode !== 'live') return undefined;
+    const id = setInterval(() => {
+      navEngineRef.current?.checkGpsTimeout();
+    }, 5000);
+    return () => clearInterval(id);
+  }, [navSnapshot?.isActive, navSnapshot?.mode]);
+
+  const handleHeartRateChange = useCallback((bpm, meta = {}) => {
+    if (bpm == null) {
+      setHeartRateBpm(null);
+      setHrReading(null);
+      setHrHistory([]);
+      return;
+    }
+    const reading = {
+      bpm: Number(bpm),
+      timestamp: Number(meta.timestamp ?? Date.now()),
+      source: meta.source || 'manual_simulation',
+      reliable: meta.reliable !== false && Number(bpm) >= 35 && Number(bpm) <= 230,
+      sensorName: meta.sensorName || '',
+    };
+    setHeartRateBpm(reading.bpm);
+    setHrReading(reading);
+    setHrHistory((prev) => [...prev.slice(-11), reading]);
+  }, []);
+
+  // Continuously evaluate thermal risk + heart-rate trends + symptoms for 30s Thermal SOS
+  useEffect(() => {
+    const sos = sosEngineRef.current;
+    if (!sos) return;
+    const safeLimit = routeData?.clinical_profile?.safe_tcore_c ?? 38.2;
+    const proxyTemp =
+      simState?.safe?.tcoreC ??
+      routeData?.routes?.safe_route?.peak_tcore_c ??
+      routeData?.routes?.fastest_direct?.peak_tcore_c ??
+      null;
+    const livePos =
+      navSnapshot?.gpsLocation ||
+      (simState?.safe?.lngLat
+        ? { lat: simState.safe.lngLat[1], lon: simState.safe.lngLat[0], label: 'Simulated Walker GPS' }
+        : origin
+          ? { lat: origin.lat, lon: origin.lon, label: origin.label || 'Origin GPS' }
+          : null);
+    const coolStop = routeData?.selected_pitstops?.[0]
+      ? { ...routeData.selected_pitstops[0], city_id: routeData?.city_id || cityId }
+      : { city_id: routeData?.city_id || cityId };
+
+    sos.evaluateConditions({
+      estimatedProxyTempC: proxyTemp,
+      safeCeilingC: safeLimit,
+      ambientC: routeData?.environment?.temperature_c ?? 32.0,
+      routeBreached: Boolean(routeData?.routes?.fastest_direct?.breached),
+      thermalDesert: Boolean(routeData?.thermal_desert),
+      profile: routeData?.clinical_profile || {
+        profile_id: profileId,
+        safe_tcore_c: safeLimit,
+        hr_stress_bpm: profileId === 'athlete_runner' ? 158 : 115,
+        hr_severe_bpm: profileId === 'athlete_runner' ? 175 : 130,
+      },
+      heartRateReading: hrReading,
+      hrHistory,
+      symptoms,
+      currentGps: livePos,
+      recommendedCoolStop: coolStop,
+    });
+  }, [
+    routeData,
+    simState?.safe?.tcoreC,
+    simState?.safe?.lngLat,
+    navSnapshot?.gpsLocation,
+    hrReading,
+    hrHistory,
+    symptoms,
+    profileId,
+    cityId,
+    origin,
+  ]);
+
+  // Fetch verified emergency clinics & AC shelters when SOS warning or emergency is active
+  useEffect(() => {
+    const st = sosSnapshot?.state;
+    if (
+      st !== SOS_STATES.THERMAL_WARNING &&
+      st !== SOS_STATES.AWAITING_CONFIRMATION &&
+      st !== SOS_STATES.SOS_TRIGGERED &&
+      st !== SOS_STATES.ALERT_SENDING &&
+      st !== SOS_STATES.ALERT_SENT &&
+      st !== SOS_STATES.ALERT_FAILED
+    ) {
+      return undefined;
+    }
+    const loc = sosSnapshot?.sharedLocation || sosSnapshot?.lastKnownLocation || origin;
+    let active = true;
+    fetchEmergencyFacilities({
+      cityId: routeData?.city_id || cityId,
+      lat: loc?.lat,
+      lon: loc?.lon,
+      limit: 5,
+    })
+      .then((res) => {
+        if (active && Array.isArray(res?.facilities)) {
+          sosEngineRef.current?.setNearbyFacilities(res.facilities);
+        }
+      })
+      .catch(() => { });
+    return () => {
+      active = false;
+    };
+  }, [
+    sosSnapshot?.state,
+    routeData?.city_id,
+    cityId,
+    origin,
+    sosSnapshot?.sharedLocation,
+    sosSnapshot?.lastKnownLocation,
+  ]);
+
+  // Listen for voice confirmation ("I'm okay" / "Send SOS") while awaiting 30s response if Web Speech Recognition is supported
+  useEffect(() => {
+    if (sosSnapshot?.state !== SOS_STATES.AWAITING_CONFIRMATION) {
+      sosVoiceRecCleanupRef.current?.();
+      sosVoiceRecCleanupRef.current = null;
+      setSosVoiceListening(false);
+      return undefined;
+    }
+    const rec = listenForEmergencyResponse({
+      lang: voiceStatus?.lang || 'en-IN',
+      onResponse: (action) => {
+        if (action === 'confirm_safe') sosEngineRef.current?.confirmSafe();
+        else if (action === 'send_sos') sosEngineRef.current?.triggerManualSos('Voice-confirmed SOS emergency');
+      },
+    });
+    if (rec.supported) {
+      sosVoiceRecCleanupRef.current = rec.stop;
+      setSosVoiceListening(true);
+    } else {
+      setSosVoiceListening(false);
+    }
+    return () => {
+      rec.stop();
+      sosVoiceRecCleanupRef.current = null;
+      setSosVoiceListening(false);
+    };
+  }, [sosSnapshot?.state, voiceStatus?.lang]);
 
   // Mid-walk / mid-run watch HR & stress spike emergency auto-reroute from current GPS
   useEffect(() => {
@@ -376,14 +693,131 @@ export default function App() {
   ]);
 
   const handleTogglePlay = useCallback(() => {
-    setSimPlaying((prev) => {
-      if (!prev && simTimeMin >= simMaxMin - 0.05) {
+    voiceManagerRef.current?.unlockAudio();
+    if (!simPlaying && routeData) {
+      const restarting = simTimeMin >= simMaxMin - 0.05 || simTimeMin <= 0.05;
+      if (restarting) {
         setSimTimeMin(0);
         alertedEventsRef.current = { breach: false, cooling: false };
       }
-      return !prev;
+      gpsWatchCleanupRef.current?.();
+      gpsWatchCleanupRef.current = null;
+      const engine = navEngineRef.current;
+      const snap = engine?.getSnapshot();
+      if (!snap?.isActive || restarting) {
+        engine?.startNavigation(routeData, { accessibilityMode: true, mode: 'simulator' });
+      } else if (snap.status === NAV_STATUS.PAUSED) {
+        engine?.resumeNavigation();
+      }
+      setSimPlaying(true);
+      return;
+    }
+
+    if (simPlaying) {
+      setSimPlaying(false);
+      if (navEngineRef.current?.getSnapshot()?.mode === 'simulator') {
+        navEngineRef.current?.pauseNavigation();
+      }
+    }
+  }, [simPlaying, simTimeMin, simMaxMin, routeData]);
+
+  const handleStopNav = useCallback(() => {
+    gpsWatchCleanupRef.current?.();
+    gpsWatchCleanupRef.current = null;
+    setSimPlaying(false);
+    navEngineRef.current?.stopNavigation();
+  }, []);
+
+  const handleStartLiveNav = useCallback(async () => {
+    if (!routeData) return;
+    voiceManagerRef.current?.unlockAudio();
+    gpsWatchCleanupRef.current?.();
+    gpsWatchCleanupRef.current = null;
+    setSimPlaying(false);
+    setMobileTab('map');
+
+    const engine = navEngineRef.current;
+    engine.startNavigation(routeData, { accessibilityMode: true, mode: 'live' });
+
+    getCurrentGpsPosition()
+      .then((pos) => engine.updateGpsFix(pos))
+      .catch(() => { });
+
+    const cleanup = await watchGpsPosition(
+      (fix) => engine.updateGpsFix(fix),
+      (errMsg) => setGpsStatus(errMsg),
+    );
+    gpsWatchCleanupRef.current = cleanup;
+  }, [routeData]);
+
+  const handleStartSimNav = useCallback(() => {
+    if (!routeData) return;
+    gpsWatchCleanupRef.current?.();
+    gpsWatchCleanupRef.current = null;
+    setSimTimeMin(0);
+    alertedEventsRef.current = { breach: false, cooling: false };
+    setMobileTab('map');
+    navEngineRef.current?.startNavigation(routeData, { accessibilityMode, mode: 'simulator' });
+    setSimPlaying(true);
+  }, [routeData, accessibilityMode]);
+
+  const handlePauseResumeNav = useCallback(() => {
+    const engine = navEngineRef.current;
+    const snap = engine?.getSnapshot();
+    if (!snap) return;
+    if (snap.status === NAV_STATUS.PAUSED) {
+      engine.resumeNavigation();
+      if (snap.mode === 'simulator') setSimPlaying(true);
+    } else {
+      engine.pauseNavigation();
+      if (snap.mode === 'simulator') setSimPlaying(false);
+    }
+  }, []);
+
+  const handleResumePitstopNav = useCallback(() => {
+    const snap = navEngineRef.current?.resumeFromPitstop();
+    if (snap?.mode === 'simulator') setSimPlaying(true);
+  }, []);
+
+  const handleToggleAccessibilityMode = useCallback(() => {
+    setAccessibilityMode((prev) => {
+      const next = !prev;
+      navEngineRef.current?.setAccessibilityMode(next);
+      return next;
     });
-  }, [simTimeMin, simMaxMin]);
+  }, []);
+
+  const handleTriggerVoiceCommand = useCallback(() => {
+    if (voiceRecCleanupRef.current) {
+      voiceRecCleanupRef.current();
+      voiceRecCleanupRef.current = null;
+      setVoiceCommandListening(false);
+      return;
+    }
+    setVoiceCommandListening(true);
+    const session = listenForVoiceCommand({
+      lang: voiceStatus?.lang || 'en-IN',
+      onCommand: (cmd) => {
+        if (cmd === 'repeat') navEngineRef.current?.repeatLastInstruction();
+        else if (cmd === 'status') navEngineRef.current?.speakCurrentStatus();
+        else if (cmd === 'pause') handlePauseResumeNav();
+        else if (cmd === 'resume') handlePauseResumeNav();
+        else if (cmd === 'mute') setVoiceEnabled(false);
+        else if (cmd === 'unmute') setVoiceEnabled(true);
+        else if (cmd === 'stop') handleStopNav();
+      },
+      onError: (err) => setGpsStatus(String(err)),
+      onEnd: () => {
+        voiceRecCleanupRef.current = null;
+        setVoiceCommandListening(false);
+      },
+    });
+    if (session.supported) {
+      voiceRecCleanupRef.current = session.stop;
+    } else {
+      setVoiceCommandListening(false);
+    }
+  }, [voiceStatus?.lang, handlePauseResumeNav, handleStopNav]);
 
   const handleResetSim = useCallback(() => {
     setSimPlaying(false);
@@ -514,7 +948,7 @@ export default function App() {
   );
 
   const handleDeleteCustomPreset = useCallback(async (id) => {
-    deleteBackendCorridor(id).catch(() => {});
+    deleteBackendCorridor(id).catch(() => { });
     setCustomPresets((prev) => {
       const updated = prev.filter((p) => p.id !== id);
       try {
@@ -596,6 +1030,23 @@ export default function App() {
             <Server className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
             <span className="hidden sm:inline">API</span>
           </button>
+          <button
+            type="button"
+            aria-label="Configure navigation voice settings and preview"
+            aria-expanded={showVoiceBar}
+            onClick={() => {
+              voiceManagerRef.current?.refreshDeviceVoices();
+              setShowVoiceBar((prev) => !prev);
+            }}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+              showVoiceBar
+                ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
+                : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 hover:text-white'
+            }`}
+          >
+            <Volume2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            <span className="hidden sm:inline">Voice</span>
+          </button>
           {installPromptEvent && (
             <button
               type="button"
@@ -613,11 +1064,10 @@ export default function App() {
               handleTogglePlay();
             }}
             disabled={!routeData}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shadow transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
-              simPlaying
-                ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-            }`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shadow transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${simPlaying
+              ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+              : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+              }`}
           >
             {simPlaying ? (
               <>
@@ -698,6 +1148,105 @@ export default function App() {
         </form>
       )}
 
+      {showVoiceBar && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-900/95 px-3 py-2.5 text-xs sm:px-4">
+          <label className="flex items-center gap-1.5 text-slate-300">
+            <span className="font-semibold">Engine</span>
+            <select
+              value={voiceStatus?.provider || 'auto'}
+              onChange={(e) => voiceManagerRef.current?.setConfig({ provider: e.target.value })}
+              className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+            >
+              <option value="auto">Auto (Neural + Offline Fallback)</option>
+              <option value="neural">Neural Voice Only</option>
+              <option value="device">Offline Device Voice</option>
+            </select>
+          </label>
+
+          <label className="flex items-center gap-1.5 text-slate-300">
+            <span className="font-semibold">Language</span>
+            <select
+              value={voiceStatus?.lang || 'en-IN'}
+              onChange={(e) => voiceManagerRef.current?.setConfig({ lang: e.target.value })}
+              className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+            >
+              <option value="en-IN">English (India)</option>
+              <option value="en-US">English (US)</option>
+              <option value="en-GB">English (UK)</option>
+            </select>
+          </label>
+
+          {voiceStatus?.provider !== 'device' && (
+            <label className="flex items-center gap-1.5 text-slate-300">
+              <span className="font-semibold">Neural Voice</span>
+              <select
+                value={voiceStatus?.neuralVoiceId || 'en-IN-NeerjaExpressiveNeural'}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const found = (voiceStatus?.neuralVoices || []).find((v) => v.id === nextId);
+                  voiceManagerRef.current?.setConfig({
+                    neuralVoiceId: nextId,
+                    lang: found?.locale || voiceStatus?.lang || 'en-IN',
+                  });
+                }}
+                className="max-w-[230px] rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+              >
+                {(voiceStatus?.neuralVoices || []).map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {(voiceStatus?.deviceVoices?.length > 0) && (
+            <label className="flex items-center gap-1.5 text-slate-300">
+              <span className="font-semibold">Offline / Device Voice</span>
+              <select
+                value={voiceStatus?.deviceVoiceURI || ''}
+                onChange={(e) => voiceManagerRef.current?.setConfig({ deviceVoiceURI: e.target.value })}
+                className="max-w-[220px] rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+              >
+                <option value="">Auto Best Natural ({voiceStatus.deviceVoices[0]?.name})</option>
+                {voiceStatus.deviceVoices.map((v) => (
+                  <option key={v.uri} value={v.uri}>
+                    {v.name} ({v.lang})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <label className="flex items-center gap-2 text-slate-300">
+            <span className="font-semibold">Speed ({Number(voiceStatus?.rate ?? 0.98).toFixed(2)}x)</span>
+            <input
+              type="range"
+              min={0.8}
+              max={1.2}
+              step={0.02}
+              value={voiceStatus?.rate ?? 0.98}
+              onChange={(e) => voiceManagerRef.current?.setConfig({ rate: Number(e.target.value) })}
+              className="w-20 accent-emerald-400"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={() => voiceManagerRef.current?.previewVoice()}
+            className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1 font-bold text-slate-950 hover:bg-emerald-400"
+          >
+            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Test Voice
+          </button>
+
+          <span className="ml-auto font-mono text-[11px] text-slate-400">
+            {voiceStatus?.usingFallback ? 'Offline fallback active · ' : ''}
+            {voiceStatus?.activeVoiceLabel || 'Neerja Neural'} · Saved
+          </span>
+        </div>
+      )}
+
       {/* Mobile Quick Profile Strip */}
       <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/90 px-3 py-2 lg:hidden">
         <div className="flex items-center gap-1.5">
@@ -707,11 +1256,10 @@ export default function App() {
               const p = metadata?.profiles?.find((x) => x.id === 'elderly_cardiac');
               if (p) handleSelectProfile(p);
             }}
-            className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-              profileId === 'elderly_cardiac'
-                ? 'bg-rose-500/20 text-rose-200 ring-1 ring-rose-500/50'
-                : 'bg-slate-800 text-slate-300'
-            }`}
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${profileId === 'elderly_cardiac'
+              ? 'bg-rose-500/20 text-rose-200 ring-1 ring-rose-500/50'
+              : 'bg-slate-800 text-slate-300'
+              }`}
           >
             Elderly + Meds
           </button>
@@ -721,11 +1269,10 @@ export default function App() {
               const p = metadata?.profiles?.find((x) => x.id === 'athlete_runner');
               if (p) handleSelectProfile(p);
             }}
-            className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-              profileId === 'athlete_runner'
-                ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/50'
-                : 'bg-slate-800 text-slate-300'
-            }`}
+            className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${profileId === 'athlete_runner'
+              ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/50'
+              : 'bg-slate-800 text-slate-300'
+              }`}
           >
             Athlete (Watch HR)
           </button>
@@ -763,7 +1310,7 @@ export default function App() {
             preDehydrated={preDehydrated}
             onTogglePreDehydrated={setPreDehydrated}
             heartRateBpm={heartRateBpm}
-            onChangeHeartRate={setHeartRateBpm}
+            onChangeHeartRate={handleHeartRateChange}
             symptoms={symptoms}
             onToggleSymptom={handleToggleSymptom}
             hourOfDay={hourOfDay}
@@ -778,6 +1325,9 @@ export default function App() {
             onChangeFamilyPhone={setFamilyPhone}
             patientPhone={patientPhone}
             onChangePatientPhone={setPatientPhone}
+            sosSettings={sosSnapshot?.settings}
+            sosContactValid={sosSnapshot?.contactValid}
+            onUpdateSosSettings={(patch) => sosEngineRef.current?.updateSettings(patch)}
             pickMode={pickMode}
             onChangePickMode={(m) => {
               setPickMode(m);
@@ -849,6 +1399,34 @@ export default function App() {
               onResetSim={handleResetSim}
               onScrubSim={handleScrubSim}
               onChangeSpeed={setSimSpeed}
+              navSnapshot={navSnapshot}
+              accessibilityMode={accessibilityMode}
+              onStartLiveNav={handleStartLiveNav}
+              onStartSimNav={handleStartSimNav}
+              onPauseResumeNav={handlePauseResumeNav}
+              onStopNav={handleStopNav}
+              onResumePitstopNav={handleResumePitstopNav}
+              onRepeatInstruction={() => navEngineRef.current?.repeatLastInstruction()}
+              sosSnapshot={sosSnapshot}
+              sosVoiceListening={sosVoiceListening}
+              onConfirmSafeSos={() => sosEngineRef.current?.confirmSafe()}
+              onTriggerManualSos={() => {
+                voiceManagerRef.current?.unlockAudio();
+                sosEngineRef.current?.triggerManualSos();
+              }}
+              onStartSosCheck={() => {
+                voiceManagerRef.current?.unlockAudio();
+                sosEngineRef.current?.startConfirmation('User initiated safety check');
+              }}
+              onDismissSosWarning={() => sosEngineRef.current?.dismissWarning()}
+              onResolveSosIncident={() => sosEngineRef.current?.resolveIncident()}
+              onFocusSosFacility={(fac) => sosEngineRef.current?.selectFacility(fac)}
+              onRouteToSosFacility={(fac) => {
+                sosEngineRef.current?.selectFacility(fac);
+                setSelectedPresetId('custom');
+                setDestination({ lat: fac.lat, lon: fac.lon, label: fac.name });
+                setMobileTab('map');
+              }}
             />
           </div>
 
@@ -862,11 +1440,12 @@ export default function App() {
               familyName={familyName}
               familyPhone={familyPhone}
               onRefreshFamilyAlerts={() =>
-                fetchFamilyAlerts(routeData?.city_id || cityId).then(setFamilyAlerts).catch(() => {})
+                fetchFamilyAlerts(routeData?.city_id || cityId).then(setFamilyAlerts).catch(() => { })
               }
               onReportPitstop={handleReportPitstop}
               reportedClosedIds={reportedClosedIds}
               onRestorePitstop={handleRestorePitstops}
+              activeNavStepId={navSnapshot?.activeStep?.step_id || navSnapshot?.nextManeuver?.step_id}
             />
           </div>
         </main>
@@ -881,9 +1460,8 @@ export default function App() {
           type="button"
           onClick={() => setMobileTab('map')}
           aria-current={mobileTab === 'map' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${
-            mobileTab === 'map' ? 'text-emerald-400' : 'text-slate-400'
-          }`}
+          className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${mobileTab === 'map' ? 'text-emerald-400' : 'text-slate-400'
+            }`}
         >
           <MapIcon className="h-4 w-4" aria-hidden="true" />
           <span>Live Map</span>
@@ -892,9 +1470,8 @@ export default function App() {
           type="button"
           onClick={() => setMobileTab('controls')}
           aria-current={mobileTab === 'controls' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${
-            mobileTab === 'controls' ? 'text-emerald-400' : 'text-slate-400'
-          }`}
+          className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${mobileTab === 'controls' ? 'text-emerald-400' : 'text-slate-400'
+            }`}
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           <span>Meds & Paths</span>
@@ -903,9 +1480,8 @@ export default function App() {
           type="button"
           onClick={() => setMobileTab('telemetry')}
           aria-current={mobileTab === 'telemetry' ? 'page' : undefined}
-          className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${
-            mobileTab === 'telemetry' ? 'text-emerald-400' : 'text-slate-400'
-          }`}
+          className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${mobileTab === 'telemetry' ? 'text-emerald-400' : 'text-slate-400'
+            }`}
         >
           <BarChart3 className="h-4 w-4" aria-hidden="true" />
           <span>T_core & Family</span>

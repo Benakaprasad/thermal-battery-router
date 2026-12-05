@@ -592,3 +592,249 @@ def test_hr_stress_emergency_reroute_seating_tmrt_and_sqlite_resilience():
             )
             assert r_resilient.status_code == 200
             assert r_resilient.json()["family_alert"] is not None
+
+
+def test_navigation_steps_maneuvers_junctions_roundabout_and_pitstop():
+    import networkx as nx
+    from engine.navigation import build_navigation_steps
+
+    # 1. Verify synthetic multi-maneuver graph yields left/right/roundabout/crossing caution/arrive + pitstop
+    g = nx.MultiDiGraph()
+    # Path: 1 -> 2 (east), 2 -> 3 (south = right turn onto MG Road primary, plus junction degree=4),
+    # 3 -> 4 -> 5 (roundabout exiting to north = left onto Park Street)
+    g.add_node(1, y=12.9300, x=77.5800)
+    g.add_node(2, y=12.9300, x=77.5815)
+    g.add_node(3, y=12.9288, x=77.5815)
+    g.add_node(4, y=12.9287, x=77.5818)
+    g.add_node(5, y=12.9295, x=77.5820)
+    # Extra branches at node 2 to make junction degree >= 4 with major road
+    g.add_node(6, y=12.9308, x=77.5815)
+    g.add_node(7, y=12.9300, x=77.5825)
+    g.add_edge(1, 2, highway="residential", name="1st Cross")
+    g.add_edge(2, 3, highway="primary", name="MG Road")
+    g.add_edge(2, 6, highway="primary", name="MG Road")
+    g.add_edge(2, 7, highway="residential", name="East Cross")
+    g.add_edge(3, 4, highway="secondary", junction="roundabout")
+    g.add_edge(4, 5, highway="footway", name="Park Street")
+
+    leg1 = [
+        {
+            "u": 1,
+            "v": 2,
+            "street_name": "1st Cross",
+            "raw_name": "1st Cross",
+            "highway": "residential",
+            "junction": "",
+            "length_m": 160.0,
+            "eff_shade": 0.4,
+            "est_tmrt_c": 41.0,
+            "edge_coords": [[77.5800, 12.9300], [77.5815, 12.9300]],
+        },
+        {
+            "u": 2,
+            "v": 3,
+            "street_name": "MG Road",
+            "raw_name": "MG Road",
+            "highway": "primary",
+            "junction": "",
+            "length_m": 135.0,
+            "eff_shade": 0.25,
+            "est_tmrt_c": 46.0,
+            "edge_coords": [[77.5815, 12.9300], [77.5815, 12.9288]],
+        },
+    ]
+    leg2 = [
+        {
+            "u": 3,
+            "v": 4,
+            "street_name": "Roundabout",
+            "raw_name": "",
+            "highway": "secondary",
+            "junction": "roundabout",
+            "length_m": 35.0,
+            "eff_shade": 0.3,
+            "est_tmrt_c": 43.0,
+            "edge_coords": [[77.5815, 12.9288], [77.5818, 12.9287]],
+        },
+        {
+            "u": 4,
+            "v": 5,
+            "street_name": "Park Street",
+            "raw_name": "Park Street",
+            "highway": "footway",
+            "junction": "",
+            "length_m": 95.0,
+            "eff_shade": 0.8,
+            "est_tmrt_c": 37.0,
+            "edge_coords": [[77.5818, 12.9287], [77.5820, 12.9295]],
+        },
+    ]
+    pitstops = [{"id": "ps-1", "name": "Metro AC Concourse", "lat": 12.9288, "lon": 77.5815, "cooling_drop_c": 0.42}]
+    steps = build_navigation_steps(g, [leg1, leg2], pitstops=pitstops, stop_duration_min=5.0, dest_label="Apollo Clinic")
+
+    maneuvers = [s["maneuver_type"] for s in steps]
+    assert maneuvers[0] == "DEPART"
+    assert "TURN_RIGHT" in maneuvers
+    assert "PITSTOP" in maneuvers
+    assert "ROUNDABOUT" in maneuvers
+    assert maneuvers[-1] == "ARRIVE"
+
+    turn_right = next(s for s in steps if s["maneuver_type"] == "TURN_RIGHT")
+    assert turn_right["road_name"] == "MG Road"
+    assert turn_right["crosses_major_road"] is True
+    assert turn_right["is_complex_junction"] is True
+    assert turn_right["crossing_caution"]
+
+    roundabout = next(s for s in steps if s["maneuver_type"] == "ROUNDABOUT")
+    assert roundabout["roundabout_exit"] >= 1
+    assert "exit" in roundabout["instruction"].lower()
+
+    arrive = steps[-1]
+    assert "Apollo Clinic" in arrive["instruction"]
+
+    # 2. Verify live /api/route response includes full navigation_steps matching backend geometry
+    with TestClient(app) as client:
+        meta = client.get("/api/metadata?city_id=bengaluru&allow_live_fetch=false").json()
+        p0 = meta["presets"][0]
+        r = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": p0["origin"],
+                "destination": p0["destination"],
+                "profile_id": "elderly_cardiac",
+                "medications": ["beta_blockers", "diuretics"],
+            },
+        ).json()
+        nav_steps = r.get("navigation_steps") or []
+        assert len(nav_steps) >= 3
+        assert nav_steps[0]["maneuver_type"] == "DEPART"
+        assert nav_steps[-1]["maneuver_type"] == "ARRIVE"
+        assert all(s.get("instruction") and s.get("start_location") for s in nav_steps)
+
+
+def test_neural_tts_voices_catalog_normalization_and_fallback():
+    from engine.tts_service import DEFAULT_NEURAL_VOICE_ID, normalize_tts_text
+
+    assert "M.G. Road" in normalize_tts_text("Turn left onto MG Rd.")
+    assert "degrees Celsius" in normalize_tts_text("Core temp 38.2°C")
+    assert "air-conditioned" in normalize_tts_text("Stop at AC shelter")
+
+    with TestClient(app) as client:
+        catalog = client.get("/api/tts/voices")
+        assert catalog.status_code == 200
+        body = catalog.json()
+        assert body["default_voice_id"] == DEFAULT_NEURAL_VOICE_ID
+        assert any(v["locale"] == "en-IN" for v in body["voices"])
+
+        # Mocking main.synthesize_neural_mp3 ensures offline/deterministic verification in sandbox
+        with patch("main.synthesize_neural_mp3", return_value=b"ID3-FAKE-MP3-DATA"):
+            resp = client.post(
+                "/api/tts",
+                json={"text": "Turn left in 150 metres onto MG Rd.", "voice_id": "en-IN-NeerjaExpressiveNeural", "rate": 0.98},
+            )
+            assert resp.status_code == 200
+            assert resp.headers["content-type"] == "audio/mpeg"
+            assert resp.content == b"ID3-FAKE-MP3-DATA"
+
+        # If cloud TTS throws / offline, backend cleanly returns 503 so frontend falls back offline
+        with patch("main.synthesize_neural_mp3", side_effect=RuntimeError("Offline")):
+            err_resp = client.post("/api/tts", json={"text": "Turn left now"})
+            assert err_resp.status_code == 503
+
+
+def test_sos_trigger_idempotency_validation_webhook_and_facilities():
+    import uuid
+    from unittest.mock import MagicMock
+
+    ok_id = f"sos-test-ok-{uuid.uuid4().hex[:8]}"
+    fail_id = f"sos-test-fail-{uuid.uuid4().hex[:8]}"
+
+    with TestClient(app) as client:
+        # 1. Verified emergency facilities lookup returns existing GeoJSON medical/AC shelters with distance_m
+        fac = client.get("/api/emergency-facilities?city_id=bengaluru&lat=12.9295&lon=77.5801&limit=4")
+        assert fac.status_code == 200
+        fac_body = fac.json()
+        assert fac_body["verified_source"] is True
+        assert len(fac_body["facilities"]) >= 1
+        assert all("distance_m" in f and "maps_url" in f for f in fac_body["facilities"])
+
+        # 2. Missing emergency contact phone is rejected with HTTP 400
+        bad_sos = client.post(
+            "/api/sos/trigger",
+            json={
+                "incident_id": "sos-test-bad-1",
+                "city_id": "bengaluru",
+                "emergency_contact_name": "Anita",
+                "emergency_contact_phone": "12",
+            },
+        )
+        assert bad_sos.status_code == 400
+
+        # 3. With a valid webhook configured returning HTTP 200 -> ALERT_SENT + idempotent dedup
+        mock_cfg = {
+            "webhook_url": "https://ntfy.sh/thermal-sos-test",
+            "auto_dispatch_enabled": True,
+            "family_name": "Anita Rao",
+            "family_phone": "+919876543210",
+        }
+        mock_resp = MagicMock(is_success=True, status_code=200)
+        with (
+            patch("main.get_family_alert_config", return_value=mock_cfg),
+            patch("main._validate_public_webhook_url", side_effect=lambda u: u),
+            patch("main._post_sos_webhook", return_value=mock_resp) as mock_post,
+        ):
+            ok_payload = {
+                "incident_id": ok_id,
+                "city_id": "bengaluru",
+                "user_name": "Ramesh Rao",
+                "emergency_contact_name": "Anita Rao",
+                "emergency_contact_phone": "+919876543210",
+                "emergency_contact_relationship": "Spouse",
+                "share_location_allowed": True,
+                "trigger_type": "automatic_timeout",
+                "alert_reason": "Sustained elevated HR + critical proxy heat load",
+                "thermal_risk_level": "CRITICAL",
+                "estimated_proxy_temp_c": 38.4,
+                "location": {"lat": 12.9295, "lon": 77.5801, "label": "Jayanagar", "is_last_known": False},
+                "heart_rate": {"bpm": 126, "source": "ble_sensor", "reliable": True, "sensor_name": "Garmin"},
+            }
+            r1 = client.post("/api/sos/trigger", json=ok_payload)
+            assert r1.status_code == 200
+            b1 = r1.json()
+            assert b1["status"] == "ALERT_SENT"
+            assert b1["delivered"] is True
+            assert b1["duplicate_prevented"] is False
+            assert "THERMAL EMERGENCY ALERT" in b1["alert_message"]
+            assert "https://maps.google.com/?q=12.92950,77.58010" in b1["alert_message"]
+            assert mock_post.call_count == 1
+
+            # Re-sending exact same incident_id must prevent duplicate dispatch
+            r2 = client.post("/api/sos/trigger", json=ok_payload)
+            assert r2.status_code == 200
+            assert r2.json()["duplicate_prevented"] is True
+            assert mock_post.call_count == 1
+
+        # 4. Webhook error cleanly returns ALERT_FAILED (never falsely reports sent)
+        with (
+            patch("main.get_family_alert_config", return_value=mock_cfg),
+            patch("main._validate_public_webhook_url", side_effect=lambda u: u),
+            patch("main._post_sos_webhook", side_effect=RuntimeError("Webhook unreachable")),
+        ):
+            r_fail = client.post(
+                "/api/sos/trigger",
+                json={
+                    "incident_id": fail_id,
+                    "city_id": "bengaluru",
+                    "user_name": "Ramesh Rao",
+                    "emergency_contact_name": "Anita Rao",
+                    "emergency_contact_phone": "+919876543210",
+                    "trigger_type": "manual_sos",
+                },
+            )
+            assert r_fail.status_code == 200
+            assert r_fail.json()["status"] == "ALERT_FAILED"
+            assert r_fail.json()["delivered"] is False
+
+
+
