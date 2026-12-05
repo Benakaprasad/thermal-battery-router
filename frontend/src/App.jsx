@@ -158,25 +158,29 @@ export default function App() {
     };
   }, [cityId, reloadNonce]);
 
-  // Recalculate route when parameters change
+  // Recalculate route when parameters change (aborting stale in-flight fetches)
   useEffect(() => {
     if (!origin || !destination) return;
     let active = true;
+    const controller = new AbortController();
     setLoading(true);
     setErrorMsg('');
 
-    calculateThermalRoute({
-      city_id: cityId,
-      origin,
-      destination,
-      profile_id: profileId,
-      medications: selectedMeds,
-      pre_dehydrated: preDehydrated,
-      heart_rate_bpm: heartRateBpm,
-      symptoms,
-      hour_of_day: hourOfDay,
-      heatwave_mode: heatwaveMode,
-    })
+    calculateThermalRoute(
+      {
+        city_id: cityId,
+        origin,
+        destination,
+        profile_id: profileId,
+        medications: selectedMeds,
+        pre_dehydrated: preDehydrated,
+        heart_rate_bpm: heartRateBpm,
+        symptoms,
+        hour_of_day: hourOfDay,
+        heatwave_mode: heatwaveMode,
+      },
+      controller.signal
+    )
       .then((res) => {
         if (!active) return;
         setRouteData(res);
@@ -188,7 +192,7 @@ export default function App() {
         }
       })
       .catch((err) => {
-        if (active) setErrorMsg(err.message);
+        if (active && err.name !== 'AbortError') setErrorMsg(err.message);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -196,6 +200,7 @@ export default function App() {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [
     cityId,
@@ -673,6 +678,18 @@ export default function App() {
         </div>
 
         <main className={`${mobileTab === 'controls' ? 'hidden lg:flex' : 'flex'} min-h-0 flex-col gap-3 bg-slate-950 p-2.5 sm:p-3 lg:overflow-y-auto`}>
+          {routeData?.emergency_warning && (
+            <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-rose-500 bg-rose-600/20 px-3 py-2 text-xs font-semibold text-rose-100">
+              <span>{routeData.emergency_warning}</span>
+              <a
+                href="tel:108"
+                className="shrink-0 rounded-md bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-400"
+              >
+                Call 108
+              </a>
+            </div>
+          )}
+
           {errorMsg && (
             <div role="alert" className="rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
               {errorMsg}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeftRight,
@@ -65,6 +65,14 @@ export default function ControlPanel({
   const [newPathName, setNewPathName] = useState('');
   const [showSaveBox, setShowSaveBox] = useState(false);
   const [bleStatus, setBleStatus] = useState('');
+  const [bleConnected, setBleConnected] = useState(false);
+  const bleDisconnectRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      bleDisconnectRef.current?.();
+    };
+  }, []);
 
   const cities = metadata?.cities || [];
   const profiles = metadata?.profiles || [];
@@ -84,12 +92,25 @@ export default function ControlPanel({
   };
 
   const handleBleConnect = async () => {
+    if (bleConnected && bleDisconnectRef.current) {
+      await bleDisconnectRef.current();
+      bleDisconnectRef.current = null;
+      setBleConnected(false);
+      return;
+    }
     try {
-      await connectBleHeartRate(
-        (bpm) => onChangeHeartRate(bpm),
-        (msg) => setBleStatus(msg)
-      );
+      const disconnect = await connectBleHeartRate({
+        onBpm: (bpm) => onChangeHeartRate(bpm),
+        onStatus: (msg) => setBleStatus(msg),
+        onDisconnect: () => {
+          bleDisconnectRef.current = null;
+          setBleConnected(false);
+        },
+      });
+      bleDisconnectRef.current = disconnect;
+      setBleConnected(true);
     } catch (err) {
+      setBleConnected(false);
       setBleStatus(err.message);
     }
   };
@@ -407,10 +428,14 @@ export default function ControlPanel({
               <button
                 type="button"
                 onClick={handleBleConnect}
-                className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] font-semibold text-sky-200 hover:bg-sky-500/20"
+                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
+                  bleConnected
+                    ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200 hover:bg-rose-500/20 hover:text-rose-200'
+                    : 'border-sky-500/40 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20'
+                }`}
               >
                 <Bluetooth className="h-3 w-3" aria-hidden="true" />
-                Pair BLE HR Strap
+                {bleConnected ? 'Disconnect BLE HR' : 'Pair BLE HR Strap'}
               </button>
               {heartRateBpm && (
                 <button
@@ -423,6 +448,9 @@ export default function ControlPanel({
               )}
             </div>
             {bleStatus && <p className="mt-1 text-[10px] text-sky-300">{bleStatus}</p>}
+            <p className="mt-2 text-[10px] leading-snug text-slate-500">
+              Proxy model grounded in CDC/NDMA heat guidance; does not replace medical advice or model unlisted drugs.
+            </p>
           </div>
 
           <div className="mt-2.5 grid gap-1.5">

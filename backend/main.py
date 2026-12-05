@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
+import socket
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 import osmnx as ox
@@ -95,8 +98,42 @@ def _compute_static_bottlenecks(G: Any) -> list[dict[str, Any]]:
 def _get_city(city_id: str) -> dict[str, Any]:
     city = STATE["cities"].get(city_id)
     if city is None:
-        city = STATE["cities"].get("bengaluru") or next(iter(STATE["cities"].values()))
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown city_id '{city_id}'. Available: {list(STATE['cities'].keys())}",
+        )
     return city
+
+
+def _validate_public_webhook_url(raw_url: str) -> str:
+    """Reject non-HTTP(S), loopback, private, and link-local (cloud metadata) targets to prevent SSRF."""
+    url = raw_url.strip()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise HTTPException(status_code=400, detail="Webhook URL must be a valid http:// or https:// URL.")
+    host = parsed.hostname.lower()
+    if host in ("localhost", "localhost.localdomain") or host.endswith(".local"):
+        raise HTTPException(status_code=400, detail="Localhost and internal .local webhook targets are blocked.")
+    try:
+        addr_infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80))
+    except socket.gaierror as exc:
+        raise HTTPException(status_code=400, detail=f"Webhook hostname could not be resolved: {exc}") from exc
+    for info in addr_infos:
+        ip_str = info[4][0]
+        ip_obj = ipaddress.ip_address(ip_str)
+        if (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_reserved
+            or ip_obj.is_unspecified
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Private, loopback, or link-local webhook IP ({ip_str}) is blocked for security.",
+            )
+    return url
 
 
 @asynccontextmanager
@@ -179,7 +216,7 @@ class RouteRequest(BaseModel):
     pre_dehydrated: bool = Field(default=False)
     heart_rate_bpm: int | None = Field(default=None, ge=40, le=220)
     symptoms: list[str] | None = Field(default=None)
-    hour_of_day: float = Field(default=14.5, ge=6.0, le=20.0)
+    hour_of_day: float = Field(default=14.5, ge=0.0, le=23.75)
     heatwave_mode: bool = Field(default=True)
 
 
@@ -262,7 +299,11 @@ def get_pitstops(city_id: str = "bengaluru") -> dict[str, Any]:
 
 @app.post("/api/pitstops/{pitstop_id}/report")
 def report_pitstop(pitstop_id: str, req: PitstopReportRequest) -> dict[str, Any]:
-    res = set_pitstop_status(pitstop_id, req.city_id, req.status, req.reason)
+    city = _get_city(req.city_id)
+    valid_ids = {f["properties"]["id"] for f in city["pitstops_fc"]["features"]}
+    if pitstop_id not in valid_ids:
+        raise HTTPException(status_code=404, detail=f"Pitstop '{pitstop_id}' not found in '{city['id']}'.")
+    res = set_pitstop_status(pitstop_id, city["id"], req.status, req.reason)
     STATE["route_cache"].clear()
     return res
 
@@ -366,9 +407,26 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
             },
         }
 
+    emergency_warning: str | None = None
+    if "stopped_sweating" in profile.symptoms or "dizziness" in profile.symptoms:
+        emergency_warning = (
+            "URGENT: Acute heat-exhaustion symptoms reported (dizziness / stopped sweating). "
+            "Stop walking immediately, move into AC shade, hydrate if alert, and call 108 or visit the nearest PHC."
+        )
+    elif routed["thermal_desert"]:
+        emergency_warning = (
+            "THERMAL DESERT: Even with cooling stops, predicted T_core exceeds your clinical ceiling. "
+            "Delay travel until cooler hours or arrange shaded/AC transport."
+        )
+
     payload = {
         "cache_hit": False,
         "city_id": cid,
+        "clinical_disclaimer": (
+            "Physiological proxy grounded in CDC/NDMA heat-medication guidance—not a certified medical device "
+            "and does not model unlisted prescriptions."
+        ),
+        "emergency_warning": emergency_warning,
         "environment": env,
         "clinical_profile": {
             "profile_id": profile.profile_id,
@@ -427,10 +485,9 @@ def ward_alerts(city_id: str = "bengaluru") -> dict[str, Any]:
 
 @app.post("/api/ward-alerts/dispatch")
 def dispatch_phc_webhook(req: WebhookDispatchRequest) -> dict[str, Any]:
-    """Send a real low-bandwidth HTTP POST alert to an external PHC / ntfy / Slack / Discord webhook."""
-    url = req.webhook_url.strip()
-    if not (url.startswith("http://") or url.startswith("https://")):
-        raise HTTPException(status_code=400, detail="Webhook URL must start with http:// or https://")
+    """Send a real low-bandwidth HTTP POST alert to a validated public PHC / ntfy / Slack / Discord webhook."""
+    url = _validate_public_webhook_url(req.webhook_url)
+    _get_city(req.city_id)
 
     summary = (
         f"[PHC HEAT SURGE - {req.city_id.upper()}] "

@@ -76,23 +76,31 @@ def get_base_weather(city_id: str = "bengaluru") -> dict[str, Any]:
 
         current = data.get("current", {})
         hourly = data.get("hourly", {})
-        radiations = [r for r in hourly.get("shortwave_radiation", []) if r is not None]
+        radiations = [float(r) for r in hourly.get("shortwave_radiation", []) if isinstance(r, (int, float)) and math.isfinite(r)]
         peak_rad = max(radiations[:24]) if radiations else 850.0
+
+        raw_temp = current.get("temperature_2m")
+        raw_rh = current.get("relative_humidity_2m")
+        raw_wind = current.get("wind_speed_10m")
+        if raw_temp is None or raw_rh is None:
+            raise ValueError("Incomplete Open-Meteo weather fields")
 
         payload = {
             "city": cfg["name"],
             "latitude": cfg["lat"],
             "longitude": cfg["lon"],
-            "temperature_c": float(current.get("temperature_2m", 35.0)),
-            "relative_humidity_pct": float(current.get("relative_humidity_2m", 40.0)),
-            "wind_speed_mps": round(float(current.get("wind_speed_10m", 7.5)) / 3.6, 2),
+            "temperature_c": float(raw_temp),
+            "relative_humidity_pct": max(5.0, min(100.0, float(raw_rh))),
+            "wind_speed_mps": round(max(0.0, float(raw_wind if raw_wind is not None else 7.5)) / 3.6, 2),
             "shortwave_radiation_wm2": float(peak_rad),
             "source": "open-meteo-live",
+            "fallback_used": False,
         }
         _WEATHER_CACHE[city_id] = {"timestamp": now, "payload": payload}
         return dict(payload)
     except Exception:
         fallback = _load_fallback(city_id)
+        fallback["fallback_used"] = True
         _WEATHER_CACHE[city_id] = {"timestamp": now, "payload": fallback}
         return dict(fallback)
 
@@ -106,11 +114,11 @@ def get_environmental_state(
     cfg = CITY_WEATHER_PROFILES.get(city_id, CITY_WEATHER_PROFILES["bengaluru"])
     base = get_base_weather(city_id)
 
-    hour_clamped = max(6.0, min(20.0, float(hour_of_day)))
+    hour_clamped = max(0.0, min(23.75, float(hour_of_day)))
     whole_hr = int(hour_clamped)
     minute = int(round((hour_clamped - whole_hr) * 60))
     if minute == 60:
-        whole_hr += 1
+        whole_hr = min(23, whole_hr + 1)
         minute = 0
 
     loc = LocationInfo(cfg["name"], "India", "Asia/Kolkata", cfg["lat"], cfg["lon"])
@@ -119,17 +127,19 @@ def get_environmental_state(
 
     sun_elev = float(elevation(loc.observer, solar_dt))
     sun_azim = float(azimuth(loc.observer, solar_dt))
-    sun_intensity = max(0.0, math.sin(math.radians(max(0.0, sun_elev))))
+    # Sun below horizon -> zero solar radiation load
+    sun_intensity = max(0.0, math.sin(math.radians(sun_elev))) if sun_elev > 0.0 else 0.0
 
-    diurnal_factor = max(-0.5, math.cos(math.radians((hour_clamped - 14.5) * 15.0)))
+    diurnal_factor = max(-0.8, math.cos(math.radians((hour_clamped - 14.5) * 15.0)))
 
     if heatwave_mode:
         peak_c = cfg["heatwave_peak_c"]
         temp_c = round((peak_c - 5.0) + 5.0 * diurnal_factor, 1)
-        rh_pct = round(max(22.0, cfg["heatwave_rh_base"] - 14.0 * diurnal_factor), 1)
+        rh_pct = round(max(22.0, min(95.0, cfg["heatwave_rh_base"] - 14.0 * diurnal_factor)), 1)
         wind_mps = 1.8
         peak_rad = 930.0 if city_id == "ahmedabad" else 910.0
         source = cfg["heatwave_label"]
+        fallback_used = False
     else:
         base_temp = float(base["temperature_c"])
         temp_c = round(base_temp + 2.5 * (diurnal_factor - 0.5), 1)
@@ -137,8 +147,9 @@ def get_environmental_state(
         wind_mps = float(base["wind_speed_mps"])
         peak_rad = float(base["shortwave_radiation_wm2"])
         source = str(base["source"])
+        fallback_used = bool(base.get("fallback_used", False))
 
-    shortwave_wm2 = round(peak_rad * (0.15 + 0.85 * sun_intensity), 1)
+    shortwave_wm2 = round(peak_rad * (0.0 if sun_intensity <= 0.0 else (0.15 + 0.85 * sun_intensity)), 1)
 
     return {
         "city_id": city_id,
@@ -152,5 +163,6 @@ def get_environmental_state(
         "solar_azimuth_deg": round(sun_azim, 1),
         "sun_intensity": round(sun_intensity, 3),
         "heatwave_mode": heatwave_mode,
+        "fallback_used": fallback_used,
         "source": source,
     }

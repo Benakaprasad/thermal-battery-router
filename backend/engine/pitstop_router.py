@@ -231,13 +231,23 @@ def route_thermal_battery(
     orig_node = int(ox.distance.nearest_nodes(G, orig_lon, orig_lat))
     dest_node = int(ox.distance.nearest_nodes(G, dest_lon, dest_lat))
 
+    orig_snap_m = _haversine_m(orig_lat, orig_lon, float(G.nodes[orig_node]["y"]), float(G.nodes[orig_node]["x"]))
+    dest_snap_m = _haversine_m(dest_lat, dest_lon, float(G.nodes[dest_node]["y"]), float(G.nodes[dest_node]["x"]))
+    if orig_snap_m > 600.0 or dest_snap_m > 600.0:
+        raise ValueError(
+            "Selected point is too far (>600m) from the nearest walkable street in the cached network."
+        )
+
     if orig_node == dest_node:
         raise ValueError("Origin and destination snap to the same street intersection. Choose points further apart.")
 
     DG = _build_weighted_digraph(G, env, profile)
 
-    fastest_nodes = nx.shortest_path(DG, orig_node, dest_node, weight="length")
-    coolest_nodes = nx.shortest_path(DG, orig_node, dest_node, weight="thermal_cost")
+    try:
+        fastest_nodes = nx.shortest_path(DG, orig_node, dest_node, weight="length")
+        coolest_nodes = nx.shortest_path(DG, orig_node, dest_node, weight="thermal_cost")
+    except nx.NetworkXNoPath as exc:
+        raise ValueError("No walkable path exists between these two points (disconnected street island).") from exc
 
     fastest_tel = simulate_path_telemetry(G, fastest_nodes, env, profile, start_tcore_c=profile.start_tcore_c)
     coolest_tel = simulate_path_telemetry(G, coolest_nodes, env, profile, start_tcore_c=profile.start_tcore_c)

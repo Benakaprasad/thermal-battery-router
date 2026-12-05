@@ -60,10 +60,11 @@ export function fetchWardAlerts(cityId = 'bengaluru') {
   return request(`/api/ward-alerts?city_id=${encodeURIComponent(cityId)}`);
 }
 
-export function calculateThermalRoute(payload) {
+export function calculateThermalRoute(payload, signal) {
   return request('/api/route', {
     method: 'POST',
     body: JSON.stringify(payload),
+    signal,
   });
 }
 

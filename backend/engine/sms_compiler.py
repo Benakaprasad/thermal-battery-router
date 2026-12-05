@@ -2,7 +2,17 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Any
+
+
+def _to_gsm_ascii(text: str) -> str:
+    """Normalize text to strict GSM-7 safe ASCII so SMS never degrades to 70-char UCS-2."""
+    norm = unicodedata.normalize("NFKD", text)
+    ascii_only = norm.encode("ascii", "ignore").decode("ascii")
+    cleaned = re.sub(r"[^A-Za-z0-9 .,:;!?()/\->+&@#*'\"-]", "", ascii_only)
+    return re.sub(r"\s+", " ", cleaned).strip()
 
 
 def _compass_cardinal(bearing: float) -> str:
@@ -45,29 +55,31 @@ def compile_2g_sms(
     pitstops = route_result.get("selected_pitstops", [])
     thermal_desert = bool(route_result.get("thermal_desert", False))
 
-    orig_short = origin_label.split(",")[0].strip()[:15].strip()
-    dest_short = dest_label.split(",")[0].strip()[:15].strip()
+    orig_short = _to_gsm_ascii(origin_label.split(",")[0])[:15].strip() or "Start"
+    dest_short = _to_gsm_ascii(dest_label.split(",")[0])[:15].strip() or "Dest"
     segs = safe.get("street_segments", [])
     peak_c = safe["peak_tcore_c"]
 
     if thermal_desert:
         street1, dir1 = _pick_top_street(segs[: max(1, len(segs) // 2)])
+        street1 = _to_gsm_ascii(street1) or "Main Rd"
         msg = (
             f"HEAT ALERT! {orig_short}->{dest_short} via {street1}({dir1}) "
             f"NO SAFE AC STOP. Peak {peak_c:.1f}C! Delay walk or call 108/PHC."
         )
     elif len(pitstops) >= 2:
-        p1 = pitstops[0]["name"].split(",")[0].strip()[:13].rstrip()
-        p2 = pitstops[1]["name"].split(",")[0].strip()[:13].rstrip()
+        p1 = _to_gsm_ascii(pitstops[0]["name"].split(",")[0])[:13].strip() or "AC Stop 1"
+        p2 = _to_gsm_ascii(pitstops[1]["name"].split(",")[0])[:13].strip() or "AC Stop 2"
         dist_m = int(round(safe["distance_m"], -1))
         street1, dir1 = _pick_top_street(segs[: max(1, len(segs) // 2)])
+        street1 = _to_gsm_ascii(street1) or "Main Rd"
         msg = (
             f"{orig_short}->{dist_m}m {dir1} {street1}: "
             f"STOP 5m {p1} & {p2}(AC)->{dest_short}. Peak {peak_c:.1f}C SAFE"
         )
     elif pitstops:
         p1 = pitstops[0]
-        p_name = p1["name"].split(",")[0].strip()
+        p_name = _to_gsm_ascii(p1["name"].split(",")[0]) or "Cooling Stop"
         if len(p_name) > 18:
             p_name = p_name[:17].rstrip() + "."
         stop_tag = "AC/H2O" if (p1.get("has_ac") and p1.get("has_water")) else ("AC" if p1.get("has_ac") else "H2O/Shade")
@@ -75,6 +87,8 @@ def compile_2g_sms(
         mid = max(1, len(segs) // 2)
         street1, dir1 = _pick_top_street(segs[:mid])
         street2, dir2 = _pick_top_street(segs[mid:])
+        street1 = _to_gsm_ascii(street1) or "Main Rd"
+        street2 = _to_gsm_ascii(street2) or "Main Rd"
         dist1 = int(round(sum(s["length_m"] for s in segs[:mid]), -1))
         dist2 = int(round(sum(s["length_m"] for s in segs[mid:]), -1))
 
@@ -85,17 +99,19 @@ def compile_2g_sms(
         )
     else:
         street1, dir1 = _pick_top_street(segs)
+        street1 = _to_gsm_ascii(street1) or "Main Rd"
         dist_m = int(round(safe["distance_m"], -1))
         msg = (
             f"{orig_short}->Walk {dist_m}m {dir1} via {street1} (Shade)->"
             f"{dest_short}. Peak {peak_c:.1f}C SAFE"
         )
 
+    msg = _to_gsm_ascii(msg)
     # Strictly enforce <= 160 GSM-7 characters
     if len(msg) > 160:
         if pitstops:
             p1 = pitstops[0]
-            p_name = p1["name"][:14]
+            p_name = (_to_gsm_ascii(p1["name"]) or "Stop")[:14]
             stop_tag = "AC" if p1.get("has_ac") else "H2O"
             dist_m = int(round(safe["distance_m"], -1))
             msg = f"{orig_short}->{dist_m}m route: STOP 5m {p_name}({stop_tag})->{dest_short}. Peak {peak_c:.1f}C SAFE"
@@ -107,6 +123,7 @@ def compile_2g_sms(
         "char_count": len(msg),
         "max_chars": 160,
         "gsm_segments": 1,
+        "encoding": "GSM-7",
         "ussd_shortcode": "*99*4328#",
     }
 
