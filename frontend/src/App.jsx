@@ -20,6 +20,7 @@ import {
   fetchPitstops,
   fetchWardAlerts,
   getApiBase,
+  locateAndPredict,
   reportPitstopStatus,
   saveBackendCorridor,
   setApiBase,
@@ -183,17 +184,21 @@ export default function App() {
         symptoms,
         hour_of_day: hourOfDay,
         heatwave_mode: heatwaveMode,
+        allow_live_fetch: true,
       },
       controller.signal
     )
       .then((res) => {
         if (!active) return;
         setRouteData(res);
+        if (res.live_area && res.pitstops_geojson) {
+          setPitstops(res.pitstops_geojson);
+        }
         setSimPlaying(false);
         setSimTimeMin(0);
         alertedEventsRef.current = { breach: false, cooling: false };
         if (res.phc_alert) {
-          fetchWardAlerts(cityId).then((w) => active && setWardAlerts(w)).catch(() => {});
+          fetchWardAlerts(res.city_id || cityId).then((w) => active && setWardAlerts(w)).catch(() => {});
         }
       })
       .catch((err) => {
@@ -324,53 +329,69 @@ export default function App() {
   }, []);
 
   const handleUseGps = useCallback(async () => {
-    setGpsStatus('Acquiring GPS fix…');
+    setGpsStatus('Acquiring GPS & mapping nearby streets…');
+    setErrorMsg('');
     try {
       const pos = await getCurrentGpsPosition();
-      setOrigin({ lat: pos.lat, lon: pos.lon, label: 'My GPS' });
+      setGpsStatus(`GPS locked (±${pos.accuracy}m) · Fetching local streets & cooling stops…`);
+      const located = await locateAndPredict({
+        lat: pos.lat,
+        lon: pos.lon,
+        label: 'My GPS',
+        hour_of_day: hourOfDay,
+        heatwave_mode: heatwaveMode,
+      });
+      setOrigin(located.origin);
+      setDestination(located.destination);
+      if (located.pitstops) setPitstops(located.pitstops);
+      if (located.city_id && !located.live_area) setCityId(located.city_id);
       setSelectedPresetId('custom');
-      setGpsStatus(`GPS locked (±${pos.accuracy}m)`);
+      setPickMode(null);
+      setGpsStatus(`GPS locked (±${pos.accuracy}m) · Auto-predicted: ${located.destination.label}`);
       setMobileTab('map');
     } catch (err) {
       setGpsStatus(err.message);
+      setErrorMsg(err.message);
     }
-  }, []);
+  }, [hourOfDay, heatwaveMode]);
 
   const handleReportPitstop = useCallback(
     async (pitstop) => {
       if (!pitstop?.id) return;
+      const targetCid = routeData?.city_id || cityId;
       try {
         await reportPitstopStatus(pitstop.id, {
-          city_id: cityId,
+          city_id: targetCid,
           status: 'unavailable',
           reason: 'Reported closed / water empty',
         });
         setReportedClosedIds((prev) => [...new Set([...prev, pitstop.id])]);
-        const updatedStops = await fetchPitstops(cityId);
+        const updatedStops = await fetchPitstops(targetCid);
         setPitstops(updatedStops);
         setRouteRefreshNonce((n) => n + 1);
       } catch (err) {
         setErrorMsg(err.message);
       }
     },
-    [cityId]
+    [cityId, routeData?.city_id]
   );
 
   const handleRestorePitstops = useCallback(async () => {
+    const targetCid = routeData?.city_id || cityId;
     try {
       await Promise.all(
         reportedClosedIds.map((pid) =>
-          reportPitstopStatus(pid, { city_id: cityId, status: 'available' })
+          reportPitstopStatus(pid, { city_id: targetCid, status: 'available' })
         )
       );
       setReportedClosedIds([]);
-      const updatedStops = await fetchPitstops(cityId);
+      const updatedStops = await fetchPitstops(targetCid);
       setPitstops(updatedStops);
       setRouteRefreshNonce((n) => n + 1);
     } catch (err) {
       setErrorMsg(err.message);
     }
-  }, [reportedClosedIds, cityId]);
+  }, [reportedClosedIds, cityId, routeData?.city_id]);
 
   const handleSaveCustomPreset = useCallback(
     async (name) => {
@@ -716,7 +737,12 @@ export default function App() {
               destination={destination}
               cityCenter={activeCityCenter}
               pickMode={pickMode}
+              onChangePickMode={setPickMode}
               onMapPick={handleMapPick}
+              onUseGps={handleUseGps}
+              onSwapPins={handleSwapPins}
+              gpsStatus={gpsStatus}
+              routeLoading={loading}
               simState={simState}
               simPlaying={simPlaying}
               simTimeMin={simTimeMin}

@@ -53,17 +53,31 @@ def _load_fallback(city_id: str) -> dict[str, Any]:
     }
 
 
-def get_base_weather(city_id: str = "bengaluru") -> dict[str, Any]:
-    """Fetch live city weather from Open-Meteo or return pre-cached fallback."""
+def get_base_weather(
+    city_id: str = "bengaluru",
+    lat: float | None = None,
+    lon: float | None = None,
+) -> dict[str, Any]:
+    """Fetch live city or coordinate weather from Open-Meteo or return pre-cached fallback."""
     cfg = CITY_WEATHER_PROFILES.get(city_id, CITY_WEATHER_PROFILES["bengaluru"])
+    use_custom_coords = (
+        lat is not None
+        and lon is not None
+        and (abs(lat - cfg["lat"]) > 0.08 or abs(lon - cfg["lon"]) > 0.08)
+    )
+    target_lat = float(lat) if use_custom_coords else cfg["lat"]
+    target_lon = float(lon) if use_custom_coords else cfg["lon"]
+    target_name = f"Live Location ({target_lat:.3f}, {target_lon:.3f})" if use_custom_coords else cfg["name"]
+    cache_key = f"loc:{target_lat:.2f},{target_lon:.2f}" if use_custom_coords else city_id
+
     now = time.time()
-    cached = _WEATHER_CACHE.get(city_id)
+    cached = _WEATHER_CACHE.get(cache_key)
     if cached is not None and (now - cached["timestamp"] < CACHE_TTL_SECONDS):
         return dict(cached["payload"])
 
     url = (
         f"https://api.open-meteo.com/v1/forecast"
-        f"?latitude={cfg['lat']}&longitude={cfg['lon']}"
+        f"?latitude={target_lat}&longitude={target_lon}"
         "&current=temperature_2m,relative_humidity_2m,wind_speed_10m"
         "&hourly=shortwave_radiation"
         "&timezone=Asia%2FKolkata"
@@ -86,9 +100,9 @@ def get_base_weather(city_id: str = "bengaluru") -> dict[str, Any]:
             raise ValueError("Incomplete Open-Meteo weather fields")
 
         payload = {
-            "city": cfg["name"],
-            "latitude": cfg["lat"],
-            "longitude": cfg["lon"],
+            "city": target_name,
+            "latitude": target_lat,
+            "longitude": target_lon,
             "temperature_c": float(raw_temp),
             "relative_humidity_pct": max(5.0, min(100.0, float(raw_rh))),
             "wind_speed_mps": round(max(0.0, float(raw_wind if raw_wind is not None else 7.5)) / 3.6, 2),
@@ -96,12 +110,15 @@ def get_base_weather(city_id: str = "bengaluru") -> dict[str, Any]:
             "source": "open-meteo-live",
             "fallback_used": False,
         }
-        _WEATHER_CACHE[city_id] = {"timestamp": now, "payload": payload}
+        _WEATHER_CACHE[cache_key] = {"timestamp": now, "payload": payload}
         return dict(payload)
     except Exception:
         fallback = _load_fallback(city_id)
+        fallback["city"] = target_name
+        fallback["latitude"] = target_lat
+        fallback["longitude"] = target_lon
         fallback["fallback_used"] = True
-        _WEATHER_CACHE[city_id] = {"timestamp": now, "payload": fallback}
+        _WEATHER_CACHE[cache_key] = {"timestamp": now, "payload": fallback}
         return dict(fallback)
 
 
@@ -109,10 +126,15 @@ def get_environmental_state(
     hour_of_day: float = 14.5,
     heatwave_mode: bool = True,
     city_id: str = "bengaluru",
+    lat: float | None = None,
+    lon: float | None = None,
 ) -> dict[str, Any]:
     """Compute effective ambient temperature, humidity, wind, and solar azimuth/elevation."""
     cfg = CITY_WEATHER_PROFILES.get(city_id, CITY_WEATHER_PROFILES["bengaluru"])
-    base = get_base_weather(city_id)
+    base = get_base_weather(city_id, lat=lat, lon=lon)
+    eff_lat = float(base.get("latitude", cfg["lat"]))
+    eff_lon = float(base.get("longitude", cfg["lon"]))
+    eff_name = str(base.get("city", cfg["name"]))
 
     hour_clamped = max(0.0, min(23.75, float(hour_of_day)))
     whole_hr = int(hour_clamped)
@@ -121,7 +143,7 @@ def get_environmental_state(
         whole_hr = min(23, whole_hr + 1)
         minute = 0
 
-    loc = LocationInfo(cfg["name"], "India", "Asia/Kolkata", cfg["lat"], cfg["lon"])
+    loc = LocationInfo(eff_name, "India", "Asia/Kolkata", eff_lat, eff_lon)
     now_ist = datetime.now(IST)
     solar_dt = now_ist.replace(hour=whole_hr, minute=minute, second=0, microsecond=0)
 
@@ -153,7 +175,7 @@ def get_environmental_state(
 
     return {
         "city_id": city_id,
-        "city": cfg["name"],
+        "city": eff_name,
         "hour_of_day": round(hour_clamped, 2),
         "temperature_c": temp_c,
         "relative_humidity_pct": rh_pct,

@@ -68,6 +68,22 @@ export function calculateThermalRoute(payload, signal) {
   });
 }
 
+export function locateAndPredict(payload) {
+  return request('/api/locate-and-predict', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function geocodePlace(query, lat, lon) {
+  const params = new URLSearchParams({ q: query });
+  if (lat != null && lon != null) {
+    params.set('lat', String(lat));
+    params.set('lon', String(lon));
+  }
+  return request(`/api/geocode?${params.toString()}`);
+}
+
 export function saveBackendCorridor(payload) {
   return request('/api/corridors', {
     method: 'POST',

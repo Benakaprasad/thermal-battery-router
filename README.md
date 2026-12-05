@@ -116,11 +116,12 @@ HeatWave/
 │   ├── data/                           # Pre-cached GraphMLs, GeoJSON pitstops, clinical JSON
 │   ├── engine/
 │   │   ├── cache.py                    # Thread-safe bounded LRU + TTL route cache
+│   │   ├── live_area.py                # On-demand live OSMnx street/pitstop fetcher & GPS destination predictor
 │   │   ├── phc_store.py                # SQLite store (PHC alerts, corridors, pitstop status)
 │   │   ├── pitstop_router.py           # 3-tier Fastest / Coolest / 1- & 2-stop Pitstop solver
 │   │   ├── sms_compiler.py             # <=160-char GSM-7 2G SMS & PHC surge alert builder
 │   │   ├── thermal_model.py            # Meds, HR, symptoms & edge-by-edge T_core model
-│   │   └── weather.py                  # Open-Meteo client + fallback + Astral solar angle
+│   │   └── weather.py                  # Open-Meteo client (city + live lat/lon) + fallback + Astral solar angle
 │   ├── scripts/
 │   │   └── build_cache.py              # Offline OSMnx downloader (--city bengaluru|ahmedabad)
 │   └── tests/
@@ -145,7 +146,9 @@ HeatWave/
 | `GET` | `/api/health?city_id=bengaluru` | Loaded cities, node/edge counts, pitstop count, LRU cache stats |
 | `GET` | `/api/metadata?city_id=...` | Cities, clinical profiles, medications, presets, custom corridors, weather |
 | `GET` | `/api/pitstops?city_id=...` | GeoJSON of cached cooling pitstops overlaid with live SQLite availability |
-| `POST` | `/api/route` | Returns `fastest_direct`, `coolest_direct`, `safe_route`, `turn_steps`, `sms`, `phc_alert` |
+| `GET` | `/api/geocode?q=...` | OpenStreetMap Nominatim place search with local coordinate bias |
+| `POST` | `/api/locate-and-predict` | Locates live GPS anywhere, loads local OSM streets/pitstops & auto-predicts nearby destination |
+| `POST` | `/api/route` | Returns `fastest_direct`, `coolest_direct`, `safe_route`, `turn_steps`, `sms`, `phc_alert` (supports live OSM fetch) |
 | `POST` | `/api/pitstops/{id}/report` | Marks a pitstop `unavailable` (closed/dry) or `available` and clears cache |
 | `GET/POST/DELETE` | `/api/corridors` | Persistent custom walking corridors stored in SQLite |
 | `GET` | `/api/ward-alerts?city_id=...` | Recent PHC surge alerts + top unshaded 100 m blocks for municipal ROI |
@@ -168,7 +171,7 @@ Both scripts automatically create `backend/.venv`, install Python & npm dependen
 
 ### 2. Run Backend Tests
 ```bash
-backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; [getattr(test_api, f)() for f in sorted(dir(test_api)) if f.startswith('test_')]; print('ALL 6 QA TEST SUITES PASSED!')"
+backend/.venv/bin/python -c "import sys; sys.path.insert(0, 'backend/tests'); import test_api; [getattr(test_api, f)() for f in sorted(dir(test_api)) if f.startswith('test_')]; print('ALL 7 QA TEST SUITES PASSED!')"
 ```
 
 ### 3. Live Cloud Deployment & Android APK

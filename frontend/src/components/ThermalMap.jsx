@@ -1,6 +1,17 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
-import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Crosshair,
+  MapPin,
+  Pause,
+  Play,
+  RotateCcw,
+  Search,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { geocodePlace } from '../api/client';
 
 const FALLBACK_STYLE = {
   version: 8,
@@ -65,7 +76,12 @@ export default function ThermalMap({
   destination,
   cityCenter,
   pickMode,
+  onChangePickMode,
   onMapPick,
+  onUseGps,
+  onSwapPins,
+  gpsStatus,
+  routeLoading,
   simState,
   simPlaying,
   simTimeMin,
@@ -86,6 +102,44 @@ export default function ThermalMap({
   const walkerSafeRef = useRef(null);
   const pickModeRef = useRef(pickMode);
   const onMapPickRef = useRef(onMapPick);
+
+  const [startQuery, setStartQuery] = useState('');
+  const [destQuery, setDestQuery] = useState('');
+  const [activeSearchField, setActiveSearchField] = useState(null);
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    setStartQuery(origin?.label || '');
+  }, [origin]);
+
+  useEffect(() => {
+    setDestQuery(destination?.label || '');
+  }, [destination]);
+
+  useEffect(() => {
+    const q = activeSearchField === 'origin' ? startQuery : activeSearchField === 'destination' ? destQuery : '';
+    if (!activeSearchField || q.trim().length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    let alive = true;
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await geocodePlace(q.trim(), origin?.lat, origin?.lon);
+        if (alive) setSearchResults(res.results || []);
+      } catch {
+        if (alive) setSearchResults([]);
+      } finally {
+        if (alive) setSearching(false);
+      }
+    }, 320);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [activeSearchField, startQuery, destQuery, origin?.lat, origin?.lon]);
 
   useEffect(() => {
     pickModeRef.current = pickMode;
@@ -320,18 +374,44 @@ export default function ThermalMap({
       markersRef.current = [];
 
       if (origin) {
-        const startM = new maplibregl.Marker({ element: createBadgeEl('bg-sky-600', 'A', origin.label) })
+        const startEl = createBadgeEl('bg-sky-600 cursor-grab active:cursor-grabbing', 'A', `${origin.label} (Drag to move)`);
+        const startM = new maplibregl.Marker({ element: startEl, draggable: true })
           .setLngLat([origin.lon, origin.lat])
-          .setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(`<div class="text-xs font-semibold">Start: ${origin.label}</div>`))
+          .setPopup(
+            new maplibregl.Popup({ offset: 14 }).setHTML(
+              `<div class="text-xs font-semibold">Start: ${origin.label}<div class="text-[10px] font-normal text-slate-400">Drag pin A anywhere on street</div></div>`
+            )
+          )
           .addTo(map);
+        startM.on('dragend', () => {
+          const pos = startM.getLngLat();
+          onMapPickRef.current?.('origin', {
+            lat: Number(pos.lat.toFixed(6)),
+            lon: Number(pos.lng.toFixed(6)),
+            label: `Pinned (${pos.lat.toFixed(3)}, ${pos.lng.toFixed(3)})`,
+          });
+        });
         markersRef.current.push(startM);
       }
 
       if (destination) {
-        const endM = new maplibregl.Marker({ element: createBadgeEl('bg-indigo-600', 'B', destination.label) })
+        const endEl = createBadgeEl('bg-indigo-600 cursor-grab active:cursor-grabbing', 'B', `${destination.label} (Drag to move)`);
+        const endM = new maplibregl.Marker({ element: endEl, draggable: true })
           .setLngLat([destination.lon, destination.lat])
-          .setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(`<div class="text-xs font-semibold">Destination: ${destination.label}</div>`))
+          .setPopup(
+            new maplibregl.Popup({ offset: 14 }).setHTML(
+              `<div class="text-xs font-semibold">Destination: ${destination.label}<div class="text-[10px] font-normal text-slate-400">Drag pin B anywhere on street</div></div>`
+            )
+          )
           .addTo(map);
+        endM.on('dragend', () => {
+          const pos = endM.getLngLat();
+          onMapPickRef.current?.('destination', {
+            lat: Number(pos.lat.toFixed(6)),
+            lon: Number(pos.lng.toFixed(6)),
+            label: `Pinned (${pos.lat.toFixed(3)}, ${pos.lng.toFixed(3)})`,
+          });
+        });
         markersRef.current.push(endM);
       }
 
@@ -463,36 +543,166 @@ export default function ThermalMap({
     else map.once('style.load', ensureWalkers);
   }, [simState]);
 
+  const handlePickSuggestion = (which, item) => {
+    onMapPick?.(which, { lat: item.lat, lon: item.lon, label: item.label });
+    setActiveSearchField(null);
+    setSearchResults([]);
+    mapRef.current?.flyTo({ center: [item.lon, item.lat], zoom: 14.5, duration: 500 });
+  };
+
   return (
     <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-      <div ref={containerRef} className="h-full w-full" aria-label="Interactive Bengaluru Thermal Routing Map" />
+      <div ref={containerRef} className="h-full w-full" aria-label="Interactive Thermal Routing Map" />
 
-      {/* Floating Legend (compact on phones, expanded on sm+) */}
-      <div className="pointer-events-none absolute top-2.5 left-2.5 flex max-w-[210px] flex-col gap-1 rounded-xl border border-slate-700/80 bg-slate-950/88 px-2.5 py-1.5 text-[10px] backdrop-blur-md sm:top-3 sm:left-3 sm:max-w-none sm:gap-1.5 sm:px-3 sm:py-2 sm:text-[11px]">
+      {/* Interactive Locate Me, Place Search & Pin Picker Bar */}
+      <div className="absolute top-2.5 right-12 left-2.5 z-10 max-w-[540px]">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/92 p-1.5 shadow-2xl backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => onUseGps?.()}
+            title="Locate myself & auto-predict nearby route"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 shadow hover:bg-emerald-400"
+          >
+            <Crosshair className={`h-3.5 w-3.5 ${routeLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>Locate Me</span>
+          </button>
+
+          {/* Start Input + Tap A */}
+          <div className="relative flex min-w-[125px] flex-1 items-center rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1">
+            <span className="mr-1.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sky-600 font-mono text-[9px] font-bold text-white">
+              A
+            </span>
+            <Search className="mr-1 h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+            <input
+              type="text"
+              value={startQuery}
+              onFocus={() => setActiveSearchField('origin')}
+              onChange={(e) => {
+                setStartQuery(e.target.value);
+                setActiveSearchField('origin');
+              }}
+              placeholder="Search start or drag A"
+              className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => onChangePickMode?.(pickMode === 'origin' ? null : 'origin')}
+              title="Tap on map to move Start (A)"
+              className={`ml-1 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                pickMode === 'origin' ? 'bg-sky-500 text-slate-950' : 'text-sky-300 hover:bg-sky-500/20'
+              }`}
+            >
+              <MapPin className="inline h-3 w-3" aria-hidden="true" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Swap start and destination"
+            onClick={() => onSwapPins?.()}
+            className="shrink-0 rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:border-slate-500 hover:text-white"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+
+          {/* Dest Input + Tap B */}
+          <div className="relative flex min-w-[125px] flex-1 items-center rounded-lg border border-slate-700/80 bg-slate-900/90 px-2 py-1">
+            <span className="mr-1.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-mono text-[9px] font-bold text-white">
+              B
+            </span>
+            <Search className="mr-1 h-3 w-3 shrink-0 text-slate-500" aria-hidden="true" />
+            <input
+              type="text"
+              value={destQuery}
+              onFocus={() => setActiveSearchField('destination')}
+              onChange={(e) => {
+                setDestQuery(e.target.value);
+                setActiveSearchField('destination');
+              }}
+              placeholder="Search dest or drag B"
+              className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => onChangePickMode?.(pickMode === 'destination' ? null : 'destination')}
+              title="Tap on map to move Destination (B)"
+              className={`ml-1 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${
+                pickMode === 'destination' ? 'bg-indigo-500 text-white' : 'text-indigo-300 hover:bg-indigo-500/20'
+              }`}
+            >
+              <MapPin className="inline h-3 w-3" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Autocomplete Dropdown */}
+        {activeSearchField && (searching || searchResults.length > 0) && (
+          <div className="mt-1 overflow-hidden rounded-xl border border-slate-700 bg-slate-950/95 shadow-2xl backdrop-blur-md">
+            {searching && <div className="px-3 py-1.5 text-[11px] text-slate-400">Searching OpenStreetMap…</div>}
+            {searchResults.map((item, idx) => (
+              <button
+                key={`${item.lat}-${item.lon}-${idx}`}
+                type="button"
+                onClick={() => handlePickSuggestion(activeSearchField, item)}
+                className="flex w-full items-start gap-2 border-t border-slate-800/80 px-3 py-1.5 text-left hover:bg-slate-800/80 first:border-t-0"
+              >
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold text-slate-100">{item.label}</div>
+                  <div className="truncate text-[10px] text-slate-400">{item.full_name}</div>
+                </div>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSearchField(null);
+                setSearchResults([]);
+              }}
+              className="w-full border-t border-slate-800 px-3 py-1 text-center text-[10px] text-slate-400 hover:text-slate-200"
+            >
+              Close
+            </button>
+          </div>
+        )}
+
+        {/* Active Mode / GPS Status Banner */}
+        {(pickMode || gpsStatus) && (
+          <div className="mt-1 inline-flex items-center gap-2 rounded-lg border border-sky-500/40 bg-slate-950/90 px-2.5 py-1 text-[10px] font-medium text-sky-200 backdrop-blur-md">
+            {pickMode
+              ? `Tap anywhere on the street map to place ${pickMode === 'origin' ? 'Start (A)' : 'Destination (B)'}`
+              : gpsStatus}
+          </div>
+        )}
+      </div>
+
+      {/* Floating Legend (bottom-left above dock on sm+ so top picker and walk bar stay clear) */}
+      <div className="pointer-events-none absolute bottom-[68px] left-3 hidden max-w-[230px] flex-col gap-1 rounded-xl border border-slate-700/80 bg-slate-950/88 px-3 py-2 text-[11px] backdrop-blur-md sm:flex">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-1 w-4 rounded bg-emerald-400 sm:w-5" />
+          <span className="inline-block h-1 w-5 rounded bg-emerald-400" />
           <span className="font-medium text-emerald-200">Safe Pitstop Route</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-rose-500 sm:w-5" />
+          <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-rose-500" />
           <span className="text-rose-200">Fastest (Unmitigated)</span>
         </div>
-        {routeData?.selected_pitstops?.length > 0 && (
-          <div className="hidden items-center gap-2 sm:flex">
+        {routeData?.selected_pitstops?.length > 0 && !routeData?.triage_override && (
+          <div className="flex items-center gap-2">
             <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-amber-400" />
-            <span className="text-amber-200">Shade-Only Direct (Still Breaches)</span>
+            <span className="text-amber-200">Shade-Only Direct (Breaches)</span>
           </div>
         )}
-        <div className="mt-0.5 hidden items-center gap-3 border-t border-slate-800 pt-1 text-[10px] text-slate-300 sm:flex">
+        <div className="mt-0.5 flex items-center gap-2.5 border-t border-slate-800 pt-1 text-[10px] text-slate-300">
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-cyan-400" /> AC Pharmacy/Clinic
+            <span className="inline-block h-2 w-2 rounded-full bg-cyan-400" /> AC
           </span>
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-blue-500" /> Water Kiosk
+            <span className="inline-block h-2 w-2 rounded-full bg-blue-500" /> Water
           </span>
           <span className="flex items-center gap-1">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-lime-500" /> Park
+            <span className="inline-block h-2 w-2 rounded-full bg-lime-500" /> Park
           </span>
+          <span className="text-slate-400">· Drag A/B pins</span>
         </div>
       </div>
 

@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from engine.cache import RouteLRUCache
+from engine.live_area import get_live_area_by_id, get_or_build_live_area, predict_destination_near
 from engine.phc_store import (
     delete_corridor,
     get_unavailable_pitstops,
@@ -30,7 +31,7 @@ from engine.phc_store import (
     save_corridor,
     set_pitstop_status,
 )
-from engine.pitstop_router import route_thermal_battery
+from engine.pitstop_router import MAX_COVERAGE_RADIUS_M, _haversine_m, route_thermal_battery
 from engine.sms_compiler import build_phc_surge_alert, compile_2g_sms
 from engine.thermal_model import load_clinical_catalog, resolve_clinical_profile
 from engine.weather import get_environmental_state
@@ -96,13 +97,55 @@ def _compute_static_bottlenecks(G: Any) -> list[dict[str, Any]]:
 
 
 def _get_city(city_id: str) -> dict[str, Any]:
-    city = STATE["cities"].get(city_id)
+    city = STATE["cities"].get(city_id) or get_live_area_by_id(city_id)
     if city is None:
         raise HTTPException(
             status_code=404,
             detail=f"Unknown city_id '{city_id}'. Available: {list(STATE['cities'].keys())}",
         )
     return city
+
+
+def _resolve_area_for_points(
+    req_city_id: str,
+    orig: tuple[float, float],
+    dest: tuple[float, float],
+    allow_live_fetch: bool = False,
+) -> tuple[dict[str, Any], bool]:
+    """Return (city_or_live_bundle, is_live_area) covering both endpoints."""
+    selected = _get_city(req_city_id)
+    if (
+        _haversine_m(*orig, *selected["center"]) <= selected.get("radius_m", MAX_COVERAGE_RADIUS_M)
+        and _haversine_m(*dest, *selected["center"]) <= selected.get("radius_m", MAX_COVERAGE_RADIUS_M)
+    ):
+        return selected, req_city_id.startswith("live_")
+
+    # Auto-switch if points fall inside any other pre-cached city
+    for city in STATE["cities"].values():
+        if (
+            _haversine_m(*orig, *city["center"]) <= MAX_COVERAGE_RADIUS_M
+            and _haversine_m(*dest, *city["center"]) <= MAX_COVERAGE_RADIUS_M
+        ):
+            return city, False
+
+    if not allow_live_fetch:
+        return selected, False
+
+    walk_span = _haversine_m(*orig, *dest)
+    if walk_span > 6000.0:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Start and destination are {walk_span / 1000:.1f} km apart (max 6 km walking corridor). "
+                "Pick a closer destination or tap 'My GPS' to auto-predict a nearby corridor."
+            ),
+        )
+
+    try:
+        live_bundle = get_or_build_live_area([orig, dest])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return live_bundle, True
 
 
 def _validate_public_webhook_url(raw_url: str) -> str:
@@ -216,6 +259,15 @@ class RouteRequest(BaseModel):
     pre_dehydrated: bool = Field(default=False)
     heart_rate_bpm: int | None = Field(default=None, ge=40, le=220)
     symptoms: list[str] | None = Field(default=None)
+    hour_of_day: float = Field(default=14.5, ge=0.0, le=23.75)
+    heatwave_mode: bool = Field(default=True)
+    allow_live_fetch: bool = Field(default=False)
+
+
+class LocateRequest(BaseModel):
+    lat: float = Field(..., ge=-90.0, le=90.0)
+    lon: float = Field(..., ge=-180.0, le=180.0)
+    label: str = Field(default="My GPS", max_length=60)
     hour_of_day: float = Field(default=14.5, ge=0.0, le=23.75)
     heatwave_mode: bool = Field(default=True)
 
@@ -335,12 +387,106 @@ def remove_corridor(corridor_id: str) -> dict[str, Any]:
     return {"deleted": True, "id": corridor_id}
 
 
+@app.get("/api/geocode")
+def geocode_place(
+    q: str,
+    lat: float | None = None,
+    lon: float | None = None,
+) -> dict[str, Any]:
+    """Search any neighborhood landmark or street address via OpenStreetMap Nominatim."""
+    query = q.strip()
+    if len(query) < 2:
+        return {"results": []}
+    params: dict[str, Any] = {"q": query, "format": "json", "limit": 5, "addressdetails": 1}
+    if lat is not None and lon is not None:
+        params["viewbox"] = f"{lon - 0.12},{lat + 0.12},{lon + 0.12},{lat - 0.12}"
+        params["bounded"] = 0
+    try:
+        with httpx.Client(timeout=4.0, headers={"User-Agent": "ThermalRoute/1.0"}) as client:
+            resp = client.get("https://nominatim.openstreetmap.org/search", params=params)
+            resp.raise_for_status()
+            rows = resp.json()
+        results = []
+        for row in rows:
+            display = str(row.get("display_name", ""))
+            short = display.split(",")[0].strip() or query
+            results.append(
+                {
+                    "label": short[:45],
+                    "full_name": display,
+                    "lat": round(float(row["lat"]), 6),
+                    "lon": round(float(row["lon"]), 6),
+                }
+            )
+        return {"results": results, "offline": False}
+    except Exception:
+        return {"results": [], "offline": True}
+
+
+@app.post("/api/locate-and-predict")
+def locate_and_predict(req: LocateRequest) -> dict[str, Any]:
+    """Locate the user anywhere, load real local streets & cooling stops, and auto-predict a destination."""
+    pt = (req.lat, req.lon)
+    matched_city: dict[str, Any] | None = None
+    is_live = False
+
+    for city in STATE["cities"].values():
+        if _haversine_m(*pt, *city["center"]) <= MAX_COVERAGE_RADIUS_M:
+            matched_city = city
+            break
+
+    if matched_city is None:
+        try:
+            matched_city = get_or_build_live_area([pt])
+            is_live = True
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        dest = predict_destination_near(matched_city["graph"], matched_city["pitstops_fc"], req.lat, req.lon)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    env = get_environmental_state(
+        hour_of_day=req.hour_of_day,
+        heatwave_mode=req.heatwave_mode,
+        city_id=matched_city["id"] if not is_live else "bengaluru",
+        lat=req.lat,
+        lon=req.lon,
+    )
+    unavailable = get_unavailable_pitstops(matched_city["id"])
+    features = []
+    for feat in matched_city["pitstops_fc"]["features"]:
+        pid = feat["properties"]["id"]
+        st = unavailable.get(pid)
+        props = {
+            **feat["properties"],
+            "status": st["status"] if st else "available",
+            "unavailable_reason": st["reason"] if st else "",
+        }
+        features.append({**feat, "properties": props})
+
+    return {
+        "city_id": matched_city["id"],
+        "live_area": is_live,
+        "origin": {"lat": round(req.lat, 6), "lon": round(req.lon, 6), "label": req.label},
+        "destination": dest,
+        "pitstops": {"type": "FeatureCollection", "features": features},
+        "environment": env,
+    }
+
+
 @app.post("/api/route")
 def calculate_route(req: RouteRequest) -> dict[str, Any]:
-    city = _get_city(req.city_id)
-    cid = city["id"]
-    G = city["graph"]
-    pitstops = city["pitstops_fc"]["features"]
+    area, is_live_area = _resolve_area_for_points(
+        req.city_id,
+        (req.origin.lat, req.origin.lon),
+        (req.destination.lat, req.destination.lon),
+        allow_live_fetch=req.allow_live_fetch,
+    )
+    cid = area["id"]
+    G = area["graph"]
+    pitstops = area["pitstops_fc"]["features"]
     cache: RouteLRUCache = STATE["route_cache"]
     unavailable = set(get_unavailable_pitstops(cid).keys())
 
@@ -351,7 +497,13 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
         heart_rate_bpm=req.heart_rate_bpm,
         symptoms=req.symptoms,
     )
-    env = get_environmental_state(hour_of_day=req.hour_of_day, heatwave_mode=req.heatwave_mode, city_id=cid)
+    env = get_environmental_state(
+        hour_of_day=req.hour_of_day,
+        heatwave_mode=req.heatwave_mode,
+        city_id=cid if not is_live_area else "bengaluru",
+        lat=req.origin.lat,
+        lon=req.origin.lon,
+    )
 
     sym_key = ",".join(sorted(profile.symptoms))
     cache_key = cache.make_key(
@@ -376,7 +528,8 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
             destination=(req.destination.lat, req.destination.lon),
             env=env,
             profile=profile,
-            coverage_center=city["center"],
+            coverage_center=area["center"],
+            coverage_radius_m=float(area.get("radius_m", MAX_COVERAGE_RADIUS_M)),
             unavailable_pitstop_ids=unavailable,
         )
     except ValueError as exc:
@@ -438,6 +591,8 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
     payload = {
         "cache_hit": False,
         "city_id": cid,
+        "live_area": is_live_area,
+        "pitstops_geojson": area["pitstops_fc"] if is_live_area else None,
         "clinical_disclaimer": (
             "Physiological proxy grounded in CDC/NDMA heat-medication guidance—not a certified medical device "
             "and does not model unlisted prescriptions."
@@ -494,10 +649,14 @@ def calculate_route(req: RouteRequest) -> dict[str, Any]:
 @app.get("/api/ward-alerts")
 def ward_alerts(city_id: str = "bengaluru") -> dict[str, Any]:
     city = _get_city(city_id)
+    bottlenecks = city.get("bottlenecks")
+    if bottlenecks is None:
+        bottlenecks = _compute_static_bottlenecks(city["graph"])
+        city["bottlenecks"] = bottlenecks
     return {
         "city_id": city["id"],
         "alerts": list_phc_alerts(limit=10, city_id=city["id"]),
-        "municipal_roi_blocks": city["bottlenecks"],
+        "municipal_roi_blocks": bottlenecks,
     }
 
 

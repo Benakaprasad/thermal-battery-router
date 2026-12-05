@@ -278,6 +278,7 @@ def route_thermal_battery(
     env: dict[str, Any],
     profile: ClinicalProfile,
     coverage_center: tuple[float, float] = COVERAGE_CENTER,
+    coverage_radius_m: float = MAX_COVERAGE_RADIUS_M,
     unavailable_pitstop_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     """Compute Fastest, Coolest Direct, and Pitstop-Rescue routes with Thermal Desert detection."""
@@ -285,8 +286,8 @@ def route_thermal_battery(
     dest_lat, dest_lon = destination
 
     if (
-        _haversine_m(orig_lat, orig_lon, *coverage_center) > MAX_COVERAGE_RADIUS_M
-        or _haversine_m(dest_lat, dest_lon, *coverage_center) > MAX_COVERAGE_RADIUS_M
+        _haversine_m(orig_lat, orig_lon, *coverage_center) > coverage_radius_m
+        or _haversine_m(dest_lat, dest_lon, *coverage_center) > coverage_radius_m
     ):
         raise ValueError(
             "Selected pins are outside the cached city neighborhood coverage area (4.2 km zone)."

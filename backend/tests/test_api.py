@@ -255,3 +255,127 @@ def test_webhook_ssrf_blocked_and_lru_eviction_concurrency():
     assert lru.stats()["entries"] == 512
     assert lru.get("k_0") is None
     assert lru.get("k_519") == {"i": 519}
+
+
+def test_locate_predict_live_area_and_cross_city_auto_switch():
+    import geopandas as gpd
+    import networkx as nx
+    from shapely.geometry import Point
+
+    with TestClient(app) as client:
+        # 1) Cross-city auto-switch: Ahmedabad coords passed with city_id='bengaluru'
+        ahm_p0 = client.get("/api/metadata?city_id=ahmedabad").json()["presets"][0]
+        r_switch = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": ahm_p0["origin"],
+                "destination": ahm_p0["destination"],
+                "profile_id": "healthy_adult",
+            },
+        )
+        assert r_switch.status_code == 200
+        assert r_switch.json()["city_id"] == "ahmedabad"
+
+        # 2) >6 km span with allow_live_fetch=True rejected cleanly (400)
+        r_far = client.post(
+            "/api/route",
+            json={
+                "city_id": "bengaluru",
+                "origin": {"lat": 12.9009, "lon": 77.5193, "label": "RR Nagar"},
+                "destination": {"lat": 13.0358, "lon": 77.5970, "label": "Hebbal"},
+                "allow_live_fetch": True,
+            },
+        )
+        assert r_far.status_code == 400
+        assert "6 km" in r_far.json()["detail"]
+
+        # 3) Locate-and-predict inside pre-cached Bengaluru
+        loc_in = client.post(
+            "/api/locate-and-predict",
+            json={"lat": 12.9295, "lon": 77.5801, "label": "My GPS"},
+        )
+        assert loc_in.status_code == 200
+        loc_data = loc_in.json()
+        assert loc_data["city_id"] == "bengaluru"
+        assert loc_data["live_area"] is False
+        assert loc_data["destination"]["lat"] != loc_data["origin"]["lat"]
+
+        # 4) Locate-and-predict + live routing outside cached zones (mocked Overpass -> real graph pipeline)
+        G_live = nx.MultiDiGraph(crs="EPSG:4326")
+        base_lat, base_lon = 12.9009, 77.5193
+        for idx in range(12):
+            G_live.add_node(idx + 1, x=base_lon + idx * 0.001, y=base_lat)
+        for idx in range(11):
+            G_live.add_edge(idx + 1, idx + 2, length=110.0, highway="residential", name=f"GAT Cross {idx + 1}")
+            G_live.add_edge(idx + 2, idx + 1, length=110.0, highway="residential", name=f"GAT Cross {idx + 1}")
+
+        gdf_live = gpd.GeoDataFrame(
+            [
+                {
+                    "amenity": "pharmacy",
+                    "railway": None,
+                    "leisure": None,
+                    "natural": None,
+                    "landuse": None,
+                    "name": "RR Nagar AC Pharmacy",
+                    "geometry": Point(base_lon + 0.004, base_lat),
+                },
+                {
+                    "amenity": "clinic",
+                    "railway": None,
+                    "leisure": None,
+                    "natural": None,
+                    "landuse": None,
+                    "name": "GAT Health Clinic",
+                    "geometry": Point(base_lon + 0.008, base_lat),
+                },
+            ],
+            crs="EPSG:4326",
+        )
+
+        with patch("engine.live_area.download_osm_bbox", return_value=(G_live, gdf_live)):
+            loc_out = client.post(
+                "/api/locate-and-predict",
+                json={"lat": base_lat, "lon": base_lon, "label": "My GPS"},
+            )
+            assert loc_out.status_code == 200
+            lo = loc_out.json()
+            assert lo["live_area"] is True
+            live_cid = lo["city_id"]
+            assert live_cid.startswith("live_")
+
+            # Route on the live area, fetch municipal bottlenecks, and report a pitstop closed
+            r_live = client.post(
+                "/api/route",
+                json={
+                    "city_id": live_cid,
+                    "origin": lo["origin"],
+                    "destination": lo["destination"],
+                    "profile_id": "elderly_cardiac",
+                    "medications": ["beta_blockers", "diuretics"],
+                    "allow_live_fetch": True,
+                },
+            )
+            assert r_live.status_code == 200
+            rd = r_live.json()
+            assert rd["live_area"] is True
+            assert rd["pitstops_geojson"] is not None
+            assert client.get(f"/api/ward-alerts?city_id={live_cid}").status_code == 200
+
+            if lo["pitstops"]["features"]:
+                pid = lo["pitstops"]["features"][0]["properties"]["id"]
+                assert (
+                    client.post(
+                        f"/api/pitstops/{pid}/report",
+                        json={"city_id": live_cid, "status": "unavailable"},
+                    ).status_code
+                    == 200
+                )
+
+        # 5) Offline geocode fallback returns empty list cleanly without 500
+        with patch("main.httpx.Client") as mock_geo:
+            mock_geo.return_value.__enter__.return_value.get.side_effect = TimeoutError("Offline")
+            geo = client.get("/api/geocode?q=Jayanagar")
+            assert geo.status_code == 200
+            assert geo.json()["offline"] is True
