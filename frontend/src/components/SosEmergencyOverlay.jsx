@@ -1,24 +1,48 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertOctagon,
   AlertTriangle,
   CheckCircle2,
+  Copy,
   Hospital,
   MapPin,
+  Maximize2,
   MessageSquare,
   Mic,
+  Minimize2,
   Navigation,
   Phone,
   ShieldAlert,
   Snowflake,
   X,
 } from 'lucide-react';
-import { SOS_STATES } from '../emergency/sosEngine';
+import { SOS_STATES, sanitizeSosPhone } from '../emergency/sosEngine';
 
 function formatMeters(m) {
   const meters = Math.max(0, Math.round(Number(m || 0)));
   if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
   return `${meters} m`;
+}
+
+function buildPlatformSmsHref(rawHref, contactPhone, alertMessage) {
+  if (!rawHref && !alertMessage) return '';
+  const cleanPhone = sanitizeSosPhone(contactPhone);
+  const body = String(alertMessage || '');
+  if (typeof navigator === 'undefined') {
+    return rawHref || (cleanPhone ? `sms:${cleanPhone}?body=${encodeURIComponent(body)}` : '');
+  }
+  const ua = navigator.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const isMacDesktop = !isIos && /Macintosh|Mac OS X/i.test(ua);
+
+  if (isMacDesktop && cleanPhone) {
+    // macOS Messages drops the recipient on sms:+PHONE?body=..., so use open?addresses=
+    return `sms://open?addresses=${encodeURIComponent(cleanPhone)}&body=${encodeURIComponent(body)}`;
+  }
+  if (isIos && cleanPhone) {
+    return `sms:${cleanPhone}&body=${encodeURIComponent(body)}`;
+  }
+  return rawHref || (cleanPhone ? `sms:${cleanPhone}?body=${encodeURIComponent(body)}` : `sms:?body=${encodeURIComponent(body)}`);
 }
 
 export default function SosEmergencyOverlay({
@@ -32,6 +56,17 @@ export default function SosEmergencyOverlay({
   onFocusFacilityOnMap,
   onRouteToFacility,
 }) {
+  const [minimized, setMinimized] = useState(false);
+  const [copiedSms, setCopiedSms] = useState(false);
+
+  const sosState = sosSnapshot?.state;
+  const incidentId = sosSnapshot?.incidentId;
+
+  useEffect(() => {
+    setMinimized(false);
+    setCopiedSms(false);
+  }, [incidentId, sosState]);
+
   if (!sosSnapshot || sosSnapshot.state === SOS_STATES.NORMAL || sosSnapshot.state === SOS_STATES.INCIDENT_RESOLVED) {
     return null;
   }
@@ -220,6 +255,48 @@ export default function SosEmergencyOverlay({
   const isSent = state === SOS_STATES.ALERT_SENT;
   const isManual = triggerType === 'manual_sos';
   const hrEval = riskAssessment?.hrEval;
+  const effectiveSmsHref = buildPlatformSmsHref(
+    alertDelivery?.smsHref,
+    settings?.contactPhone,
+    alertDelivery?.alertMessage,
+  );
+  const displayPhone = sanitizeSosPhone(settings?.contactPhone) || settings?.contactPhone || '';
+
+  if (minimized) {
+    return (
+      <div className="pointer-events-none absolute right-2 bottom-2 z-30 flex items-center gap-2 sm:right-3 sm:bottom-3">
+        <div
+          role="status"
+          aria-live="polite"
+          className={`pointer-events-auto flex items-center gap-2 rounded-full border-2 px-3 py-1.5 text-xs font-bold shadow-2xl backdrop-blur-md ${
+            isSent
+              ? 'border-emerald-400 bg-slate-950/95 text-emerald-200'
+              : 'border-rose-400 bg-rose-950/95 text-rose-100'
+          }`}
+        >
+          <AlertOctagon className={`h-4 w-4 shrink-0 ${isSent ? 'text-emerald-400' : 'animate-pulse text-rose-300'}`} aria-hidden="true" />
+          <span>{isSent ? 'SOS Sent' : 'SOS Active'}</span>
+          <button
+            type="button"
+            onClick={() => setMinimized(false)}
+            className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] text-white hover:bg-white/25"
+          >
+            <Maximize2 className="h-3 w-3" aria-hidden="true" />
+            Open
+          </button>
+          <button
+            type="button"
+            onClick={onResolveIncident}
+            aria-label="Clear and resolve SOS alert"
+            className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] text-white hover:bg-rose-500"
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+            Clear SOS
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pointer-events-none absolute inset-x-2 bottom-2 z-30 flex justify-center sm:inset-x-3 sm:bottom-3">
@@ -252,19 +329,32 @@ export default function SosEmergencyOverlay({
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-200">
-                {alertDelivery?.detail || 'Preparing emergency notification with GPS & thermal status...'}
+                {alertDelivery?.detail || 'Preparing emergency notification with GPS & thermal status...'}{' '}
+                <span className="text-[11px] text-slate-400">(Stays active until you tap Clear SOS)</span>
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onResolveIncident}
-            aria-label="Mark emergency incident resolved"
-            className="rounded-xl border border-slate-600 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-          >
-            Resolve Incident
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMinimized(true)}
+              aria-label="Minimize SOS panel to view map"
+              className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-black/30 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-black/50"
+            >
+              <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Hide
+            </button>
+            <button
+              type="button"
+              onClick={onResolveIncident}
+              aria-label="Clear and resolve emergency SOS alert"
+              className="inline-flex items-center gap-1 rounded-xl border border-white/30 bg-white/15 px-3 py-1 text-xs font-bold text-white hover:bg-white/25"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              Clear / Resolve SOS
+            </button>
+          </div>
         </div>
 
         {/* Shared GPS & Biometric Summary */}
@@ -299,14 +389,35 @@ export default function SosEmergencyOverlay({
 
         {/* Immediate Fallback Action Buttons */}
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          {alertDelivery?.smsHref && (
+          {effectiveSmsHref && (
             <a
-              href={alertDelivery.smsHref}
+              href={effectiveSmsHref}
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-300"
             >
               <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-              Send SMS to {settings?.contactName || 'Contact'}
+              Send SMS to {settings?.contactName || 'Contact'}{displayPhone ? ` (${displayPhone})` : ''}
             </a>
+          )}
+          {alertDelivery?.alertMessage && (
+            <button
+              type="button"
+              onClick={async () => {
+                const payload = displayPhone
+                  ? `To: ${displayPhone}\n\n${alertDelivery.alertMessage}`
+                  : alertDelivery.alertMessage;
+                try {
+                  await navigator.clipboard?.writeText(payload);
+                  setCopiedSms(true);
+                  setTimeout(() => setCopiedSms(false), 2500);
+                } catch {
+                  // ignore clipboard failure
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              {copiedSms ? 'Copied Number & Alert!' : 'Copy Number & Alert'}
+            </button>
           )}
           {alertDelivery?.telHref && (
             <a
