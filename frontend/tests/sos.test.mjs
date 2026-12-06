@@ -347,3 +347,20 @@ test('16. Live GPS refresh captures fresh emergency coordinates at SOS trigger a
   assert.equal(dispatchesFallback[0].location.is_last_known, true);
   fbEngine.destroy();
 });
+
+test('17. Pitstop-mitigated safe route staying below ceiling (37.97C vs 38.1C cap) stays NORMAL without false warning', () => {
+  const { engine, spoken } = makeHarness();
+  const snap = engine.evaluateConditions({
+    estimatedProxyTempC: 37.97,
+    safeCeilingC: 38.1,
+    ambientC: 39.2,
+    routeBreached: false,
+    thermalDesert: false,
+    now: 1_000_000,
+  });
+  assert.equal(snap.state, SOS_STATES.NORMAL);
+  assert.equal(snap.riskAssessment.riskLevel, 'MODERATE');
+  assert.equal(snap.riskAssessment.warningRecommended, false);
+  assert.equal(spoken.length, 0);
+  engine.destroy();
+});
