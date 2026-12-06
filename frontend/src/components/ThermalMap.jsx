@@ -793,7 +793,9 @@ export default function ThermalMap({
         navSnapshot?.snappedLngLat ||
         (navSnapshot?.gpsLocation ? [navSnapshot.gpsLocation.lon, navSnapshot.gpsLocation.lat] : null);
 
-      if (isNavVisible && pos) {
+      const showLiveGpsPuck = isNavVisible && navSnapshot?.mode === 'live' && pos;
+
+      if (showLiveGpsPuck) {
         if (!navUserMarkerRef.current) {
           const els = createNavPuckEl();
           const marker = new maplibregl.Marker({ element: els.wrap, anchor: 'center' })
@@ -803,18 +805,18 @@ export default function ThermalMap({
         }
         navUserMarkerRef.current.marker.setLngLat(pos);
         navUserMarkerRef.current.arrow.style.transform = `rotate(${Math.round(navSnapshot.headingDeg || 0)}deg)`;
-
-        if (cameraFollow && navSnapshot.status !== NAV_STATUS.PAUSED) {
-          map.easeTo({
-            center: pos,
-            bearing: navSnapshot.accessibilityMode ? 0 : Math.round(navSnapshot.headingDeg || 0),
-            pitch: 32,
-            duration: 380,
-          });
-        }
       } else if (navUserMarkerRef.current) {
         navUserMarkerRef.current.marker.remove();
         navUserMarkerRef.current = null;
+      }
+
+      if (isNavVisible && pos && cameraFollow && navSnapshot.status !== NAV_STATUS.PAUSED) {
+        map.easeTo({
+          center: pos,
+          bearing: navSnapshot.accessibilityMode ? 0 : Math.round(navSnapshot.headingDeg || 0),
+          pitch: 32,
+          duration: 380,
+        });
       }
     };
 
@@ -935,9 +937,9 @@ export default function ThermalMap({
         const f = simState.fast;
         const wf = walkerFastRef.current;
         wf.marker.setLngLat(fPos);
-        wf.marker.setOffset([0, 0]);
-        wf.marker.getElement().style.zIndex = walkersClose ? '18' : '20';
-        wf.pill.style.transform = walkersClose ? 'translateY(-24px)' : '';
+        wf.marker.setOffset(walkersClose ? [-20, -10] : [0, 0]);
+        wf.marker.getElement().style.zIndex = walkersClose ? '19' : '20';
+        wf.pill.style.transform = walkersClose ? 'translateY(-16px)' : '';
         wf.pill.textContent = f.breached
           ? `Direct: ${f.tcoreC.toFixed(1)}°C BREACH!`
           : `Direct: ${f.tcoreC.toFixed(1)}°C`;
@@ -950,7 +952,7 @@ export default function ThermalMap({
         const s = simState.safe;
         const ws = walkerSafeRef.current;
         ws.marker.setLngLat(sPos);
-        ws.marker.setOffset([0, 0]);
+        ws.marker.setOffset(walkersClose ? [18, 0] : [0, 0]);
         ws.marker.getElement().style.zIndex = '22';
         if (s.isCoolingStop) {
           const remSec = Math.max(0, Math.round((s.coolingRemainingMin || 0) * 60));
@@ -1255,18 +1257,8 @@ export default function ThermalMap({
             <div className="pointer-events-auto flex w-full flex-wrap items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-950/92 px-2.5 py-2 shadow-2xl backdrop-blur-md sm:w-auto sm:min-w-[520px] sm:gap-2.5 sm:px-3">
           <button
             type="button"
-            onClick={onStartLiveNav}
-            aria-label="Start live GPS turn-by-turn voice navigation"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow transition hover:bg-sky-400"
-          >
-            <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-            Start Nav
-          </button>
-
-          <button
-            type="button"
             onClick={onTogglePlay}
-            aria-label="Start simulated walk with Google Maps voice directions"
+            aria-label="Start simulated Safest Route walk and voice directions"
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold shadow transition ${simPlaying
               ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
               : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
@@ -1280,9 +1272,20 @@ export default function ThermalMap({
             ) : (
               <>
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                {simTimeMin > 0.1 && simTimeMin < simMaxMin ? 'Resume Walk' : 'Start Walk'}
+                {simTimeMin > 0.1 && simTimeMin < simMaxMin ? 'Resume Safe Walk' : 'Safe Route Nav'}
               </>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onStartLiveNav}
+            title="Outdoor real-GPS turn-by-turn navigation along Safest Route"
+            aria-label="Start outdoor live phone GPS navigation along Safest Route"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/60 bg-sky-500/20 px-2.5 py-1.5 text-xs font-bold text-sky-200 shadow transition hover:bg-sky-500/30"
+          >
+            <Navigation className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+            Live GPS
           </button>
 
           <button

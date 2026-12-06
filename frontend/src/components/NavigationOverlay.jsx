@@ -247,7 +247,7 @@ export default function NavigationOverlay({
               </div>
               {simState && (
                 <div className="hidden border-l border-slate-800 pl-3 font-mono text-[11px] text-slate-300 sm:block">
-                  <div>Est. T_core: {simState.tCoreC?.toFixed(2)}°C</div>
+                  <div>Est. T_core: {(simState.tcoreC ?? simState.tCoreC)?.toFixed(2)}°C</div>
                 </div>
               )}
             </div>

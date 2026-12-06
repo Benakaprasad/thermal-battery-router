@@ -35,13 +35,13 @@ import ThermalMap from './components/ThermalMap';
 import { SOS_STATES, ThermalSosEngine } from './emergency/sosEngine';
 import { NavigationEngine, NAV_STATUS } from './navigation/navEngine';
 import {
+  VOICE_PRIORITY,
   VoiceAnnouncementManager,
   listenForEmergencyResponse,
   listenForVoiceCommand,
 } from './navigation/voiceManager';
 import {
   getCurrentGpsPosition,
-  speakAlert,
   triggerHapticAlert,
   watchGpsPosition,
 } from './utils/deviceFeatures';
@@ -485,7 +485,7 @@ export default function App() {
     };
   }, [routeData, fastCumCoords, safeCumCoords, simTimeMin]);
 
-  // Trigger voice & haptic feedback on key simulation events
+  // Trigger safest-path voice & haptic feedback on key simulation events (never speak direct-route voice)
   useEffect(() => {
     if (!simPlaying || !simState) return;
     if (simState.safe?.isCoolingStop && !alertedEventsRef.current.cooling) {
@@ -493,23 +493,21 @@ export default function App() {
       triggerHapticAlert(false);
       if (voiceEnabled && !navSnapshot?.isActive) {
         const stayMins = routeData?.stop_duration_min || 5;
-        speakAlert(
-          `Cooling pitstop reached: ${simState.safe.pitstopName || 'AC shelter'}. Stop ${stayMins} minutes for hydration and cooling.`
+        voiceManagerRef.current?.announce(
+          `Cooling pitstop reached: ${simState.safe.pitstopName || 'AC shelter'}. Stop ${stayMins} minutes for hydration and cooling.`,
+          {
+            key: `sim-pitstop:${simState.safe.pitstopName || 'stop'}`,
+            priority: VOICE_PRIORITY.HIGH,
+            cooldownMs: 4000,
+          },
         );
       }
     }
     if (simState.fast?.breached && !alertedEventsRef.current.breach) {
       alertedEventsRef.current.breach = true;
       triggerHapticAlert(true);
-      if (navSnapshot?.isActive) {
-        navEngineRef.current?.triggerThermalEmergencyAlert(
-          'Warning: unmitigated direct route breached safe core temperature limit. Follow shaded cooling route.',
-        );
-      } else if (voiceEnabled && !simState.safe?.isCoolingStop) {
-        speakAlert('Warning: unmitigated direct route breached safe core temperature limit.');
-      }
     }
-  }, [simPlaying, simState, voiceEnabled, navSnapshot?.isActive]);
+  }, [simPlaying, simState, voiceEnabled, navSnapshot?.isActive, routeData?.stop_duration_min]);
 
   // Drive NavigationEngine fixes when in simulated navigation mode + check GPS timeout in live mode
   useEffect(() => {
@@ -750,7 +748,12 @@ export default function App() {
       if (navSnapshot?.isActive) {
         navEngineRef.current?.triggerThermalEmergencyAlert(emergencySpeech);
       } else if (voiceEnabled) {
-        speakAlert(emergencySpeech);
+        voiceManagerRef.current?.announce(emergencySpeech, {
+          key: 'triage:emergency-reroute',
+          priority: VOICE_PRIORITY.CRITICAL,
+          essentialEmergency: true,
+          cooldownMs: 5000,
+        });
       }
     }
   }, [
@@ -785,6 +788,8 @@ export default function App() {
       const snap = engine?.getSnapshot();
       if (!snap?.isActive || restarting) {
         engine?.startNavigation(routeData, { accessibilityMode: true, mode: 'simulator' });
+      } else if (snap.status === NAV_STATUS.AT_PITSTOP) {
+        engine?.resumeFromPitstop();
       } else if (snap.status === NAV_STATUS.PAUSED) {
         engine?.resumeNavigation();
       }
@@ -902,11 +907,19 @@ export default function App() {
     setSimPlaying(false);
     setSimTimeMin(0);
     alertedEventsRef.current = { breach: false, cooling: false };
+    if (navEngineRef.current?.getSnapshot()?.mode === 'simulator') {
+      navEngineRef.current?.stopNavigation();
+    }
   }, []);
 
   const handleScrubSim = useCallback((val) => {
     setSimPlaying(false);
     setSimTimeMin(val);
+    const engine = navEngineRef.current;
+    const snap = engine?.getSnapshot();
+    if (snap?.isActive && snap.mode === 'simulator' && snap.status === NAV_STATUS.AT_PITSTOP) {
+      engine.resumeFromPitstop();
+    }
   }, []);
 
   const handleSelectPreset = useCallback((preset) => {
