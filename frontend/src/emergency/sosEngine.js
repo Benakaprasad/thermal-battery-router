@@ -190,7 +190,7 @@ export function evaluateThermalEmergencyRisks({
     } else if (proxyC >= ceilingC) {
       riskLevel = 'CRITICAL';
       reasons.push(`Estimated heat proxy reached ceiling ${proxyC.toFixed(1)}°C`);
-    } else if (proxyC >= ceilingC - 0.08 || routeBreached) {
+    } else if (proxyC >= ceilingC - 0.05 || routeBreached) {
       riskLevel = 'HIGH';
       reasons.push('High radiant heat accumulation on exposed path');
     } else if (ambientC >= 36.0) {
